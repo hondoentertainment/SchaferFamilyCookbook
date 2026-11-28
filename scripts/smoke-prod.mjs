@@ -106,6 +106,63 @@ async function smokeVercelPing(vercelBase) {
   }
 }
 
+function looksLikeHtml(contentType, bodyStart) {
+  if ((contentType || '').includes('text/html')) return true;
+  const start = (bodyStart || '').trimStart().slice(0, 32).toLowerCase();
+  return start.startsWith('<!doctype html') || start.startsWith('<html');
+}
+
+/** Static files must not be swallowed by the SPA rewrite. */
+async function smokeStaticFiles(siteBase, siteName) {
+  const base = siteBase.replace(/\/$/, '');
+  let failed = 0;
+
+  const robotsUrl = `${base}/robots.txt`;
+  try {
+    const res = await fetch(robotsUrl, { redirect: 'follow' });
+    const contentType = res.headers.get('content-type') ?? '';
+    const body = await res.text();
+    if (!res.ok) {
+      console.error(`❌ ${siteName} /robots.txt (${robotsUrl}): HTTP ${res.status}`);
+      failed++;
+    } else if (!contentType.includes('text/plain') || looksLikeHtml(contentType, body)) {
+      console.error(`❌ ${siteName} /robots.txt: expected text/plain, got "${contentType}"`);
+      failed++;
+    } else if (!/allow:\s*\/share\//i.test(body)) {
+      console.error(`❌ ${siteName} /robots.txt: missing Allow: /share/`);
+      failed++;
+    } else {
+      console.log(`✅ ${siteName} /robots.txt (text/plain)`);
+    }
+  } catch (err) {
+    console.error(`❌ ${siteName} /robots.txt (${robotsUrl}): ${err.message}`);
+    failed++;
+  }
+
+  const iconUrl = `${base}/favicon.ico`;
+  try {
+    const res = await fetch(iconUrl, { redirect: 'follow' });
+    const contentType = res.headers.get('content-type') ?? '';
+    const buf = Buffer.from(await res.arrayBuffer());
+    const isIco = buf.length >= 4 && buf[0] === 0x00 && buf[1] === 0x00 && buf[2] === 0x01 && buf[3] === 0x00;
+    const isPng = buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+    if (!res.ok) {
+      console.error(`❌ ${siteName} /favicon.ico (${iconUrl}): HTTP ${res.status}`);
+      failed++;
+    } else if (looksLikeHtml(contentType, buf.slice(0, 64).toString('utf8')) || (!contentType.startsWith('image/') && !isIco && !isPng)) {
+      console.error(`❌ ${siteName} /favicon.ico: expected an image, got "${contentType}"`);
+      failed++;
+    } else {
+      console.log(`✅ ${siteName} /favicon.ico (${contentType || 'image'})`);
+    }
+  } catch (err) {
+    console.error(`❌ ${siteName} /favicon.ico (${iconUrl}): ${err.message}`);
+    failed++;
+  }
+
+  return failed;
+}
+
 async function smokeVercelShareRoutes(vercelBase) {
   const shareUrl = `${vercelBase.replace(/\/$/, '')}/share/recipe/${SAMPLE_RECIPE_ID}`;
   const ogUrl = `${vercelBase.replace(/\/$/, '')}/api/og?recipeId=${encodeURIComponent(SAMPLE_RECIPE_ID)}`;
@@ -291,6 +348,7 @@ async function smoke() {
     }
 
     failed += await smokeRecipeImageAsset(url, name);
+    failed += await smokeStaticFiles(url, name);
   }
 
   if (vercel) {

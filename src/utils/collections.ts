@@ -1,6 +1,6 @@
 import { STORAGE_KEYS } from '../constants/storage';
 import type { RecipeCollection } from '../types';
-import { notifyPrefsChanged } from '../services/userPrefsSync';
+import { notifyPrefsChanged } from '../services/prefsChangeBus';
 
 const COLLECTION_ICONS = ['📚', '🍳', '🎄', '🌮', '🥘', '🍝', '🎂', '🥗', '🌶️', '🧁', '🍜', '🥧'];
 

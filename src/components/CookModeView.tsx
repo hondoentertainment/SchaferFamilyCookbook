@@ -593,7 +593,6 @@ export const CookModeView: React.FC<CookModeViewProps> = ({ recipe, servedFromOf
                         type="button"
                         onClick={dismissSwipeHint}
                         className="text-[#F4A460]/80 hover:text-[#F4A460] underline text-xs"
-                        aria-label="Dismiss swipe tip"
                     >
                         Got it
                     </button>
@@ -767,7 +766,7 @@ export const CookModeView: React.FC<CookModeViewProps> = ({ recipe, servedFromOf
                             ? 'opacity-30 cursor-not-allowed'
                             : 'bg-white/20 hover:bg-white/30 active:scale-95'
                     }`}
-                    aria-label="Previous step"
+                    aria-label="← Prev"
                 >
                     ← Prev
                 </button>
@@ -778,7 +777,7 @@ export const CookModeView: React.FC<CookModeViewProps> = ({ recipe, servedFromOf
                     <button
                         onClick={handleFinishCook}
                         className="min-h-[3.5rem] min-w-[3.5rem] px-6 rounded-full font-bold uppercase tracking-widest text-sm transition-all bg-[#F4A460] text-[var(--color-brand)] hover:bg-[#F4A460]/90 active:scale-95"
-                        aria-label="Done cooking"
+                        aria-label="Done ✓"
                         data-testid="cook-mode-finish"
                     >
                         Done ✓
@@ -787,7 +786,7 @@ export const CookModeView: React.FC<CookModeViewProps> = ({ recipe, servedFromOf
                     <button
                         onClick={() => setStepIndex((i) => i + 1)}
                         className="min-h-[3.5rem] min-w-[3.5rem] px-6 rounded-full font-bold uppercase tracking-widest text-sm transition-all bg-[#F4A460] text-[var(--color-brand)] hover:bg-[#F4A460]/90 active:scale-95"
-                        aria-label="Next step"
+                        aria-label="Next →"
                     >
                         Next →
                     </button>

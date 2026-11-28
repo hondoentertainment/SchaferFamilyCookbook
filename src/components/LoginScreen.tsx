@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import type { ContributorProfile, GalleryItem, Recipe, Trivia } from '../types';
 import { siteConfig } from '../config/site';
 import { PLACEHOLDER_AVATAR } from '../constants';
@@ -40,6 +40,12 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     const [intent, setIntent] = useState<LoginIntent | null>(null);
     const [loginName, setLoginName] = useState('');
     const [familySearch, setFamilySearch] = useState('');
+    const nameInputRef = useRef<HTMLInputElement>(null);
+
+    useEffect(() => {
+        if (!intent) return;
+        nameInputRef.current?.focus();
+    }, [intent]);
 
     const lc = siteConfig.loginCopy;
     const loginPlaceholder = lc?.placeholder ?? 'Your name';
@@ -321,9 +327,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                             <input
                                 id="login-name"
                                 type="text"
+                                ref={nameInputRef}
                                 placeholder={loginPlaceholder}
                                 autoComplete="name"
-                                autoFocus
                                 className="min-h-14 w-full rounded-2xl border border-stone-300 bg-white/90 py-4 pl-16 pr-4 text-base text-stone-900 shadow-inner outline-none transition-all placeholder:text-stone-500 focus:border-[#A0522D] focus:bg-white dark:border-stone-700 dark:bg-stone-950 dark:text-stone-100 dark:placeholder:text-stone-400 dark:focus:bg-stone-900"
                                 value={loginName}
                                 onChange={(e) => setLoginName(e.target.value)}

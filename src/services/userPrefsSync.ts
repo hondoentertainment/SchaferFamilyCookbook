@@ -1,36 +1,9 @@
-import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
-import type { Firestore } from 'firebase/firestore';
-import { CloudArchive } from './db';
 import { Sentry } from '../monitoring/sentry';
 import type { RecipeCollection, RecipeNote } from '../types';
 import type { MealPlanEntry } from '../utils/mealPlan';
 import type { GroceryItem } from '../utils/groceryList';
 
-// --- Local-change notification bus ---------------------------------------
-// Components mutate local state through utils/favorites.ts and utils/ratings.ts.
-// Those utils don't know about the sync layer, so they dispatch a lightweight
-// notification and this module's subscribers (typically `useUserPrefsSync`)
-// schedule a debounced remote write.
-
-type PrefsChangeListener = () => void;
-const listeners = new Set<PrefsChangeListener>();
-
-export function subscribeToPrefsChanges(listener: PrefsChangeListener): () => void {
-    listeners.add(listener);
-    return () => {
-        listeners.delete(listener);
-    };
-}
-
-export function notifyPrefsChanged(): void {
-    for (const l of listeners) {
-        try {
-            l();
-        } catch (err) {
-            logSyncError('listener', err);
-        }
-    }
-}
+export { subscribeToPrefsChanges, notifyPrefsChanged, deriveUserId } from './prefsChangeBus';
 
 /**
  * Cloud-sync layer for user-specific preferences (favorites + ratings + collections + meal plan + grocery list).
@@ -341,30 +314,15 @@ export function mergeMealPlan(
     });
 }
 
-/**
- * Derive a stable, Firestore-safe document id from a user's display name.
- * Mirrors App.tsx's identity model: the name is the identity. We slugify
- * (lowercase, hyphenated, ASCII-only) so that "Grandma Joan" and
- * " grandma   joan " share the same remote document.
- */
-export function deriveUserId(displayName: string | null | undefined): string | null {
-    if (!displayName) return null;
-    const slug = displayName
-        .toLowerCase()
-        .trim()
-        .normalize('NFKD')
-        .replace(/[\u0300-\u036f]/g, '')
-        .replace(/[^a-z0-9]+/g, '-')
-        .replace(/^-+|-+$/g, '');
-    return slug || null;
-}
-
-function getDb(): Firestore | null {
+async function loadFirestore() {
+    const [{ CloudArchive }, firestore] = await Promise.all([
+        import('./db'),
+        import('firebase/firestore'),
+    ]);
     try {
         const fb = CloudArchive.getFirebase();
-        if (!fb) return null;
-        if (CloudArchive.getProvider() !== 'firebase') return null;
-        return fb.db;
+        if (!fb || CloudArchive.getProvider() !== 'firebase') return null;
+        return { db: fb.db, firestore };
     } catch {
         return null;
     }
@@ -387,11 +345,12 @@ function logSyncError(scope: string, err: unknown): void {
  * the doc is missing, or the read fails.
  */
 export async function fetchRemotePrefs(userId: string): Promise<UserPrefsPayload | null> {
-    const db = getDb();
-    if (!db || !userId) return null;
+    const loaded = await loadFirestore();
+    if (!loaded || !userId) return null;
+    const { db, firestore } = loaded;
     try {
-        const ref = doc(db, 'userPrefs', userId);
-        const snap = await getDoc(ref);
+        const ref = firestore.doc(db, 'userPrefs', userId);
+        const snap = await firestore.getDoc(ref);
         if (!snap.exists()) return null;
         const data = snap.data() as Partial<UserPrefsPayload> | undefined;
         const favorites = Array.isArray(data?.favorites)
@@ -428,9 +387,10 @@ export async function writeRemotePrefs(
     userId: string,
     payload: UserPrefsPayload
 ): Promise<boolean> {
-    const db = getDb();
-    if (!db || !userId) return false;
-    const ref = doc(db, 'userPrefs', userId);
+    const loaded = await loadFirestore();
+    if (!loaded || !userId) return false;
+    const { db, firestore } = loaded;
+    const ref = firestore.doc(db, 'userPrefs', userId);
     // Firestore rejects the ENTIRE write when any nested field is an explicit
     // `undefined` (e.g. a manual grocery item's recipeId, or a collection
     // without a description). JSON round-trip drops those keys.
@@ -441,7 +401,7 @@ export async function writeRemotePrefs(
         collections: stripUndefined(payload.collections),
         mealPlan: stripUndefined(payload.mealPlan ?? []),
         groceryList: stripUndefined(payload.groceryList ?? []),
-        updatedAt: serverTimestamp(),
+        updatedAt: firestore.serverTimestamp(),
     };
     const docPayload: Record<string, unknown> = {
         ...legacyPayload,
@@ -450,7 +410,7 @@ export async function writeRemotePrefs(
     };
     if (payload.displayName?.trim()) docPayload.displayName = payload.displayName.trim();
     try {
-        await setDoc(ref, docPayload, { merge: true });
+        await firestore.setDoc(ref, docPayload, { merge: true });
         return true;
     } catch (err) {
         // Deployed rules may predate the notes/displayName fields, in which
@@ -460,7 +420,7 @@ export async function writeRemotePrefs(
         const code = (err as { code?: string } | null)?.code;
         if (code === 'permission-denied') {
             try {
-                await setDoc(ref, legacyPayload, { merge: true });
+                await firestore.setDoc(ref, legacyPayload, { merge: true });
                 logSyncError('writeRemotePrefs.legacyFallback', err);
                 return true;
             } catch (legacyErr) {

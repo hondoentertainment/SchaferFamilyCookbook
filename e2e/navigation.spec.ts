@@ -1,5 +1,15 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 import { cookbookSearch, loginAs } from './fixtures';
+
+/** Header "Me" is hidden on small screens; the bottom nav owns that tab. */
+async function openProfile(page: Page) {
+  const headerProfile = page.getByTestId('nav-profile');
+  if (await headerProfile.isVisible()) {
+    await headerProfile.click();
+    return;
+  }
+  await page.getByTestId('bottom-nav-profile').click();
+}
 
 test.describe('Tab navigation', () => {
   test.beforeEach(async ({ page }) => {
@@ -10,13 +20,23 @@ test.describe('Tab navigation', () => {
   });
 
   test('shows the five primary nav tabs and no More menu', async ({ page }) => {
-    const headerNav = page.getByRole('navigation', { name: 'Main navigation' });
-    await expect(page.getByRole('button', { name: 'Home', exact: true })).toBeVisible();
-    await expect(headerNav.getByRole('button', { name: 'Recipes', exact: true })).toBeVisible();
-    await expect(headerNav.getByRole('button', { name: 'A–Z', exact: true })).toHaveCount(0);
-    await expect(headerNav.getByRole('button', { name: 'Family', exact: true })).toBeVisible();
-    await expect(headerNav.getByRole('button', { name: 'Groceries', exact: true })).toBeVisible();
-    await expect(headerNav.getByRole('button', { name: 'Me', exact: true })).toBeVisible();
+    const headerNav = page.getByRole('navigation', { name: 'Main navigation' }).first();
+    const bottomNav = page.getByTestId('bottom-nav');
+    if (await bottomNav.isVisible()) {
+      await expect(page.getByTestId('bottom-nav-home')).toBeVisible();
+      await expect(page.getByTestId('bottom-nav-recipes')).toBeVisible();
+      await expect(page.getByTestId('bottom-nav-family')).toBeVisible();
+      await expect(page.getByTestId('bottom-nav-grocery')).toBeVisible();
+      await expect(page.getByTestId('bottom-nav-profile')).toBeVisible();
+      await expect(page.getByTestId('bottom-nav-index')).toHaveCount(0);
+    } else {
+      await expect(page.getByRole('button', { name: 'Home', exact: true })).toBeVisible();
+      await expect(headerNav.getByRole('button', { name: 'Recipes', exact: true })).toBeVisible();
+      await expect(headerNav.getByRole('button', { name: 'A–Z', exact: true })).toHaveCount(0);
+      await expect(headerNav.getByRole('button', { name: 'Family', exact: true })).toBeVisible();
+      await expect(headerNav.getByRole('button', { name: 'Groceries', exact: true })).toBeVisible();
+      await expect(headerNav.getByRole('button', { name: 'Me', exact: true })).toBeVisible();
+    }
     await expect(page.getByRole('button', { name: 'More sections' })).toHaveCount(0);
   });
 
@@ -65,7 +85,7 @@ test.describe('Tab navigation', () => {
   });
 
   test('navigates to Profile tab', async ({ page }) => {
-    await page.getByTestId('nav-profile').click();
+    await openProfile(page);
     await expect(page.getByRole('heading', { name: /^Identity$/i })).toBeVisible({ timeout: 5000 });
   });
 
@@ -78,7 +98,7 @@ test.describe('Tab navigation', () => {
   });
 
   test('Help wayfinding returns to Home', async ({ page }) => {
-    await page.getByTestId('nav-profile').click();
+    await openProfile(page);
     await page.getByRole('button', { name: /Open Help and shortcuts/i }).click();
     await expect(page.getByTestId('help-wayfinding')).toBeVisible({ timeout: 5000 });
     await page.getByTestId('help-wayfinding').getByRole('button', { name: /^Home\b/ }).click();

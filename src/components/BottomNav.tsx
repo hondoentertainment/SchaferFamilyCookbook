@@ -94,7 +94,7 @@ export const BottomNav: React.FC<BottomNavProps> = ({ activeTab, setTab, current
                             className={`relative flex min-h-11 min-w-11 flex-1 touch-manipulation flex-col items-center justify-center rounded-2xl px-0.5 py-1.5 transition-all active:scale-95 motion-reduce:transition-none ${
                                 isActive ? 'bg-white/65 shadow-sm dark:bg-stone-900/70' : 'hover:bg-white/45 dark:hover:bg-stone-900/50'
                             }`}
-                            aria-label={id === 'Profile' ? `${currentUser.name}, view profile` : label}
+                            aria-label={id === 'Profile' ? `${label}, ${currentUser.name}` : label}
                         >
                             <span
                                 className={`absolute top-0 left-1/2 -translate-x-1/2 h-0.5 w-8 rounded-b-full transition-all ${

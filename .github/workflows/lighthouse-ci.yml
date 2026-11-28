@@ -1,13 +1,13 @@
 # Production Core Web Vitals / a11y snapshot.
-# Monthly on the 1st (12:00 UTC) and on demand:
+# Weekly on Monday (12:00 UTC) and on demand:
 #   gh workflow run "Lighthouse CI"
 #   gh workflow run "Lighthouse CI" -f url='https://schafer-family-cookbook.vercel.app/'
-# Local: npm run lighthouse:ci   (override with LHCI_URL=…)
+# Local: npm run lighthouse:ci   (mobile preset; LHCI_PRESET=desktop for desktop; LHCI_URL=… to override the URL)
 name: Lighthouse CI
 
 on:
   schedule:
-    - cron: '0 12 1 * *'
+    - cron: '0 12 * * 1'
   workflow_dispatch:
     inputs:
       url:
@@ -33,9 +33,19 @@ jobs:
         id: setup-chrome
         uses: browser-actions/setup-chrome@v2
 
-      - name: Run Lighthouse
+      - name: Run Lighthouse (mobile)
         env:
           LHCI_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.url || 'https://schafer-family-cookbook.vercel.app/' }}
+          LHCI_PRESET: mobile
+          LHCI_OUTPUT_DIR: .lighthouseci/mobile
+          CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
+        run: npx --yes @lhci/cli@0.14.0 autorun
+
+      - name: Run Lighthouse (desktop)
+        env:
+          LHCI_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.url || 'https://schafer-family-cookbook.vercel.app/' }}
+          LHCI_PRESET: desktop
+          LHCI_OUTPUT_DIR: .lighthouseci/desktop
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: npx --yes @lhci/cli@0.14.0 autorun
 
@@ -45,15 +55,22 @@ jobs:
         run: |
           mkdir -p lhci-artifact
           if [ -d .lighthouseci ]; then cp -r .lighthouseci/. lhci-artifact/; fi
-          ls -la lhci-artifact
+          find lhci-artifact -type f | sort
           node -e "
             const fs=require('fs');
-            const files=fs.readdirSync('lhci-artifact').filter(f=>f.endsWith('.json')&&!f.includes('manifest'));
-            for (const f of files) {
-              const r=JSON.parse(fs.readFileSync('lhci-artifact/'+f,'utf8'));
-              const c=r.categories||{};
-              console.log('Scores:', Object.fromEntries(Object.entries(c).map(([k,v])=>[k, Math.round((v.score||0)*100)])));
+            const path=require('path');
+            function walk(dir) {
+              for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+                const full = path.join(dir, entry.name);
+                if (entry.isDirectory()) walk(full);
+                else if (entry.name.endsWith('.json') && !entry.name.includes('manifest')) {
+                  const r=JSON.parse(fs.readFileSync(full,'utf8'));
+                  const c=r.categories||{};
+                  console.log(full, Object.fromEntries(Object.entries(c).map(([k,v])=>[k, Math.round((v.score||0)*100)])));
+                }
+              }
             }
+            walk('lhci-artifact');
           "
 
       - uses: actions/upload-artifact@v7

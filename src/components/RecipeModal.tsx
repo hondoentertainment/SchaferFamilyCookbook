@@ -1583,7 +1583,6 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                     data-testid="recipe-nav-previous-mobile"
                                     onClick={() => { hapticLight(); onNavigate(prevRecipe); }}
                                     className="flex-1 min-h-11 px-3 py-2 rounded-xl border border-stone-200 dark:border-[var(--border-color)] text-left text-xs text-stone-600 dark:text-stone-300 truncate"
-                                    aria-label={`Previous recipe: ${prevRecipe.title}`}
                                 >
                                     <span className="block label text-stone-400">Previous</span>
                                     <span className="font-serif italic text-[var(--color-brand)] dark:text-emerald-200 truncate">{prevRecipe.title}</span>
@@ -1597,7 +1596,6 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                     data-testid="recipe-nav-next-mobile"
                                     onClick={() => { hapticLight(); onNavigate(nextRecipe); }}
                                     className="flex-1 min-h-11 px-3 py-2 rounded-xl border border-stone-200 dark:border-[var(--border-color)] text-right text-xs text-stone-600 dark:text-stone-300 truncate"
-                                    aria-label={`Next recipe: ${nextRecipe.title}`}
                                 >
                                     <span className="block label text-stone-400">Next</span>
                                     <span className="font-serif italic text-[var(--color-brand)] dark:text-emerald-200 truncate">{nextRecipe.title}</span>

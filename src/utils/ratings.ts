@@ -1,5 +1,5 @@
 import { STORAGE_KEYS } from '../constants/storage';
-import { notifyPrefsChanged, deriveUserId } from '../services/userPrefsSync';
+import { notifyPrefsChanged, deriveUserId } from '../services/prefsChangeBus';
 import { getFamilyPrefsCache, displayNameFromSlug } from './familyPrefsCache';
 import type { RecipeRating, RecipeNote } from '../types';
 

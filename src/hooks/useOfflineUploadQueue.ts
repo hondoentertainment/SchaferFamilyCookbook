@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback } from 'react';
-import { CloudArchive } from '../services/db';
 import {
     getPendingUploads,
     processPendingUploads,
@@ -49,6 +48,7 @@ export function useOfflineUploadQueue(
 
             onToast?.(`Back online — uploading ${pending.length} queued photo(s)…`, 'info');
 
+            const { CloudArchive } = await import('../services/db');
             const { processed, failed, uploadedIds } = await processPendingUploads(async (file, caption, contributor) => {
                 const item = buildGalleryItem(file, caption, contributor);
                 const url = await CloudArchive.uploadFile(file, 'gallery');

@@ -14,8 +14,8 @@
  *   node scripts/check-bundle-size.mjs --budget-kb 800
  *
  * Environment overrides:
- *   BUNDLE_BUDGET_KB        — total compressed JS budget (default 1500 KB)
- *   BUNDLE_FILE_BUDGET_KB   — per-file compressed budget  (default 600 KB)
+ *   BUNDLE_BUDGET_KB        — total compressed JS budget (default 500 KB)
+ *   BUNDLE_FILE_BUDGET_KB   — per-file compressed budget  (default 180 KB)
  */
 import { readFileSync, readdirSync, statSync } from 'node:fs';
 import { gzipSync } from 'node:zlib';
@@ -33,10 +33,10 @@ function parseFlag(name, fallback) {
     return Number.isFinite(v) && v > 0 ? v : fallback;
 }
 
-const TOTAL_BUDGET_KB = parseFlag('--budget-kb', Number(process.env.BUNDLE_BUDGET_KB) || 1500);
+const TOTAL_BUDGET_KB = parseFlag('--budget-kb', Number(process.env.BUNDLE_BUDGET_KB) || 500);
 const FILE_BUDGET_KB = parseFlag(
     '--file-budget-kb',
-    Number(process.env.BUNDLE_FILE_BUDGET_KB) || 600,
+    Number(process.env.BUNDLE_FILE_BUDGET_KB) || 180,
 );
 
 function* walk(dir) {
