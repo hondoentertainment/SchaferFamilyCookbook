@@ -912,25 +912,31 @@ const App: React.FC = () => {
         localStorage.setItem('schafer_user', JSON.stringify(updatedUser));
     }, [contributors, contributorsForDisplay, currentUser]);
 
+    const loadLocalCookbook = async () => {
+        try {
+            const [r, t, g, c, h] = await Promise.all([
+                localCookbook.getRecipes(),
+                localCookbook.getTrivia(),
+                localCookbook.getGallery(),
+                localCookbook.getContributors(),
+                localCookbook.getHistory()
+            ]);
+            setRecipes(mergeWithDefaultRecipes(normalizeRecipes(r)));
+            setTrivia(t);
+            setGallery(g);
+            setContributors(c);
+            setHistory(h);
+        } catch {
+            toast(CLOUD_ERROR_MSG, 'error');
+        }
+    };
+
     const refreshLocalState = async () => {
-        const provider = getActiveProvider();
-        if (provider === 'local') {
-            try {
-                const [r, t, g, c, h] = await Promise.all([
-                    localCookbook.getRecipes(),
-                    localCookbook.getTrivia(),
-                    localCookbook.getGallery(),
-                    localCookbook.getContributors(),
-                    localCookbook.getHistory()
-                ]);
-                setRecipes(mergeWithDefaultRecipes(normalizeRecipes(r)));
-                setTrivia(t);
-                setGallery(g);
-                setContributors(c);
-                setHistory(h);
-            } catch {
-                toast(CLOUD_ERROR_MSG, 'error');
-            }
+        // Cloud sessions are updated by Firestore subscriptions. Signed-out
+        // and guest boots still read the local cookbook even if a previous
+        // sign-in left the provider set to firebase.
+        if (getActiveProvider() === 'local') {
+            await loadLocalCookbook();
         }
     };
 
@@ -941,7 +947,7 @@ const App: React.FC = () => {
         const unsubs: Array<() => void> = [];
 
         const bootLocal = () => {
-            refreshLocalState().then(() => {
+            loadLocalCookbook().then(() => {
                 if (cancelled) return;
                 setIsDataLoading(false);
                 setIsInitialLoad(false);
@@ -954,7 +960,7 @@ const App: React.FC = () => {
                     if (cancelled || current.length > 0) return;
                     return Promise.all(TRIVIA_SEED.map(t => localCookbook.upsertTrivia(t as Trivia)))
                         .then(() => {
-                            if (!cancelled) return refreshLocalState();
+                            if (!cancelled) return loadLocalCookbook();
                         });
                 })
                 .catch(() => {
