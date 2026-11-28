@@ -1,5 +1,3 @@
-import { CloudArchive } from './db';
-
 /**
  * Lightweight analytics service.
  *
@@ -25,9 +23,6 @@ export function trackEvent(event: string, data?: Record<string, unknown>): void 
         return;
     }
 
-    const fb = CloudArchive.getFirebase();
-    if (!fb) return;
-
     // Fire-and-forget — analytics must never block the UI or throw to callers.
     const payload = {
         event,
@@ -36,8 +31,12 @@ export function trackEvent(event: string, data?: Record<string, unknown>): void 
         sessionId: getSessionId(),
     };
 
-    import('firebase/firestore')
-        .then(({ collection, addDoc }) => addDoc(collection(fb.db, 'analytics_events'), payload))
+    void Promise.all([import('./db'), import('firebase/firestore')])
+        .then(([{ CloudArchive }, { collection, addDoc }]) => {
+            const fb = CloudArchive.getFirebase();
+            if (!fb) return;
+            return addDoc(collection(fb.db, 'analytics_events'), payload);
+        })
         .catch(() => {
             // Swallow silently — analytics failures are non-critical.
         });

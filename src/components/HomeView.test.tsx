@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { act, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { HomeView } from './HomeView';
 import { renderWithProviders, createMockRecipe, createMockContributor } from '../test/utils';
 import { addToMealPlan, toDateKey } from '../utils/mealPlan';
@@ -67,5 +67,34 @@ describe('HomeView meal-plan refresh', () => {
             expect(screen.getByTestId('home-tonight-plan')).toBeInTheDocument();
         });
         expect(screen.getByTestId('home-tonight-plan')).toHaveTextContent('Tonight Stew');
+    });
+
+    it('jumps to recipes, groceries, gallery, and trivia from the home actions', () => {
+        const onSetTab = vi.fn();
+        const onBrowseAllRecipes = vi.fn();
+        renderWithProviders(
+            <HomeView
+                {...defaultProps}
+                onSetTab={onSetTab}
+                onBrowseAllRecipes={onBrowseAllRecipes}
+                triviaQuestionCount={4}
+                favoriteRecipes={[recipe]}
+            />,
+        );
+
+        fireEvent.click(screen.getByRole('button', { name: /browse all recipes/i }));
+        expect(onBrowseAllRecipes).toHaveBeenCalledTimes(1);
+
+        fireEvent.click(screen.getByRole('button', { name: /plan & shop/i }));
+        expect(onSetTab).toHaveBeenCalledWith('Grocery List');
+
+        fireEvent.click(screen.getByRole('button', { name: /family hub/i }));
+        expect(onSetTab).toHaveBeenCalledWith('Gallery');
+
+        fireEvent.click(screen.getByTestId('home-open-trivia'));
+        expect(onSetTab).toHaveBeenCalledWith('Trivia');
+
+        fireEvent.click(screen.getAllByRole('button', { name: /open recipe: tonight stew/i })[0]);
+        expect(defaultProps.onSelectRecipe).toHaveBeenCalledWith(recipe);
     });
 });

@@ -58,10 +58,10 @@ export default defineConfig({
             // regression fails CI but day-to-day churn does not. Bump these
             // upward as coverage improves; never lower them silently.
             thresholds: {
-                lines: 61,
-                statements: 59,
-                branches: 55,
-                functions: 58,
+                lines: 67,
+                statements: 65,
+                branches: 60,
+                functions: 65,
             },
         },
         include: [

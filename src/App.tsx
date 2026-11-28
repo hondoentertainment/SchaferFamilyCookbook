@@ -1,17 +1,12 @@
-import React, { useState, useEffect, useMemo, useCallback, lazy, Suspense, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useMemo, useCallback, lazy, Suspense, useRef } from 'react';
 import { UserProfile, Recipe, GalleryItem, Trivia, DBStats, ContributorProfile } from './types';
 import { useUI } from './context/UIContext';
 import { shouldToastImageError } from './utils/imageErrorToast';
 import { RecipeImage, RecipeImageFallback } from './components/RecipeImage';
 import { isValidRecipeImageUrl, isCookbookCoverImage } from './utils/recipeImage';
-import { FirebaseError } from 'firebase/app';
-import { CloudArchive } from './services/db';
-import {
-    subscribeFirebaseCustodian,
-    signInCustodianWithGoogle,
-    signOutFirebaseCustodian,
-    type CustodianAuthState,
-} from './services/firebaseCustodianAuth';
+import type { CustodianAuthState } from './services/firebaseCustodianAuth';
+import { archiveForWrite, getActiveProvider, localCookbook } from './services/archiveLocal';
+import { bootstrapFirebaseFromEnv } from './utils/bootstrapFirebaseFromEnv';
 import { Header } from './components/Header';
 import { PageHeader } from './components/PageHeader';
 import { GalleryUploadPanel } from './components/GalleryUploadPanel';
@@ -25,14 +20,12 @@ const CookModeView = lazy(() => import('./components/CookModeView').then(m => ({
 import { BottomNav } from './components/BottomNav';
 import { getFavoriteIds, toggleFavorite } from './utils/favorites';
 import { useUserPrefsSync, type UserPrefsSyncStatus } from './services/useUserPrefsSync';
-import { refreshFamilyPrefs } from './services/familyPrefs';
 import { useOfflineRecipeIds } from './hooks/useOfflineRecipeIds';
 import { recordRecipeView, getRecentRecipeIds, getRecentlyViewedEntries } from './utils/recentlyViewed';
 import { useFocusTrap } from './utils/focusTrap';
 import { avatarOnError } from './utils/avatarFallback';
 import { hapticLight, hapticSuccess } from './utils/haptics';
 import { trackEvent } from './services/analytics';
-import { listenForForegroundMessages } from './services/pushNotifications';
 import { queueUpload } from './services/offlineUploadQueue';
 import { useOfflineUploadQueue } from './hooks/useOfflineUploadQueue';
 import { isSuperAdmin, siteConfig } from './config/site';
@@ -664,6 +657,10 @@ function parseRecipeHash(hash: string): { id: string; openCook: boolean } | null
 
 const CLOUD_ERROR_MSG = "Couldn't save. Check your connection and try again.";
 
+function isFirebasePermissionDenied(error: unknown): boolean {
+    return typeof error === 'object' && error !== null && 'code' in error && (error as { code?: string }).code === 'permission-denied';
+}
+
 const App: React.FC = () => {
     const { toast } = useUI();
     const offlineRecipeIds = useOfflineRecipeIds();
@@ -699,7 +696,9 @@ const App: React.FC = () => {
     });
 
     const handleLogout = () => {
-        void signOutFirebaseCustodian();
+        if (getActiveProvider() === 'firebase') {
+            void import('./services/firebaseCustodianAuth').then((mod) => mod.signOutFirebaseCustodian());
+        }
         localStorage.removeItem('schafer_user');
         try {
             sessionStorage.removeItem(SESSION_KEYS.guestBrowse);
@@ -713,8 +712,8 @@ const App: React.FC = () => {
 
     const [dbStats, setDbStats] = useState<DBStats>({
         recipeCount: 0, galleryCount: 0, triviaCount: 0,
-        isCloudActive: CloudArchive.getProvider() !== 'local',
-        activeProvider: CloudArchive.getProvider()
+        isCloudActive: getActiveProvider() !== 'local',
+        activeProvider: getActiveProvider()
     });
 
     const [archivePhone, setArchivePhone] = useState(() => resolveArchivePhone(localStorage.getItem('schafer_archive_phone')));
@@ -743,8 +742,21 @@ const App: React.FC = () => {
     const [favoriteIds, setFavoriteIds] = useState<Set<string>>(() => getFavoriteIds());
     const [prefsHydrationVersion, setPrefsHydrationVersion] = useState(0);
     const [prefsSyncStatus, setPrefsSyncStatus] = useState<UserPrefsSyncStatus>(() =>
-        CloudArchive.getProvider() === 'firebase' ? 'syncing' : 'local',
+        getActiveProvider() === 'firebase' ? 'syncing' : 'local',
     );
+
+    // Seed Firebase config only after a real sign-in (not guest browse), and
+    // before the prefs hook's effect reads the provider.
+    useLayoutEffect(() => {
+        if (!currentUser || isGuestBrowse) return;
+        bootstrapFirebaseFromEnv();
+        const provider = getActiveProvider();
+        setDbStats((prev) => (
+            prev.activeProvider === provider
+                ? prev
+                : { ...prev, isCloudActive: provider !== 'local', activeProvider: provider }
+        ));
+    }, [currentUser, isGuestBrowse]);
 
     useUserPrefsSync(currentUser?.name, {
         onHydrated: () => {
@@ -758,9 +770,16 @@ const App: React.FC = () => {
     // (averages, Family Approved, notes) reflects the whole family, not just
     // this device. Readers listen for FAMILY_PREFS_UPDATED_EVENT.
     useEffect(() => {
-        if (!currentUser?.name) return;
-        void refreshFamilyPrefs();
-    }, [currentUser?.name]);
+        if (!currentUser?.name || isGuestBrowse) return;
+        if (getActiveProvider() !== 'firebase') return;
+        let cancelled = false;
+        void import('./services/familyPrefs').then((mod) => {
+            if (!cancelled) void mod.refreshFamilyPrefs();
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [currentUser?.name, isGuestBrowse]);
 
     const [cookModeRecipe, setCookModeRecipe] = useState<Recipe | null>(null);
     const [cookModeFromOfflineCache, setCookModeFromOfflineCache] = useState(false);
@@ -893,74 +912,119 @@ const App: React.FC = () => {
         localStorage.setItem('schafer_user', JSON.stringify(updatedUser));
     }, [contributors, contributorsForDisplay, currentUser]);
 
-    const refreshLocalState = async () => {
-        const provider = CloudArchive.getProvider();
-        if (provider === 'local') {
-            try {
-                const [r, t, g, c, h] = await Promise.all([
-                    CloudArchive.getRecipes(),
-                    CloudArchive.getTrivia(),
-                    CloudArchive.getGallery(),
-                    CloudArchive.getContributors(),
-                    CloudArchive.getHistory()
-                ]);
-                setRecipes(mergeWithDefaultRecipes(normalizeRecipes(r)));
-                setTrivia(t);
-                setGallery(g);
-                setContributors(c);
-                setHistory(h);
-            } catch {
-                toast(CLOUD_ERROR_MSG, 'error');
-            }
+    const loadLocalCookbook = async () => {
+        try {
+            const [r, t, g, c, h] = await Promise.all([
+                localCookbook.getRecipes(),
+                localCookbook.getTrivia(),
+                localCookbook.getGallery(),
+                localCookbook.getContributors(),
+                localCookbook.getHistory()
+            ]);
+            setRecipes(mergeWithDefaultRecipes(normalizeRecipes(r)));
+            setTrivia(t);
+            setGallery(g);
+            setContributors(c);
+            setHistory(h);
+        } catch {
+            toast(CLOUD_ERROR_MSG, 'error');
         }
     };
 
-    // Sync Listeners
+    const refreshLocalState = async () => {
+        // Cloud sessions are updated by Firestore subscriptions. Signed-out
+        // and guest boots still read the local cookbook even if a previous
+        // sign-in left the provider set to firebase.
+        if (getActiveProvider() === 'local') {
+            await loadLocalCookbook();
+        }
+    };
+
+    // Sync listeners. Guests and the login screen stay on the local cookbook.
+    // Firebase is imported only for a signed-in member whose archive is cloud.
     useEffect(() => {
-        const provider = CloudArchive.getProvider();
-        if (provider !== 'firebase' || !CloudArchive.getFirebase()) {
-            refreshLocalState().then(() => { setIsDataLoading(false); setIsInitialLoad(false); });
+        let cancelled = false;
+        const unsubs: Array<() => void> = [];
+
+        const bootLocal = () => {
+            loadLocalCookbook().then(() => {
+                if (cancelled) return;
+                setIsDataLoading(false);
+                setIsInitialLoad(false);
+            });
             // Auto-seed trivia only when the local archive is pristine (empty).
             // Topping up missing ids on every boot would resurrect questions an
             // admin deliberately deleted (and stomp E2E test seeds).
-            if (provider === 'local') {
-                CloudArchive.getTrivia()
-                    .then(current => {
-                        if (current.length > 0) return;
-                        return Promise.all(TRIVIA_SEED.map(t => CloudArchive.upsertTrivia(t as Trivia)))
-                            .then(refreshLocalState);
-                    })
-                    .catch(() => toast(CLOUD_ERROR_MSG, 'error'));
-            }
-            return;
+            localCookbook.getTrivia()
+                .then(current => {
+                    if (cancelled || current.length > 0) return;
+                    return Promise.all(TRIVIA_SEED.map(t => localCookbook.upsertTrivia(t as Trivia)))
+                        .then(() => {
+                            if (!cancelled) return loadLocalCookbook();
+                        });
+                })
+                .catch(() => {
+                    if (!cancelled) toast(CLOUD_ERROR_MSG, 'error');
+                });
+        };
+
+        const provider = getActiveProvider();
+        const useCloud = !!currentUser && !isGuestBrowse && provider === 'firebase';
+        if (!useCloud) {
+            bootLocal();
+            return () => {
+                cancelled = true;
+            };
         }
 
-        const unsubR = CloudArchive.subscribeRecipes(r => {
-            setRecipes(mergeWithDefaultRecipes(normalizeRecipes(r)));
-            setIsDataLoading(false);
-            setIsInitialLoad(false);
+        void import('./services/db').then(async ({ CloudArchive }) => {
+            if (cancelled) return;
+            if (!CloudArchive.getFirebase()) {
+                bootLocal();
+                return;
+            }
+            const { bootstrapAppCheck } = await import('./utils/bootstrapAppCheck');
+            if (cancelled) return;
+            bootstrapAppCheck();
+            unsubs.push(CloudArchive.subscribeRecipes(r => {
+                setRecipes(mergeWithDefaultRecipes(normalizeRecipes(r)));
+                setIsDataLoading(false);
+                setIsInitialLoad(false);
+            }));
+            unsubs.push(CloudArchive.subscribeTrivia(setTrivia));
+            unsubs.push(CloudArchive.subscribeGallery(setGallery));
+            unsubs.push(CloudArchive.subscribeContributors(setContributors));
+            unsubs.push(CloudArchive.subscribeHistory(setHistory));
+            unsubs.push(CloudArchive.subscribeArchivePhone(setArchivePhone));
+        }).catch(() => {
+            if (!cancelled) {
+                toast(CLOUD_ERROR_MSG, 'error');
+                bootLocal();
+            }
         });
-        const unsubT = CloudArchive.subscribeTrivia(setTrivia);
-        const unsubG = CloudArchive.subscribeGallery(setGallery);
-        const unsubC = CloudArchive.subscribeContributors(setContributors);
-        const unsubH = CloudArchive.subscribeHistory(setHistory);
-        const unsubPhone = CloudArchive.subscribeArchivePhone(setArchivePhone);
 
-        // Note: no trivia auto-seed in firebase mode. getTrivia() reads local
-        // storage, so the old seed loop saw every built-in question as missing
-        // and issued 32 anonymous setDocs on EVERY boot — all denied by rules
-        // (trivia writes require admin). Cloud trivia is managed via Admin.
-
-        return () => { unsubR(); unsubT(); unsubG(); unsubC(); unsubH(); unsubPhone(); };
-    }, []);
+        return () => {
+            cancelled = true;
+            unsubs.forEach((unsub) => unsub());
+        };
+    }, [currentUser, isGuestBrowse]);
 
     useEffect(() => {
-        if (CloudArchive.getProvider() !== 'firebase') {
+        if (!currentUser || isGuestBrowse || getActiveProvider() !== 'firebase') {
             setCustodianAuth({ user: null, isAdmin: false });
             return;
         }
-        return subscribeFirebaseCustodian(setCustodianAuth);
-    }, [dbStats.activeProvider, dbStats.isCloudActive]);
+        let cancelled = false;
+        let unsub = () => {};
+        void import('./services/firebaseCustodianAuth').then((mod) => {
+            if (cancelled) return;
+            unsub = mod.subscribeFirebaseCustodian(setCustodianAuth);
+        });
+        return () => {
+            cancelled = true;
+            unsub();
+        };
+    }, [currentUser, isGuestBrowse, dbStats.activeProvider, dbStats.isCloudActive]);
 
     // Deep-link handling: open recipe from #recipe/{id} or #recipe/{id}/cook
     useEffect(() => {
@@ -1067,11 +1131,20 @@ const App: React.FC = () => {
     // notification arrives.  The listener is set up once on mount and cleaned
     // up automatically when the component unmounts.
     useEffect(() => {
-        const unsubscribe = listenForForegroundMessages((title) => {
-            toast(`New recipe added: ${title}`, 'success');
+        if (!currentUser || isGuestBrowse || getActiveProvider() !== 'firebase') return;
+        let unsubscribe = () => {};
+        let cancelled = false;
+        void import('./services/pushNotifications').then((mod) => {
+            if (cancelled) return;
+            unsubscribe = mod.listenForForegroundMessages((title) => {
+                toast(`New recipe added: ${title}`, 'success');
+            });
         });
-        return unsubscribe;
-    }, []);
+        return () => {
+            cancelled = true;
+            unsubscribe();
+        };
+    }, [currentUser, isGuestBrowse, toast]);
 
     const highlightGalleryItem = useCallback((id: string) => {
         setHighlightGalleryId(id);
@@ -1125,6 +1198,7 @@ const App: React.FC = () => {
                 return 'queued';
             }
             try {
+                const CloudArchive = await archiveForWrite();
                 const url = await CloudArchive.uploadFile(f, 'gallery');
                 await CloudArchive.upsertGalleryItem({ ...item, url: url || '' });
                 recordGalleryUpload(item.contributor);
@@ -1422,7 +1496,7 @@ const App: React.FC = () => {
 
     const secondaryNavItems = getSecondaryNavForTab(tab);
     const galleryUploadsUnavailable =
-        shouldShowGalleryUploadUnavailableBanner(CloudArchive.getProvider()) && !galleryUploadBannerDismissed;
+        shouldShowGalleryUploadUnavailableBanner(getActiveProvider()) && !galleryUploadBannerDismissed;
     const secondarySubNav = secondaryNavItems ? (
         <>
             {secondaryNavItems === FAMILY_SECONDARY_NAV && !familySubNavHintDismissed && (
@@ -1939,6 +2013,7 @@ const App: React.FC = () => {
                                         const id = galleryDeleteConfirm.id;
                                         setGalleryDeleteConfirm(null);
                                         try {
+                                            const CloudArchive = await archiveForWrite();
                                             await CloudArchive.deleteGalleryItem(id);
                                             await refreshLocalState();
                                         } catch {
@@ -2010,6 +2085,7 @@ const App: React.FC = () => {
                         isDataLoading={isDataLoading}
                         onAddTrivia={async (t) => {
                             try {
+                                const CloudArchive = await archiveForWrite();
                                 await CloudArchive.upsertTrivia(t);
                                 await refreshLocalState();
                             } catch {
@@ -2018,6 +2094,7 @@ const App: React.FC = () => {
                         }}
                         onDeleteTrivia={async (id) => {
                             try {
+                                const CloudArchive = await archiveForWrite();
                                 await CloudArchive.deleteTrivia(id);
                                 await refreshLocalState();
                             } catch {
@@ -2102,6 +2179,7 @@ const App: React.FC = () => {
                     <AddRecipeModal
                         onAddRecipe={async (r, f) => {
                             try {
+                                const CloudArchive = await archiveForWrite();
                                 const url = f ? await CloudArchive.uploadFile(f, 'recipes') : r.image;
                                 await CloudArchive.upsertRecipe({ ...r, image: url || r.image }, currentUser!.name);
                                 await refreshLocalState();
@@ -2887,6 +2965,7 @@ const App: React.FC = () => {
                                 email: currentUser.email
                             };
                             try {
+                                const CloudArchive = await archiveForWrite();
                                 await CloudArchive.upsertContributor(profileToUpdate);
                                 // Local sync
                                 const updatedUser = { ...currentUser, name, picture: avatar };
@@ -2894,7 +2973,7 @@ const App: React.FC = () => {
                                 localStorage.setItem('schafer_user', JSON.stringify(updatedUser));
                                 await refreshLocalState();
                             } catch (e) {
-                                if (e instanceof FirebaseError && e.code === 'permission-denied') {
+                                if (isFirebasePermissionDenied(e)) {
                                     throw new Error(
                                         'The shared family directory is managed by custodians. Sign in with Google under Profile → Admin tools (if you are one), or ask a custodian to update your profile.',
                                         { cause: e },
@@ -2918,6 +2997,7 @@ const App: React.FC = () => {
                             gallery,
                             onDeleteGalleryItem: async (id) => {
                                 try {
+                                    const CloudArchive = await archiveForWrite();
                                     await CloudArchive.deleteGalleryItem(id);
                                     setGallery(prev => prev.filter(g => g.id !== id));
                                     await refreshLocalState();
@@ -2928,6 +3008,7 @@ const App: React.FC = () => {
                             },
                             onUpdateGalleryItem: async (id, patch) => {
                                 try {
+                                    const CloudArchive = await archiveForWrite();
                                     await CloudArchive.updateGalleryItem(id, patch);
                                     setGallery(prev => prev.map(g => {
                                         if (g.id !== id) return g;
@@ -2949,6 +3030,7 @@ const App: React.FC = () => {
                             },
                             onAddRecipe: async (r, f) => {
                                 try {
+                                    const CloudArchive = await archiveForWrite();
                                     const url = f ? await CloudArchive.uploadFile(f, 'recipes') : r.image;
                                     await CloudArchive.upsertRecipe({ ...r, image: url || r.image }, currentUser.name);
                                     await refreshLocalState();
@@ -2959,6 +3041,7 @@ const App: React.FC = () => {
                             onAddGallery: uploadGalleryMemory,
                             onAddTrivia: async (t) => {
                                 try {
+                                    const CloudArchive = await archiveForWrite();
                                     await CloudArchive.upsertTrivia(t);
                                     await refreshLocalState();
                                 } catch {
@@ -2967,6 +3050,7 @@ const App: React.FC = () => {
                             },
                             onDeleteTrivia: async (id) => {
                                 try {
+                                    const CloudArchive = await archiveForWrite();
                                     await CloudArchive.deleteTrivia(id);
                                     await refreshLocalState();
                                 } catch {
@@ -2975,6 +3059,7 @@ const App: React.FC = () => {
                             },
                             onDeleteRecipe: async (id) => {
                                 try {
+                                    const CloudArchive = await archiveForWrite();
                                     await CloudArchive.deleteRecipe(id);
                                     await refreshLocalState();
                                 } catch {
@@ -2983,6 +3068,7 @@ const App: React.FC = () => {
                             },
                             onUpdateContributor: async (p) => {
                                 try {
+                                    const CloudArchive = await archiveForWrite();
                                     await CloudArchive.upsertContributor(p);
                                     if (currentUser && p.name.toLowerCase() === currentUser.name.toLowerCase()) {
                                         const updatedUser = { ...currentUser, name: p.name, picture: p.avatar, role: p.role };
@@ -2996,6 +3082,7 @@ const App: React.FC = () => {
                             },
                             onUpdateArchivePhone: async (p) => {
                                 try {
+                                    const CloudArchive = await archiveForWrite();
                                     await CloudArchive.setArchivePhone(p);
                                     setArchivePhone(p);
                                 } catch {
@@ -3004,13 +3091,13 @@ const App: React.FC = () => {
                             },
                             onEditRecipe: setEditingRecipe,
                             defaultRecipeIds: Array.from(defaultRecipeIds),
-                            ...(CloudArchive.getProvider() === 'firebase'
+                            ...(getActiveProvider() === 'firebase'
                                 ? {
                                       firebaseCustodian: {
                                           canWrite: custodianAuth.isAdmin,
                                           email: custodianAuth.user?.email ?? null,
-                                          onGoogleSignIn: signInCustodianWithGoogle,
-                                          onSignOut: signOutFirebaseCustodian,
+                                          onGoogleSignIn: () => import('./services/firebaseCustodianAuth').then((mod) => mod.signInCustodianWithGoogle()),
+                                          onSignOut: () => import('./services/firebaseCustodianAuth').then((mod) => mod.signOutFirebaseCustodian()),
                                       },
                                   }
                                 : {}),

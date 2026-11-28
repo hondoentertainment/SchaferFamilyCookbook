@@ -138,6 +138,8 @@ export default defineConfig(({ mode }) => {
       }),
       VitePWA({
         registerType: 'autoUpdate',
+        // Defer the generated registerSW script so it does not block first paint.
+        injectRegister: 'script-defer',
         // Recipe images are explicitly NOT precached — they are served via the
         // recipe-images-cache runtime cache below. Precaching ~26 MB of food
         // photos at install time was bloating PWA install on cellular and
@@ -242,6 +244,16 @@ export default defineConfig(({ mode }) => {
     ],
     build: {
       target: 'es2022',
+      modulePreload: {
+        resolveDependencies(_filename, deps) {
+          // Firebase, the cloud archive, and prefs sync load on demand after
+          // sign-in. Keep them out of <link rel="modulepreload"> even if a
+          // shared chunk edge would otherwise advertise them.
+          return deps.filter(
+            (dep) => !/(?:vendor-firebase|\/db-|\/userPrefsSync-)/.test(dep),
+          );
+        },
+      },
       // Vite 8 minifies with Oxc (Rolldown). `esbuild` is no longer bundled.
       minify: 'oxc',
       sourcemap: sentryAuthOk ? 'hidden' : false,
@@ -253,6 +265,8 @@ export default defineConfig(({ mode }) => {
             groups: [
               { name: 'vendor-react', test: /[\\/]node_modules[\\/](?:react-dom|react)[\\/]/ },
               { name: 'vendor-firebase-auth', test: /[\\/]node_modules[\\/](?:@firebase[\\/]auth|firebase[\\/]auth)(?:[\\/]|$)/ },
+              { name: 'vendor-firebase-firestore', test: /[\\/]node_modules[\\/](?:@firebase[\\/]firestore|firebase[\\/]firestore)(?:[\\/]|$)/ },
+              { name: 'vendor-firebase-storage', test: /[\\/]node_modules[\\/](?:@firebase[\\/]storage|firebase[\\/]storage)(?:[\\/]|$)/ },
               { name: 'vendor-firebase', test: /[\\/]node_modules[\\/](?:@firebase|firebase)[\\/]/ },
             ],
           },

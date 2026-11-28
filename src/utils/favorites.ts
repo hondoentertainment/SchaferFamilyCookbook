@@ -1,4 +1,4 @@
-import { notifyPrefsChanged } from '../services/userPrefsSync';
+import { notifyPrefsChanged } from '../services/prefsChangeBus';
 
 const STORAGE_KEY = 'schafer_favorites';
 

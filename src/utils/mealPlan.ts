@@ -5,7 +5,7 @@
  * `MealPlanEntry`. Each entry assigns one recipe to one calendar day.
  */
 import { STORAGE_KEYS } from '../constants/storage';
-import { notifyPrefsChanged } from '../services/userPrefsSync';
+import { notifyPrefsChanged } from '../services/prefsChangeBus';
 
 /** Fired after any local meal-plan write so mounted views (e.g. Home) can refresh. */
 export const MEAL_PLAN_UPDATED_EVENT = 'schafer:meal-plan-updated';

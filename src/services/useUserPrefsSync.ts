@@ -1,12 +1,6 @@
 import { useEffect, useRef } from 'react';
-import {
-    createDebouncedWriter,
-    deriveUserId,
-    fetchRemotePrefs,
-    mergePrefs,
-    subscribeToPrefsChanges,
-    type UserPrefsPayload,
-} from './userPrefsSync';
+import type { UserPrefsPayload } from './userPrefsSync';
+import { deriveUserId, subscribeToPrefsChanges } from './prefsChangeBus';
 import { getFavoriteIds } from '../utils/favorites';
 import { getAllRatings, getAllNotes, getDeletedNoteIds, recordDeletedNoteIds } from '../utils/ratings';
 import { getAllCollections } from '../utils/collections';
@@ -14,7 +8,16 @@ import { getMealPlan } from '../utils/mealPlan';
 import { applyGroceryItemsFromSync, getItems as getGroceryItems } from '../utils/groceryList';
 import { STORAGE_KEYS } from '../constants/storage';
 import type { RecipeRating, RecipeNote } from '../types';
-import { CloudArchive } from './db';
+
+function isFirebaseProvider(): boolean {
+    try {
+        return localStorage.getItem(STORAGE_KEYS.activeProvider) === 'firebase';
+    } catch {
+        return false;
+    }
+}
+
+type PrefsModule = typeof import('./userPrefsSync');
 
 /**
  * Read current local prefs in the shape of UserPrefsPayload, scoped to `userName`.
@@ -115,15 +118,11 @@ export function useUserPrefsSync(
     options: UseUserPrefsSyncOptions = {}
 ): void {
     const { onHydrated, debounceMs = 750, onSyncStatus } = options;
-    const writerRef = useRef<ReturnType<typeof createDebouncedWriter> | null>(null);
+    const writerRef = useRef<ReturnType<PrefsModule['createDebouncedWriter']> | null>(null);
     const onHydratedRef = useRef(onHydrated);
     onHydratedRef.current = onHydrated;
     const onSyncStatusRef = useRef(onSyncStatus);
     onSyncStatusRef.current = onSyncStatus;
-
-    if (!writerRef.current) {
-        writerRef.current = createDebouncedWriter(debounceMs);
-    }
 
     const userId = deriveUserId(userName);
 
@@ -134,7 +133,7 @@ export function useUserPrefsSync(
             onSyncStatusRef.current?.('local');
             return;
         }
-        if (CloudArchive.getProvider() !== 'firebase') {
+        if (!isFirebaseProvider()) {
             onSyncStatusRef.current?.('local');
             return;
         }
@@ -143,7 +142,9 @@ export function useUserPrefsSync(
 
         (async () => {
             try {
-                const remote = await fetchRemotePrefs(userId);
+                const prefs = await import('./userPrefsSync');
+                if (!writerRef.current) writerRef.current = prefs.createDebouncedWriter(debounceMs);
+                const remote = await prefs.fetchRemotePrefs(userId);
                 if (cancelled) return;
                 if (!remote) {
                     const local = readLocalPrefs(userName);
@@ -161,7 +162,7 @@ export function useUserPrefsSync(
                     return;
                 }
                 const local = readLocalPrefs(userName);
-                const merged = mergePrefs(local, remote);
+                const merged = prefs.mergePrefs(local, remote);
                 applyMergedPrefsToLocal(userName, merged);
                 onHydratedRef.current?.();
                 onSyncStatusRef.current?.('synced');
@@ -215,16 +216,20 @@ export function useUserPrefsSync(
         };
     }, [userId, userName]);
 
-    // Push local changes up.
+    // Push local changes up. The bus itself has no Firebase dependency.
     useEffect(() => {
         if (!userId || !userName) return;
-        if (CloudArchive.getProvider() !== 'firebase') return;
-        const unsub = subscribeToPrefsChanges(() => {
+        if (!isFirebaseProvider()) return;
+        return subscribeToPrefsChanges(() => {
             const local = readLocalPrefs(userName);
-            writerRef.current?.schedule(userId, local);
+            if (writerRef.current) {
+                writerRef.current.schedule(userId, local);
+                return;
+            }
+            void import('./userPrefsSync').then((prefs) => {
+                if (!writerRef.current) writerRef.current = prefs.createDebouncedWriter(debounceMs);
+                writerRef.current.schedule(userId, local);
+            });
         });
-        return () => {
-            unsub();
-        };
-    }, [userId, userName]);
+    }, [userId, userName, debounceMs]);
 }

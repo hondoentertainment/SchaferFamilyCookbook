@@ -17,7 +17,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "test:e2e:desktop": "playwright test --project=chromium",
-    "lint": "eslint src api --report-unused-disable-directives --max-warnings 130",
+    "lint": "eslint src api --report-unused-disable-directives --max-warnings 0",
     "lint:fix": "eslint src api --fix",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -74,6 +74,7 @@
     "web-vitals": "^6.2.2"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@eslint/compat": "^2.1.1",
     "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",

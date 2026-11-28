@@ -40,6 +40,44 @@ describe('App', () => {
         await screen.findByText(/(good (morning|afternoon|evening))|(late night)/i, {}, { timeout: 3000 });
         expect(screen.getAllByRole('button', { name: /^Recipes$/i }).length).toBeGreaterThan(0);
     });
+
+    it('opens a recipe from #recipe/:id and cook mode from #recipe/:id/cook', async () => {
+        const recipe = createMockRecipe({ id: 'hash-stew', title: 'Hash Stew' });
+        localStorage.setItem('schafer_db_recipes', JSON.stringify([recipe]));
+        window.location.hash = '#recipe/hash-stew';
+        renderWithProviders(<App />);
+        login('Alice');
+
+        expect(await screen.findByRole('dialog', { name: /hash stew/i }, { timeout: 8000 })).toBeInTheDocument();
+
+        window.location.hash = '#recipe/hash-stew/cook';
+        window.dispatchEvent(new HashChangeEvent('hashchange'));
+        expect(await screen.findByRole('application', { name: /cook mode: hash stew/i }, { timeout: 8000 })).toBeInTheDocument();
+    });
+
+    it('shows local recipes on the login screen when a firebase provider is already saved', async () => {
+        localStorage.setItem('schafer_active_provider', 'firebase');
+        localStorage.setItem('schafer_firebase_config', JSON.stringify({ apiKey: 'k', projectId: 'p' }));
+        localStorage.setItem('schafer_db_recipes', JSON.stringify([createMockRecipe({ id: 'offline-stew', title: 'Offline Stew' })]));
+        renderWithProviders(<App />);
+
+        expect(await screen.findByTestId('login-browse-guest')).toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('login-browse-guest'));
+        expect(await screen.findByText('Offline Stew', {}, { timeout: 5000 })).toBeInTheDocument();
+    });
+
+    it('switches primary tabs', async () => {
+        localStorage.setItem('schafer_db_recipes', JSON.stringify([createMockRecipe({ title: 'Tab Pie' })]));
+        renderWithProviders(<App />);
+        login('Alice');
+        await screen.findByText(/(good (morning|afternoon|evening))|(late night)/i, {}, { timeout: 3000 });
+
+        fireEvent.click(screen.getAllByRole('button', { name: /^Recipes$/i })[0]);
+        expect(await screen.findByRole('main', { name: 'Recipes' })).toBeInTheDocument();
+
+        fireEvent.click(screen.getAllByRole('button', { name: /^Groceries$/i })[0]);
+        expect(await screen.findByRole('heading', { name: /grocer/i })).toBeInTheDocument();
+    });
 });
 
 describe('Gallery', () => {

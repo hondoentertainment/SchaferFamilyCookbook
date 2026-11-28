@@ -44,5 +44,15 @@ export default defineConfig({
   projects: [
     { name: 'chromium', use: { ...devices['Desktop Chrome'] } },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },
+    {
+      name: 'mobile-chromium',
+      testMatch: /e2e\/(mobile-usage|navigation|search|a11y)\.spec\.ts/,
+      use: { ...devices['Pixel 7'] },
+    },
+    {
+      name: 'mobile-webkit',
+      testMatch: /e2e\/(mobile-usage|navigation|search|a11y)\.spec\.ts/,
+      use: { ...devices['iPhone 14'] },
+    },
   ],
 });

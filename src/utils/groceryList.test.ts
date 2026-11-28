@@ -15,7 +15,7 @@ import {
 } from './groceryList';
 import { createMockRecipe } from '../test/utils';
 
-vi.mock('../services/userPrefsSync', () => ({
+vi.mock('../services/prefsChangeBus', () => ({
     notifyPrefsChanged: vi.fn(),
 }));
 

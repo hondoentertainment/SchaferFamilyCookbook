@@ -73,4 +73,33 @@ describe('SiteSearch', () => {
         fireEvent.click(screen.getByRole('option', { name: /cinnamon rolls/i }));
         expect(value.applyRecent).toHaveBeenCalledWith('cinnamon rolls');
     });
+
+    it('clears recent searches from the panel', () => {
+        const value = renderSearch({ recent: ['stew'] }, { openOn: 'focus' });
+        fireEvent.focus(screen.getByLabelText(/search recipes, ingredients, people, or stories/i));
+        fireEvent.click(screen.getByRole('button', { name: /^clear$/i }));
+        expect(value.clearRecent).toHaveBeenCalled();
+    });
+
+    it('moves through hits with the keyboard and jumps to a grocery item', () => {
+        const groceryHit: SearchHit = {
+            id: 'grocery:butter',
+            kind: 'grocery',
+            title: 'Butter',
+            subtitle: 'Pie crust',
+            score: 80,
+            matchField: 'grocery',
+            groceryItemId: 'g1',
+        };
+        const value = renderSearch({ query: 'but', hits: [pieHit, groceryHit] });
+        const input = screen.getByLabelText(/search recipes, ingredients, people, or stories/i);
+
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        fireEvent.keyDown(input, { key: 'ArrowDown' });
+        fireEvent.keyDown(input, { key: 'Enter' });
+        expect(value.onSelectHit).toHaveBeenCalledWith(groceryHit);
+
+        fireEvent.keyDown(input, { key: 'Escape' });
+        expect(value.clearQuery).toHaveBeenCalled();
+    });
 });

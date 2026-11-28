@@ -14,7 +14,7 @@ import {
     getDeletedNoteIds,
 } from './ratings';
 
-vi.mock('../services/userPrefsSync', () => ({
+vi.mock('../services/prefsChangeBus', () => ({
     notifyPrefsChanged: vi.fn(),
     deriveUserId: (displayName?: string | null) => {
         if (!displayName) return null;
@@ -315,7 +315,7 @@ describe('ratings utility', () => {
         });
 
         it('calls notifyPrefsChanged', async () => {
-            const { notifyPrefsChanged } = await import('../services/userPrefsSync');
+            const { notifyPrefsChanged } = await import('../services/prefsChangeBus');
             setRating('recipe-1', 'Alice', 4);
             expect(notifyPrefsChanged).toHaveBeenCalled();
         });

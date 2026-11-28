@@ -6,7 +6,7 @@
  * When Firebase is configured, changes also sync via `userPrefs.groceryList`.
  */
 
-import { notifyPrefsChanged } from '../services/userPrefsSync';
+import { notifyPrefsChanged } from '../services/prefsChangeBus';
 import type { Recipe } from '../types';
 
 export interface GroceryItem {

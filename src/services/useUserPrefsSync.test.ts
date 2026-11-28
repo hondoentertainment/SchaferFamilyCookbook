@@ -13,14 +13,10 @@ const { scheduleMock, listeners, getProviderMock, fetchRemotePrefsMock } = vi.ho
 
 vi.mock('./db', () => ({ CloudArchive: { getProvider: getProviderMock } }));
 
-// Keep the real merge logic (mergePrefs/deriveUserId/etc.); stub only the
-// network fetch, the debounced writer, and the change bus.
-vi.mock('./userPrefsSync', async (importOriginal) => {
-    const actual = await importOriginal<typeof import('./userPrefsSync')>();
+vi.mock('./prefsChangeBus', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('./prefsChangeBus')>();
     return {
         ...actual,
-        fetchRemotePrefs: fetchRemotePrefsMock,
-        createDebouncedWriter: () => ({ schedule: scheduleMock, flush: vi.fn() }),
         subscribeToPrefsChanges: (l: () => void) => {
             listeners.push(l);
             return () => {
@@ -28,6 +24,16 @@ vi.mock('./userPrefsSync', async (importOriginal) => {
                 if (i >= 0) listeners.splice(i, 1);
             };
         },
+    };
+});
+
+// Keep the real merge logic; stub only the network fetch and the debounced writer.
+vi.mock('./userPrefsSync', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('./userPrefsSync')>();
+    return {
+        ...actual,
+        fetchRemotePrefs: fetchRemotePrefsMock,
+        createDebouncedWriter: () => ({ schedule: scheduleMock, flush: vi.fn() }),
     };
 });
 
@@ -78,6 +84,7 @@ describe('useUserPrefsSync', () => {
         scheduleMock.mockReset();
         fetchRemotePrefsMock.mockReset();
         getProviderMock.mockReturnValue('firebase');
+        localStorage.setItem(STORAGE_KEYS.activeProvider, 'firebase');
         listeners.length = 0;
     });
 
@@ -90,6 +97,7 @@ describe('useUserPrefsSync', () => {
 
     it('reports "local" and skips fetching when the provider is not firebase', () => {
         getProviderMock.mockReturnValue('local');
+        localStorage.setItem(STORAGE_KEYS.activeProvider, 'local');
         const statuses: UserPrefsSyncStatus[] = [];
         renderHook(() => useUserPrefsSync('Alice', { onSyncStatus: (s) => statuses.push(s) }));
         expect(statuses).toEqual(['local']);
@@ -219,6 +227,7 @@ describe('useUserPrefsSync', () => {
 
     it('does not subscribe to local changes when the provider is not firebase', () => {
         getProviderMock.mockReturnValue('local');
+        localStorage.setItem(STORAGE_KEYS.activeProvider, 'local');
         renderHook(() => useUserPrefsSync('Alice'));
         expect(listeners.length).toBe(0);
     });

@@ -8,7 +8,7 @@ vi.mock('../utils/haptics', () => ({
     hapticLight: vi.fn(),
 }));
 
-vi.mock('../services/userPrefsSync', () => ({
+vi.mock('../services/prefsChangeBus', () => ({
     notifyPrefsChanged: vi.fn(),
     deriveUserId: (displayName?: string | null) => {
         if (!displayName) return null;
