@@ -1020,7 +1020,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                             ? 'bg-red-50 text-red-500 hover:bg-red-100'
                                             : 'bg-white/95 dark:bg-[var(--card-bg)]/95 text-stone-500 hover:text-stone-900 dark:hover:text-stone-100 hover:bg-white dark:hover:bg-[var(--card-bg)]'
                                     }`}
-                                    aria-label={isFavorite(recipe.id) ? 'Remove from favorites' : 'Add to favorites'}
+                                    aria-label={isFavorite(recipe.id) ? `Remove ${recipe.title} from favorites` : `Add ${recipe.title} to favorites`}
                                     title={isFavorite(recipe.id) ? 'Remove from favorites' : 'Add to favorites'}
                                 >
                                     <span className="text-xl" aria-hidden="true">{isFavorite(recipe.id) ? '♥' : '♡'}</span>
@@ -1128,6 +1128,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                     type="button"
                                     onClick={() => { hapticLight(); onOpenGroceryList(recipe.title); }}
                                     data-testid="recipe-related-grocery"
+                                    aria-label={`Open grocery list for ${recipe.title}`}
                                     className="min-h-11 rounded-full border border-[#E8DCCB] bg-white/80 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-white dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
                                 >
                                     Grocery list
@@ -1625,7 +1626,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                     type="button"
                                     onClick={() => { hapticLight(); onStartCook(); }}
                                     data-testid="recipe-modal-start-cook"
-                                    aria-label="Start cooking"
+                                    aria-label={`Start cooking ${recipe.title}`}
                                     className="btn btn-primary flex-1"
                                 >
                                     Start cooking
@@ -1635,11 +1636,13 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                 type="button"
                                 onClick={handleAddToGroceryList}
                                 data-testid="recipe-modal-add-to-grocery"
-                                aria-label="Add ingredients to grocery list"
+                                data-action="add-to-groceries"
+                                data-recipe-id={recipe.id}
+                                aria-label={`Add to groceries: ${recipe.title}`}
                                 className={`btn btn-secondary ${onStartCook ? 'shrink-0' : 'flex-1'}`}
-                                title="Add to Grocery List"
+                                title={`Add ${recipe.title} ingredients to groceries`}
                             >
-                                + Grocery
+                                Add to groceries
                             </button>
                             <div className="relative shrink-0">
                                 <button

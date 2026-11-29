@@ -25,3 +25,8 @@ export function mergeWithDefaultRecipes(archiveRecipes: Recipe[]): Recipe[] {
 export function getDefaultRecipeCount(): number {
     return DEFAULT_RECIPES.length;
 }
+
+/** True when a static public page exists at `/recipe/:id`. Cloud-only recipes do not. */
+export function isDefaultRecipeId(id: string): boolean {
+    return DEFAULT_BY_ID.has(id);
+}

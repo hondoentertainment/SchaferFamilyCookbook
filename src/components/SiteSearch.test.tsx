@@ -77,7 +77,7 @@ describe('SiteSearch', () => {
     it('clears recent searches from the panel', () => {
         const value = renderSearch({ recent: ['stew'] }, { openOn: 'focus' });
         fireEvent.focus(screen.getByLabelText(/search recipes, ingredients, people, or stories/i));
-        fireEvent.click(screen.getByRole('button', { name: /^clear$/i }));
+        fireEvent.click(screen.getByRole('button', { name: /clear recent searches/i }));
         expect(value.clearRecent).toHaveBeenCalled();
     });
 

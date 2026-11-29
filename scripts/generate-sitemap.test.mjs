@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
@@ -44,15 +45,23 @@ describe('sitemap generation', () => {
             expect(xml).toContain(`<loc>${loc}</loc>`);
         }
         expect(xml).toContain('<loc>https://cookbook.example/share/recipe/apple</loc>');
+        expect(xml).toContain('<loc>https://cookbook.example/recipe/apple</loc>');
         expect(xml).toContain('<lastmod>2024-03-02</lastmod>');
         expect(xml).toContain('<loc>https://cookbook.example/share/recipe/a%26b</loc>');
-        expect(xml.match(/<loc>/g)).toHaveLength(MAIN_ROUTES.length + 2);
+        expect(xml).toContain('<loc>https://cookbook.example/recipe/a%26b</loc>');
+        expect(xml.match(/<loc>/g)).toHaveLength(MAIN_ROUTES.length + 4);
         expect(xml).not.toContain('missing id');
     });
 
     it('points robots.txt at the sitemap', () => {
-        expect(renderRobotsTxt('https://cookbook.example/')).toContain('Sitemap: https://cookbook.example/sitemap.xml');
-        expect(renderRobotsTxt('https://cookbook.example')).toContain('Allow: /share/');
+        const robots = renderRobotsTxt('https://cookbook.example/');
+        expect(robots).toContain('Sitemap: https://cookbook.example/sitemap.xml');
+        expect(robots).toContain('Allow: /share/');
+        expect(robots).toContain('Allow: /llms.txt');
+        expect(robots).toContain('Allow: /api/recipes');
+        expect(robots).toContain('Disallow: /api/gemini');
+        expect(robots).toContain('Disallow: /api/ping');
+        expect(renderRobotsTxt(DEFAULT_SITE_ORIGIN)).toBe(readFileSync('public/robots.txt', 'utf8'));
     });
 
     it('writes sitemap.xml and robots.txt from a recipe file', async () => {
@@ -73,8 +82,10 @@ describe('sitemap generation', () => {
         const robots = await readFile(path.join(outDir, 'robots.txt'), 'utf8');
         expect(xml.startsWith('<?xml')).toBe(true);
         expect(xml).toContain('https://schafer-family-cookbook.vercel.app/share/recipe/pie');
+        expect(xml).toContain('https://schafer-family-cookbook.vercel.app/recipe/pie');
         expect(xml).not.toContain('<lastmod>');
         expect(robots).toContain('Sitemap: https://schafer-family-cookbook.vercel.app/sitemap.xml');
+        expect(robots).toContain('Disallow: /api/notify');
     });
 
     it('rejects a recipe file that is not an array', async () => {

@@ -27,7 +27,18 @@ function evictStaleBuckets(windowMs: number): void {
     }
 }
 
-export function slidingWindowAllow(key: string, maxRequests: number, windowMs: number): boolean {
+export type SlidingWindowResult = {
+    allowed: boolean;
+    remaining: number;
+    limit: number;
+};
+
+/** Consumes one request slot and reports how many remain in the window. */
+export function slidingWindowTake(
+    key: string,
+    maxRequests: number,
+    windowMs: number
+): SlidingWindowResult {
     const now = Date.now();
 
     // Prevent unbounded memory growth: evict stale entries when map is too large
@@ -43,10 +54,14 @@ export function slidingWindowAllow(key: string, maxRequests: number, windowMs: n
         times.shift();
     }
     if (times.length >= maxRequests) {
-        return false;
+        return { allowed: false, remaining: 0, limit: maxRequests };
     }
     times.push(now);
-    return true;
+    return { allowed: true, remaining: Math.max(0, maxRequests - times.length), limit: maxRequests };
+}
+
+export function slidingWindowAllow(key: string, maxRequests: number, windowMs: number): boolean {
+    return slidingWindowTake(key, maxRequests, windowMs).allowed;
 }
 
 export function getClientIp(req: {
@@ -80,3 +95,15 @@ export const TWILIO_WEBHOOK_RATE_LIMIT = { max: 80, windowMs: 60_000 };
 
 /** POST /api/notify after secret auth — per-IP throttle. */
 export const NOTIFY_PUSH_RATE_LIMIT = { max: 24, windowMs: 60_000 };
+
+/**
+ * Public read-only recipe JSON. Generous per-instance cap plus cache headers
+ * so polite clients rarely hit it. Not a global quota (each isolate has its own map).
+ */
+export const PUBLIC_RECIPES_RATE_LIMIT = { max: 120, windowMs: 60_000 };
+
+/** Streamable-HTTP MCP. Same public catalog, slightly tighter because responses are larger. */
+export const PUBLIC_MCP_RATE_LIMIT = { max: 60, windowMs: 60_000 };
+
+/** Discovery documents (llms.txt, OpenAPI, well-known). */
+export const PUBLIC_DOCS_RATE_LIMIT = { max: 120, windowMs: 60_000 };

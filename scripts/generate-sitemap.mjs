@@ -2,8 +2,8 @@
  * Build-time sitemap for the cookbook.
  *
  * Main routes use the SPA hash scheme the app actually opens
- * (`/#recipes`, `/#family`, …). Each recipe uses the crawlable share URL
- * (`/share/recipe/<id>`), which is the production link scheme.
+ * (`/#recipes`, `/#family`, …). Each recipe lists the share URL
+ * (`/share/recipe/<id>`) and the static page (`/recipe/<id>`).
  */
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
@@ -53,14 +53,23 @@ export function buildSitemapXml({ origin, recipes }) {
         const id = typeof recipe?.id === 'string' ? recipe.id.trim() : '';
         if (!id || seen.has(id)) continue;
         seen.add(id);
-        const entry = {
-            loc: `${base}/share/recipe/${encodeURIComponent(id)}`,
+        const idPath = encodeURIComponent(id);
+        const lastmod = recipeLastmod(recipe.created_at);
+        const share = {
+            loc: `${base}/share/recipe/${idPath}`,
             changefreq: 'monthly',
             priority: '0.7',
         };
-        const lastmod = recipeLastmod(recipe.created_at);
-        if (lastmod) entry.lastmod = lastmod;
-        urls.push(entry);
+        const page = {
+            loc: `${base}/recipe/${idPath}`,
+            changefreq: 'monthly',
+            priority: '0.8',
+        };
+        if (lastmod) {
+            share.lastmod = lastmod;
+            page.lastmod = lastmod;
+        }
+        urls.push(share, page);
     }
 
     const body = urls
@@ -77,7 +86,29 @@ export function buildSitemapXml({ origin, recipes }) {
 
 export function renderRobotsTxt(origin) {
     const base = String(origin).replace(/\/+$/, '');
-    return ['User-agent: *', 'Allow: /', 'Allow: /share/', '', `Sitemap: ${base}/sitemap.xml`, ''].join('\n');
+    return [
+        'User-agent: *',
+        'Allow: /',
+        'Allow: /share/',
+        'Allow: /llms.txt',
+        'Allow: /llms-full.txt',
+        'Allow: /openapi.json',
+        'Allow: /api/recipes',
+        'Allow: /api/mcp',
+        'Allow: /.well-known/',
+        'Allow: /recipe/',
+        'Allow: /recipes',
+        '',
+        '# Operational and private endpoints. The public recipe API stays allowed above.',
+        'Disallow: /api/gemini',
+        'Disallow: /api/notify',
+        'Disallow: /api/webhook',
+        'Disallow: /api/recipe-of-the-week',
+        'Disallow: /api/ping',
+        '',
+        `Sitemap: ${base}/sitemap.xml`,
+        '',
+    ].join('\n');
 }
 
 export async function writeSitemapFiles({ outDir, recipesPath, env = {} }) {

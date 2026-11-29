@@ -78,6 +78,8 @@ const RecipeMiniCard: React.FC<{
                     type="button"
                     onClick={onClick}
                     aria-label={`Open recipe: ${recipe.title}`}
+                    data-action="open-recipe"
+                    data-recipe-id={recipe.id}
                     className="relative block w-full text-left"
                 >
                     <div className="relative aspect-[4/5] overflow-hidden bg-stone-100 dark:bg-stone-800">
