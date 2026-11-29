@@ -173,7 +173,11 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
     };
 
     const field = (
-        <div className={`relative min-w-0 ${isHeader ? 'w-full' : 'flex-1'} ${className}`.trim()}>
+        <div
+            role="search"
+            aria-label={isHeader ? 'Header search' : 'Search the cookbook'}
+            className={`relative min-w-0 ${isHeader ? 'w-full' : 'flex-1'} ${className}`.trim()}
+        >
             <label htmlFor={id} className="sr-only">
                 {SITE_SEARCH_LABEL}
             </label>
@@ -185,6 +189,7 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
                 id={id}
                 data-site-search-input={isHeader ? 'header' : 'page'}
                 data-testid={isHeader ? 'header-site-search' : `${id}-input`}
+                data-action="search-cookbook"
                 type="search"
                 inputMode="search"
                 enterKeyHint="search"
@@ -232,7 +237,14 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
                                 type="button"
                                 role="option"
                                 aria-selected={index === activeIndex}
+                                aria-label={
+                                    hit.kind === 'recipe'
+                                        ? `Open recipe: ${hit.title}`
+                                        : `Open ${searchKindLabel(hit.kind).toLowerCase()}: ${hit.title}`
+                                }
                                 data-kind={hit.kind}
+                                data-action={hit.kind === 'recipe' ? 'open-recipe' : `open-${hit.kind}`}
+                                data-recipe-id={hit.recipeId}
                                 onClick={() => choose({ type: 'hit', hit })}
                                 className={`flex min-h-12 w-full items-start gap-3 rounded-xl px-3 py-2.5 text-left ${
                                     index === activeIndex
@@ -269,8 +281,9 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
                                         clearRecent();
                                     }}
                                     className="min-h-11 px-2 text-xs font-semibold text-[#A0522D]"
+                                    aria-label="Clear recent searches"
                                 >
-                                    Clear
+                                    Clear recent searches
                                 </button>
                             </div>
                             {recent.map((value, index) => (

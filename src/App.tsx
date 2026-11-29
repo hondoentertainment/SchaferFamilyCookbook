@@ -608,6 +608,7 @@ const RecipeShelfCard: React.FC<{
                 type="button"
                 onClick={() => onSelect(recipe)}
                 data-testid="recipe-card-open"
+                data-action="open-recipe"
                 data-recipe-id={recipe.id}
                 className="flex h-full w-full flex-col text-left"
                 aria-label={getRecipeCardAriaLabel(recipe, rating, ratingCount, effortLabel, isFavorite, wasViewed, isOffline)}
@@ -2663,6 +2664,7 @@ const App: React.FC = () => {
                                             onClick={() => handleSelectRecipe(recipe)}
                                             aria-label={getRecipeCardAriaLabel(recipe, rating, ratingCount, effortLabel, isFav, wasViewed, isOffline)}
                                             data-testid="recipe-card-open"
+                                            data-action="open-recipe"
                                             data-recipe-id={recipe.id}
                                             className="block w-full text-left"
                                         >
@@ -2702,11 +2704,16 @@ const App: React.FC = () => {
                                                 </span>
                                             </div>
 
-                                            <button
-                                                type="button"
-                                                onClick={() => handleSelectRecipe(recipe)}
+                                            <a
+                                                href={`/recipe/${encodeURIComponent(recipe.id)}`}
+                                                onClick={(event) => {
+                                                    event.preventDefault();
+                                                    handleSelectRecipe(recipe);
+                                                }}
+                                                data-action="open-recipe"
+                                                data-recipe-id={recipe.id}
                                                 aria-label={getRecipeCardAriaLabel(recipe, rating, ratingCount, effortLabel, isFav, wasViewed, isOffline)}
-                                                className="mt-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A0522D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FDFBF7] rounded-2xl dark:focus-visible:ring-offset-stone-950"
+                                                className="mt-2 block text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#A0522D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#FDFBF7] rounded-2xl dark:focus-visible:ring-offset-stone-950"
                                             >
                                                 <h3 className="text-base sm:text-lg md:text-xl font-serif italic leading-snug text-[var(--color-brand)] dark:text-emerald-100 line-clamp-2 min-h-[2.75rem] sm:min-h-[3rem] md:min-h-[3.25rem]">
                                                     {recipe.title}
@@ -2714,7 +2721,7 @@ const App: React.FC = () => {
                                                 <p className="mt-1 hidden line-clamp-2 min-h-[2rem] text-[11px] leading-snug text-stone-500 dark:text-stone-400 sm:block">
                                                     {microcopy}
                                                 </p>
-                                            </button>
+                                            </a>
 
                                             <div className="mt-2 flex items-center justify-between gap-2 text-[11px] text-stone-500 dark:text-stone-400">
                                                 <button

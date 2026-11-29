@@ -8,7 +8,11 @@
   "rewrites": [
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/share/recipe/:id", "destination": "/api/share?id=:id" },
-    { "source": "/((?!api/|share/|robots\\.txt|sitemap\\.xml|favicon\\.ico).*)", "destination": "/index.html" }
+    { "source": "/llms.txt", "destination": "/api/llms" },
+    { "source": "/llms-full.txt", "destination": "/api/llms-full" },
+    { "source": "/openapi.json", "destination": "/api/openapi" },
+    { "source": "/.well-known/mcp.json", "destination": "/api/mcp-card" },
+    { "source": "/((?!api/|share/|robots\\.txt|sitemap\\.xml|favicon\\.ico|llms\\.txt|llms-full\\.txt|openapi\\.json|\\.well-known/|recipe/|recipes(?:/|$)).*)", "destination": "/index.html" }
   ],
   "headers": [
     {

@@ -23,6 +23,63 @@ import { sentryVitePlugin } from '@sentry/vite-plugin';
  * CI gate (it exits 1 when `NODE_ENV === 'production'` and env vars are
  * missing).
  */
+/**
+ * Writes static /recipe/:id and /recipes HTML plus home-page JSON-LD into dist
+ * so crawlers see schema.org data without running the SPA.
+ */
+function prerenderPublicRecipes(): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'schafer:prerender-public-recipes',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    writeBundle: {
+      order: 'post',
+      async handler() {
+        const { mkdirSync, readFileSync, writeFileSync } = await import('node:fs');
+        const { join, resolve } = await import('node:path');
+        const docs = await import('./src/utils/recipeDocument.ts');
+        const catalog = (await import('./api/recipes.public.generated.ts')).default as Array<{
+          id: string;
+          title: string;
+          contributor: string;
+          category: string;
+          ingredients: string[];
+          instructions: string[];
+          image?: string;
+          notes?: string;
+          prepTime?: string;
+          cookTime?: string;
+          servings?: string | number;
+          tags?: string[];
+        }>;
+        const root = resolve(outDir);
+        const indexPath = join(root, 'index.html');
+        try {
+          const html = readFileSync(indexPath, 'utf8');
+          const next = docs.injectWebsiteJsonLd(html);
+          if (next !== html) writeFileSync(indexPath, next);
+        } catch (err) {
+          console.warn(
+            '[schafer:prerender-public-recipes] skipped home JSON-LD:',
+            err instanceof Error ? err.message : err,
+          );
+        }
+        const recipesDir = join(root, 'recipes');
+        mkdirSync(recipesDir, { recursive: true });
+        writeFileSync(join(recipesDir, 'index.html'), docs.renderRecipeIndex(catalog));
+        for (const recipe of catalog) {
+          const dir = join(root, 'recipe', recipe.id);
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, 'index.html'), docs.renderRecipePage(recipe));
+        }
+      },
+    },
+  };
+}
+
 function injectFirebaseMessagingSwConfig(env: Record<string, string>): Plugin {
   let outDir = 'dist';
   return {
@@ -176,6 +233,22 @@ export default defineConfig(({ mode }) => {
             'firebase-messaging-sw.js',
             'firebase-messaging-sw.js.map',
             'recipe-images/**',
+            // Prerendered agent pages stay on the network so crawlers receive
+            // the static HTML (and its JSON-LD), not the SPA shell.
+            'recipe/**',
+            'recipes/**',
+          ],
+          navigateFallbackDenylist: [
+            /^\/api\//,
+            /^\/recipe\//,
+            /^\/recipes\/?$/,
+            /^\/llms\.txt$/,
+            /^\/llms-full\.txt$/,
+            /^\/openapi\.json$/,
+            /^\/\.well-known\//,
+            /^\/share\//,
+            /^\/robots\.txt$/,
+            /^\/sitemap\.xml$/,
           ],
           // The FCM service worker is owned by Firebase and registered
           // separately. Excluding it from precache also prevents a hash
@@ -241,6 +314,7 @@ export default defineConfig(({ mode }) => {
           ]
         : []),
       injectFirebaseMessagingSwConfig(env),
+      prerenderPublicRecipes(),
     ],
     build: {
       target: 'es2022',

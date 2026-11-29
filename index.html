@@ -12,6 +12,38 @@
   <meta name="apple-mobile-web-app-title" content="Schafer Cookbook">
   <link rel="apple-touch-icon" href="/icons/icon-192.svg">
   <title>Schafer Family Cookbook</title>
+  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM guidance">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "Organization",
+        "@id": "https://schafer-family-cookbook.vercel.app/#organization",
+        "name": "Schafer Family Cookbook",
+        "url": "https://schafer-family-cookbook.vercel.app/",
+        "logo": "https://schafer-family-cookbook.vercel.app/icons/icon-512.svg",
+        "description": "A digital archive of heirloom recipes, family photos, and culinary history."
+      },
+      {
+        "@type": "WebSite",
+        "@id": "https://schafer-family-cookbook.vercel.app/#website",
+        "name": "Schafer Family Cookbook",
+        "url": "https://schafer-family-cookbook.vercel.app/",
+        "description": "A digital archive of heirloom recipes, family photos, and culinary history.",
+        "publisher": { "@id": "https://schafer-family-cookbook.vercel.app/#organization" },
+        "potentialAction": {
+          "@type": "SearchAction",
+          "target": {
+            "@type": "EntryPoint",
+            "urlTemplate": "https://schafer-family-cookbook.vercel.app/api/recipes?q={search_term_string}"
+          },
+          "query-input": "required name=search_term_string"
+        }
+      }
+    ]
+  }
+  </script>
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>

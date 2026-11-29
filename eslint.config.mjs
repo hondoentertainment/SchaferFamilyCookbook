@@ -17,6 +17,7 @@ export default defineConfig([
       "*.config.*",
       "scripts/**",
       "api/recipes.seed.generated.ts",
+      "api/recipes.public.generated.ts",
     ],
   },
   js.configs.recommended,
