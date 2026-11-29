@@ -1624,7 +1624,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                 data-testid="recipe-modal-add-to-grocery"
                                 data-action="add-to-groceries"
                                 data-recipe-id={recipe.id}
-                                aria-label={`Add ${recipe.title} ingredients to groceries`}
+                                aria-label={`Add to groceries: ${recipe.title}`}
                                 className={`btn btn-secondary ${onStartCook ? 'shrink-0' : 'flex-1'}`}
                                 title={`Add ${recipe.title} ingredients to groceries`}
                             >

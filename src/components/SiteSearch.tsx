@@ -237,11 +237,6 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
                                 type="button"
                                 role="option"
                                 aria-selected={index === activeIndex}
-                                aria-label={
-                                    hit.kind === 'recipe'
-                                        ? `Open recipe: ${hit.title}`
-                                        : `Open ${searchKindLabel(hit.kind).toLowerCase()}: ${hit.title}`
-                                }
                                 data-kind={hit.kind}
                                 data-action={hit.kind === 'recipe' ? 'open-recipe' : `open-${hit.kind}`}
                                 data-recipe-id={hit.recipeId}
@@ -254,6 +249,11 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
                             >
                                 <span aria-hidden className="mt-0.5 text-base">
                                     {KIND_EMOJI[hit.kind]}
+                                </span>
+                                <span className="sr-only">
+                                    {hit.kind === 'recipe'
+                                        ? 'Open recipe: '
+                                        : `Open ${searchKindLabel(hit.kind).toLowerCase()}: `}
                                 </span>
                                 <span className="min-w-0 flex-1">
                                     <span className="block truncate font-serif text-base italic">{hit.title}</span>
