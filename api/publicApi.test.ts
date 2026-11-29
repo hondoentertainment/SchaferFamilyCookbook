@@ -59,6 +59,16 @@ describe('public recipe HTTP API', () => {
         );
         expect(second.statusCode).toBe(304);
         expect(second.body).toBeUndefined();
+
+        const third = createMockRes();
+        await listHandler(
+            mockReq({
+                query: { limit: '1' },
+                headers: { ...headers, 'if-none-match': `W/"stale", ${etag}` },
+            }),
+            asRes(third)
+        );
+        expect(third.statusCode).toBe(304);
     });
 
     it('rejects a bad category and a non-GET method', async () => {

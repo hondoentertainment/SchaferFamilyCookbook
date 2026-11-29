@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { mergeWithDefaultRecipes, getDefaultRecipeCount } from './mergeDefaultRecipes';
+import { mergeWithDefaultRecipes, getDefaultRecipeCount, isDefaultRecipeId } from './mergeDefaultRecipes';
 import defaultRecipes from '../data/recipes.json';
 import type { Recipe } from '../types';
 
@@ -32,5 +32,7 @@ describe('mergeWithDefaultRecipes', () => {
         const merged = mergeWithDefaultRecipes([archiveOnly]);
         expect(merged.some((r) => r.id === 'custom-archive-only')).toBe(true);
         expect(merged.length).toBe(getDefaultRecipeCount() + 1);
+        expect(isDefaultRecipeId(archiveOnly.id)).toBe(false);
+        expect(isDefaultRecipeId((defaultRecipes as Recipe[])[0].id)).toBe(true);
     });
 });

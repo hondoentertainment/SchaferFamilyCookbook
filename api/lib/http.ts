@@ -2,10 +2,18 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { createHash } from 'node:crypto';
 import { PUBLIC_SITE_ORIGIN } from './publicSite.js';
 
-export function headerValue(req: VercelRequest, name: string): string | undefined {
+export function headerValue(
+    req: VercelRequest,
+    name: string,
+    options?: { all?: boolean }
+): string | undefined {
     const raw = req.headers?.[name.toLowerCase()];
     const value = Array.isArray(raw) ? raw[0] : raw;
     if (typeof value !== 'string') return undefined;
+    if (options?.all) {
+        const full = value.trim();
+        return full || undefined;
+    }
     const first = value.split(',')[0]?.trim();
     return first || undefined;
 }
@@ -56,9 +64,12 @@ export function weakEtag(body: string): string {
 }
 
 export function ifNoneMatch(req: VercelRequest, etag: string): boolean {
-    const header = headerValue(req, 'if-none-match');
+    const header = headerValue(req, 'if-none-match', { all: true });
     if (!header) return false;
-    return header.split(',').some((part) => part.trim() === etag || part.trim() === '*');
+    return header.split(',').some((part) => {
+        const token = part.trim();
+        return token === '*' || token === etag;
+    });
 }
 
 const PUBLIC_CACHE = 'public, max-age=300, s-maxage=3600, stale-while-revalidate=86400';

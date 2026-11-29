@@ -51,7 +51,7 @@ import {
     resolveLoginAffiliation,
     totalContributorContent,
 } from './utils/loginMatch';
-import { mergeWithDefaultRecipes } from './utils/mergeDefaultRecipes';
+import { isDefaultRecipeId, mergeWithDefaultRecipes } from './utils/mergeDefaultRecipes';
 import { validateGalleryFile } from './utils/galleryUpload';
 import {
     checkGalleryUploadRateLimit,
@@ -2705,7 +2705,11 @@ const App: React.FC = () => {
                                             </div>
 
                                             <a
-                                                href={`/recipe/${encodeURIComponent(recipe.id)}`}
+                                                href={
+                                                    isDefaultRecipeId(recipe.id)
+                                                        ? `/recipe/${encodeURIComponent(recipe.id)}`
+                                                        : `#recipe/${encodeURIComponent(recipe.id)}`
+                                                }
                                                 onClick={(event) => {
                                                     event.preventDefault();
                                                     handleSelectRecipe(recipe);
