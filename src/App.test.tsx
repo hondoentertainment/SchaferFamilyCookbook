@@ -23,6 +23,7 @@ describe('App', () => {
     beforeEach(() => {
         setupLocalStorage();
         localStorage.clear();
+        window.location.hash = '';
     });
 
     it('should show login chooser when not authenticated', async () => {
@@ -53,6 +54,14 @@ describe('App', () => {
         window.location.hash = '#recipe/hash-stew/cook';
         window.dispatchEvent(new HashChangeEvent('hashchange'));
         expect(await screen.findByRole('application', { name: /cook mode: hash stew/i }, { timeout: 8000 })).toBeInTheDocument();
+    });
+
+    it('opens the Recipes tab from the #recipes hash', async () => {
+        localStorage.setItem('schafer_db_recipes', JSON.stringify([createMockRecipe({ title: 'Hash Pie' })]));
+        window.location.hash = '#recipes';
+        renderWithProviders(<App />);
+        login('Alice');
+        expect(await screen.findByRole('main', { name: 'Recipes' }, { timeout: 8000 })).toBeInTheDocument();
     });
 
     it('shows local recipes on the login screen when a firebase provider is already saved', async () => {

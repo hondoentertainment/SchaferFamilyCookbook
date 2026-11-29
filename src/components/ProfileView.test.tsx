@@ -56,6 +56,12 @@ describe('ProfileView', () => {
         vi.clearAllMocks();
     });
 
+    it('offers Join the cookbook on the Me tab', () => {
+        renderWithProviders(<ProfileView {...defaultProps} />);
+        expect(screen.getByRole('heading', { name: /join the cookbook/i })).toBeInTheDocument();
+        expect(screen.getByTestId('join-cookbook-open')).toBeInTheDocument();
+    });
+
     it('should render user profile with name and avatar', () => {
         renderWithProviders(<ProfileView {...defaultProps} />);
         // Name is shown as a heading until the inline-edit pencil is pressed.

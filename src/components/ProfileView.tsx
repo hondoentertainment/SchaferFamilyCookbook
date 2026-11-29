@@ -18,6 +18,7 @@ import { getFavoriteIds } from '../utils/favorites';
 import { getRecentlyViewedEntries } from '../utils/recentlyViewed';
 import { isSuperAdmin } from '../config/site';
 import { AddToHomeScreenCard } from './AddToHomeScreenCard';
+import { JoinCookbookShare } from './JoinCookbookShare';
 
 const PUSH_ENABLED_KEY = 'schafer_push_enabled';
 const SECTION_HEADING_CLASS =
@@ -616,6 +617,11 @@ export const ProfileView: React.FC<ProfileViewProps> = (props) => {
                         </div>
                     </div>
                 </div>
+            </section>
+
+            <section aria-labelledby="profile-join-heading" className={`pt-6 md:pt-8 ${SECTION_DIVIDER_CLASS}`}>
+                <SectionHeading id="profile-join-heading">Join the cookbook</SectionHeading>
+                <JoinCookbookShare />
             </section>
 
             {/* ── Activity ─────────────────────────────────────────────── */}

@@ -99,4 +99,16 @@ test.describe('Profile', () => {
     await expect(page.getByText('Holiday Baking')).toBeVisible({ timeout: 5000 });
     await expect(page.getByText(/Collections \(1\)/)).toBeVisible();
   });
+
+  test('Join the cookbook shows the site link, copy, and a QR code', async ({ page }) => {
+    await page.getByTestId('nav-profile').click();
+    await page.getByTestId('join-cookbook-open').click();
+    const dialog = page.getByRole('dialog', { name: /join the cookbook/i });
+    await expect(dialog).toBeVisible();
+    await expect(dialog.getByTestId('join-cookbook-link')).toHaveValue(/https?:\/\//);
+    await expect(dialog.getByTestId('join-cookbook-copy')).toBeVisible();
+    await expect(dialog.getByTestId('join-cookbook-qr')).toBeVisible({ timeout: 10000 });
+    await page.keyboard.press('Escape');
+    await expect(dialog).toHaveCount(0);
+  });
 });

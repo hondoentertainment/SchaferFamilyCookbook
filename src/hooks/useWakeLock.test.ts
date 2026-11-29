@@ -61,6 +61,12 @@ describe('useWakeLock', () => {
         expect(request).toHaveBeenCalledTimes(1);
     });
 
+    it('invokes onUnavailable when the Wake Lock API is missing', async () => {
+        const onUnavailable = vi.fn();
+        renderHook(() => useWakeLock(true, onUnavailable));
+        await waitFor(() => expect(onUnavailable).toHaveBeenCalledTimes(1));
+    });
+
     it('invokes onUnavailable once when the request is rejected', async () => {
         const request = vi.fn(async () => {
             throw new Error('denied');

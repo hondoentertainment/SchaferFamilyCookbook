@@ -1,25 +1,43 @@
 import type { Recipe } from '../types';
+import { siteConfig } from '../config/site';
+
+/**
+ * Production builds keep the canonical share host even when `VITE_SHARE_BASE`
+ * is supplied by Vercel instead of a committed env file. Local and test builds
+ * leave it unset so links stay on the current origin.
+ */
+export function resolveShareBase(
+  shareBase: string | undefined,
+  production: boolean,
+  productionFallback: string,
+): string | undefined {
+  const trimmed = shareBase?.trim().replace(/\/+$/, '');
+  if (trimmed) return trimmed;
+  if (!production) return undefined;
+  const fallback = productionFallback.trim().replace(/\/+$/, '');
+  return fallback || undefined;
+}
 
 /**
  * Build the URL to share for a given recipe.
  *
- * When `VITE_SHARE_BASE` is set (Vercel deployment), we return
- * `${base}/share/recipe/<id>` which hits the serverless `/api/share` handler
- * that serves an HTML document with OG meta tags + a meta-refresh to the SPA.
- * Crawlers (iMessage, Slack, WhatsApp) see the card; humans get redirected.
+ * When a share base is set (Vercel `VITE_SHARE_BASE`, or the site origin in a
+ * production build), we return `${base}/share/recipe/<id>` which hits the
+ * serverless `/api/share` handler that serves an HTML document with OG meta
+ * tags + a meta-refresh to the SPA. Crawlers (iMessage, Slack, WhatsApp) see
+ * the card; humans get redirected.
  *
- * When `VITE_SHARE_BASE` is NOT set (GitHub Pages, static-only), we fall back
- * to the existing hash route on the current origin. OG previews won't work
- * there, but the link still opens the recipe.
+ * When no base is set (local dev, GitHub Pages, tests), we fall back to the
+ * hash route on the current origin.
  */
 export function getRecipeShareUrl(
   recipeId: string,
   shareBase?: string,
   windowOrigin?: string
 ): string {
-  if (shareBase) {
-    const trimmed = shareBase.replace(/\/+$/, '');
-    return `${trimmed}/share/recipe/${encodeURIComponent(recipeId)}`;
+  const base = resolveShareBase(shareBase, import.meta.env.PROD, siteConfig.baseUrl);
+  if (base) {
+    return `${base}/share/recipe/${encodeURIComponent(recipeId)}`;
   }
   const origin = windowOrigin ?? (typeof window !== 'undefined' ? window.location.origin : '');
   return `${origin}/#recipe/${encodeURIComponent(recipeId)}`;

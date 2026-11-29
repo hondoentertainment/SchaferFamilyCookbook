@@ -17,4 +17,4 @@ Disallow: /api/webhook
 Disallow: /api/recipe-of-the-week
 Disallow: /api/ping
 
-# Agent guide: /llms.txt
+Sitemap: https://schafer-family-cookbook.vercel.app/sitemap.xml

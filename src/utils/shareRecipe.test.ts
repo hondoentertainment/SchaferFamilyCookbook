@@ -6,7 +6,9 @@ import {
     buildFamilyMailtoHref,
     buildFamilySmsHref,
     getRecipeShareUrl,
+    resolveShareBase,
 } from './shareRecipe';
+import { siteConfig } from '../config/site';
 
 describe('getRecipeShareUrl', () => {
     it('uses VITE_SHARE_BASE when provided', () => {
@@ -32,6 +34,17 @@ describe('getRecipeShareUrl', () => {
     it('returns a hash-only URL if no origin is available', () => {
         const url = getRecipeShareUrl('abc123', undefined, '');
         expect(url).toBe('/#recipe/abc123');
+    });
+});
+
+describe('resolveShareBase', () => {
+    it('uses a production fallback when the env value is missing', () => {
+        expect(resolveShareBase(undefined, true, siteConfig.baseUrl)).toBe(siteConfig.baseUrl);
+        expect(resolveShareBase('  ', true, 'https://family.example/')).toBe('https://family.example');
+    });
+
+    it('does not invent a host outside production', () => {
+        expect(resolveShareBase(undefined, false, siteConfig.baseUrl)).toBeUndefined();
     });
 });
 
