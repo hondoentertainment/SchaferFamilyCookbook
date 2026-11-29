@@ -33,6 +33,7 @@ import { mergeContributorsForDisplay } from './utils/mergeContributorsForDisplay
 import { contributorAvatarUrlForName } from './utils/contributorAvatar';
 import { fuzzyMatch } from './utils/fuzzySearch';
 import { searchCookbook } from './utils/siteSearch';
+import { tabFromLocationHash } from './utils/sectionHash';
 import type { SearchHit } from './utils/siteSearch';
 import { getItems as getGroceryItems, subscribeGroceryList } from './utils/groceryList';
 import { getAllNotes } from './utils/ratings';
@@ -1030,7 +1031,11 @@ const App: React.FC = () => {
     useEffect(() => {
         const applyHash = async () => {
             const parsed = parseRecipeHash(window.location.hash);
-            if (!parsed) return;
+            if (!parsed) {
+                const section = tabFromLocationHash(window.location.hash);
+                if (section) setTab(section);
+                return;
+            }
             let recipe = recipes.find((r) => r.id === parsed.id) ?? null;
             let fromOfflineCache = false;
             if (!recipe) {

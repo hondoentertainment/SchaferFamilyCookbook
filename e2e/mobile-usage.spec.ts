@@ -91,6 +91,39 @@ test.describe('Phone-width cookbook usage', () => {
         await row.click();
         await expect(page.getByText(/· 1 checked/)).toBeVisible({ timeout: 10000 });
     });
+
+    test('cook mode fills the phone with large steps, next and previous, and ingredients', async ({ page }) => {
+        await openFirstRecipeCardInMainGrid(page);
+        const dialog = recipeDetailsDialog(page);
+        await expect(dialog).toBeVisible({ timeout: 15000 });
+        await dialog.getByTestId('recipe-modal-start-cook').click();
+
+        const cook = page.getByRole('application', { name: /Cook mode:/i });
+        await expect(cook).toBeVisible();
+        const box = await cook.boundingBox();
+        expect(box?.width).toBeGreaterThan(360);
+        await expect(cook.getByTestId('cook-mode-next')).toBeVisible();
+        await minHeightAtLeast(cook.getByTestId('cook-mode-next'));
+        await cook.getByTestId('cook-mode-next').click();
+        const step = cook.getByTestId('cook-mode-step');
+        await expect(step).toBeVisible();
+        const fontSize = await step.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+        expect(fontSize).toBeGreaterThanOrEqual(28);
+        await expect(cook.getByTestId('cook-mode-prev')).toBeEnabled();
+        await cook.getByRole('button', { name: /show ingredients/i }).click();
+        await expect(cook.getByRole('dialog', { name: /ingredients for cook mode/i })).toBeVisible();
+    });
+
+    test('Me tab opens Join the cookbook on a phone', async ({ page }) => {
+        await page.getByTestId('bottom-nav-profile').click();
+        await page.getByTestId('join-cookbook-open').click();
+        const dialog = page.getByRole('dialog', { name: /join the cookbook/i });
+        await expect(dialog).toBeVisible();
+        await expect(dialog.getByTestId('join-cookbook-link')).toBeVisible();
+        await expect(dialog.getByTestId('join-cookbook-qr')).toBeVisible({ timeout: 10000 });
+        await dialog.getByRole('button', { name: 'Close' }).click();
+        await expect(dialog).toHaveCount(0);
+    });
 });
 
 test.describe('iOS Add to Home Screen hint', () => {

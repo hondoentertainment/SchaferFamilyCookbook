@@ -17,17 +17,21 @@ export function useWakeLock(active: boolean, onUnavailable?: () => void) {
         let wakeLock: WakeLockSentinel | null = null;
         let cancelled = false;
         let notifiedUnavailable = false;
+        const notifyUnavailable = () => {
+            if (notifiedUnavailable) return;
+            notifiedUnavailable = true;
+            onUnavailableRef.current?.();
+        };
         const requestWakeLock = async () => {
             try {
-                if (navigator.wakeLock) {
-                    wakeLock = await navigator.wakeLock.request('screen');
-                    if (cancelled) wakeLock.release?.();
+                if (!navigator.wakeLock?.request) {
+                    notifyUnavailable();
+                    return;
                 }
+                wakeLock = await navigator.wakeLock.request('screen');
+                if (cancelled) void wakeLock.release?.();
             } catch {
-                if (!notifiedUnavailable) {
-                    notifiedUnavailable = true;
-                    onUnavailableRef.current?.();
-                }
+                notifyUnavailable();
             }
         };
         // Hidden pages auto-release the sentinel; reacquire on return.

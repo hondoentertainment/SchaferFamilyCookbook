@@ -10,7 +10,8 @@ import {
     RECIPE_IMAGE_MODEL,
 } from './lib/recipeImagePrompts.js';
 
-const API_KEY = process.env.GEMINI_API_KEY || process.env.VITE_GEMINI_API_KEY;
+// Server-only. A VITE_ prefixed key would be compiled into the browser bundle.
+const API_KEY = process.env.GEMINI_API_KEY;
 
 type RecipeInput = {
     title?: string;

@@ -4,6 +4,12 @@ import { RecipeModal } from './RecipeModal';
 import { createMockRecipe, renderWithProviders, setupLocalStorage } from '../test/utils';
 import { STORAGE_KEYS } from '../constants/storage';
 
+function visibleRecipe() {
+    const root = document.querySelector('.print-recipe-content');
+    if (!root) throw new Error('recipe content missing');
+    return within(root as HTMLElement);
+}
+
 describe('RecipeModal', () => {
     const mockOnClose = vi.fn();
     const defaultProps = {
@@ -27,17 +33,17 @@ describe('RecipeModal', () => {
     it('should display ingredients', () => {
         renderWithProviders(<RecipeModal {...defaultProps} />);
 
-        expect(screen.getByText('Ingredients')).toBeInTheDocument();
-        expect(screen.getByText('1 cup flour')).toBeInTheDocument();
-        expect(screen.getByText('2 eggs')).toBeInTheDocument();
+        expect(visibleRecipe().getByText('Ingredients')).toBeInTheDocument();
+        expect(visibleRecipe().getByText('1 cup flour')).toBeInTheDocument();
+        expect(visibleRecipe().getByText('2 eggs')).toBeInTheDocument();
     });
 
     it('should display instructions', () => {
         renderWithProviders(<RecipeModal {...defaultProps} />);
 
-        expect(screen.getByText('Instructions')).toBeInTheDocument();
-        expect(screen.getByText('Mix ingredients')).toBeInTheDocument();
-        expect(screen.getByText('Bake at 350°F')).toBeInTheDocument();
+        expect(visibleRecipe().getByText('Instructions')).toBeInTheDocument();
+        expect(visibleRecipe().getByText('Mix ingredients')).toBeInTheDocument();
+        expect(visibleRecipe().getByText('Bake at 350°F')).toBeInTheDocument();
     });
 
     it('should display prep time, cook time, and calories', () => {
@@ -48,11 +54,25 @@ describe('RecipeModal', () => {
         expect(screen.getByText(/~250 kcal/i)).toBeInTheDocument();
     });
 
+    it('prints a one-card sheet with the recipe and no controls on the card', () => {
+        window.print = vi.fn();
+        renderWithProviders(<RecipeModal {...defaultProps} />);
+        fireEvent.click(screen.getByTestId('recipe-print-button'));
+        expect(window.print).toHaveBeenCalledTimes(1);
+        const card = screen.getByTestId('recipe-print-card');
+        expect(card).toHaveTextContent('Test Recipe');
+        expect(card).toHaveTextContent('From Test User');
+        expect(card).toHaveTextContent('1 cup flour');
+        expect(card).toHaveTextContent('Mix ingredients');
+        expect(card).toHaveTextContent('Test notes');
+        expect(card.querySelector('button, nav, a')).toBeNull();
+    });
+
     it('should display notes when available', () => {
         renderWithProviders(<RecipeModal {...defaultProps} />);
 
-        expect(screen.getByText('Heirloom Notes')).toBeInTheDocument();
-        expect(screen.getByText('Test notes')).toBeInTheDocument();
+        expect(visibleRecipe().getByText('Heirloom Notes')).toBeInTheDocument();
+        expect(visibleRecipe().getByText('Test notes')).toBeInTheDocument();
     });
 
     it('should not display notes section when notes are undefined', () => {
@@ -112,7 +132,7 @@ describe('RecipeModal', () => {
         renderWithProviders(<RecipeModal {...defaultProps} />);
 
         // Instructions should be numbered 01, 02, etc.
-        const container = screen.getByText('Mix ingredients').closest('.flex');
+        const container = visibleRecipe().getByText('Mix ingredients').closest('.flex');
         expect(container?.textContent).toContain('01');
     });
 

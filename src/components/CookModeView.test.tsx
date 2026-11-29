@@ -136,4 +136,21 @@ describe('CookModeView', () => {
         fireEvent.click(screen.getByTestId('cook-mode-leave'));
         expect(mockOnClose).toHaveBeenCalledTimes(1);
     });
+
+    it('moves with the next and previous buttons and can show ingredients', () => {
+        renderWithProviders(<CookModeView {...defaultProps} />);
+        expect(screen.getByTestId('cook-mode-prev')).toBeDisabled();
+        fireEvent.click(screen.getByTestId('cook-mode-next'));
+        expect(screen.getByTestId('cook-mode-step')).toHaveTextContent('Preheat oven');
+        fireEvent.click(screen.getByRole('button', { name: /show ingredients/i }));
+        expect(screen.getByRole('dialog', { name: /ingredients for cook mode/i })).toBeInTheDocument();
+        fireEvent.click(screen.getByTestId('cook-mode-prev'));
+        expect(screen.getByText(/Step 1 of 4/i)).toBeInTheDocument();
+    });
+
+    it('tells the cook when the screen cannot stay awake', async () => {
+        delete (navigator as { wakeLock?: unknown }).wakeLock;
+        renderWithProviders(<CookModeView {...defaultProps} />);
+        expect(await screen.findByText(/could not keep screen awake/i)).toBeInTheDocument();
+    });
 });

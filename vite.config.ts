@@ -61,6 +61,33 @@ function injectFirebaseMessagingSwConfig(env: Record<string, string>): Plugin {
   };
 }
 
+/**
+ * Writes dist/sitemap.xml and refreshes dist/robots.txt from the recipe seed.
+ * The sitemap is a real file in the build output, so Vercel's SPA rewrite
+ * (which already excludes sitemap.xml) serves it as XML.
+ */
+function generateSitemap(env: Record<string, string>): Plugin {
+  let outDir = 'dist';
+  return {
+    name: 'schafer:sitemap',
+    apply: 'build',
+    configResolved(config) {
+      outDir = config.build.outDir;
+    },
+    writeBundle: {
+      order: 'post',
+      async handler() {
+        const mod = await import('./scripts/generate-sitemap.mjs');
+        await mod.writeSitemapFiles({
+          outDir: path.resolve(outDir),
+          recipesPath: path.resolve('src/data/recipes.json'),
+          env: { ...env, ...process.env },
+        });
+      },
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '');
   const base = process.env.BASE_PATH || '/';
@@ -241,6 +268,7 @@ export default defineConfig(({ mode }) => {
           ]
         : []),
       injectFirebaseMessagingSwConfig(env),
+      generateSitemap(env),
     ],
     build: {
       target: 'es2022',
@@ -274,10 +302,10 @@ export default defineConfig(({ mode }) => {
       },
       chunkSizeWarningLimit: 500,
     },
+    // Public VITE_* values are injected by Vite from `.env*` files and from
+    // process.env (Vercel project env). Do not `define` secrets here — a
+    // define replacement is compiled into the client bundle.
     define: {
-      'process.env.GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY || env.VITE_GEMINI_API_KEY),
-      'process.env.VITE_GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY || env.VITE_GEMINI_API_KEY),
-      'import.meta.env.VITE_GEMINI_API_KEY': JSON.stringify(env.GEMINI_API_KEY || env.VITE_GEMINI_API_KEY),
       'import.meta.env.VITE_SENTRY_RELEASE': JSON.stringify(release || env.VITE_SENTRY_RELEASE || ''),
       'import.meta.env.VITE_SENTRY_ENVIRONMENT': JSON.stringify(env.VITE_SENTRY_ENVIRONMENT || sentryEnv || ''),
     },
