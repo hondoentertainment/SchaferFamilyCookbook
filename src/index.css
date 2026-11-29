@@ -356,10 +356,15 @@ textarea:focus-visible,
     color: #1b2c22 !important;
   }
 
-  .recipe-print-byline {
-    margin: 0 0 0.2in;
+  .recipe-print-byline,
+  .recipe-print-servings {
+    margin: 0 0 0.08in;
     font-size: 12pt;
     font-style: italic;
+  }
+
+  .recipe-print-servings {
+    margin-bottom: 0.2in;
   }
 
   .recipe-print-columns {

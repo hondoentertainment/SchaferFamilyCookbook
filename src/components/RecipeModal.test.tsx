@@ -68,6 +68,15 @@ describe('RecipeModal', () => {
         expect(card.querySelector('button, nav, a')).toBeNull();
     });
 
+    it('prints the scaled ingredient quantities and the selected serving count', () => {
+        renderWithProviders(<RecipeModal {...defaultProps} />);
+        fireEvent.click(screen.getByRole('button', { name: /increase servings/i }));
+        const card = screen.getByTestId('recipe-print-card');
+        expect(card).toHaveTextContent('Serves 5');
+        expect(card).not.toHaveTextContent('1 cup flour');
+        expect(card.textContent).toMatch(/flour/);
+    });
+
     it('should display notes when available', () => {
         renderWithProviders(<RecipeModal {...defaultProps} />);
 
