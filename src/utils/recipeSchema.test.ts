@@ -96,6 +96,9 @@ describe('prerendered recipe HTML', () => {
         const match = html.match(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/);
         const schema = JSON.parse(match![1] as string) as Record<string, unknown>;
         expect(validateRecipeJsonLd(schema).valid).toBe(true);
+        expect(html).toContain('Cook 10 min');
+        expect(html).toContain('Serves 8');
+        expect(html).not.toContain('Serves Serves');
         expect(html).toContain('Open Festive Apple Dip in the cookbook');
         expect(html).toContain('Get Festive Apple Dip as JSON');
         const index = renderRecipeIndex(recipes.slice(0, 2));

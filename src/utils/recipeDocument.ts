@@ -33,10 +33,16 @@ export function renderRecipePage(recipe: Recipe, origin = siteConfig.baseUrl): s
   const image = typeof schema.image === 'string' ? schema.image : '';
   const ingredients = recipe.ingredients.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
   const steps = recipe.instructions.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+  const yieldLabel =
+    recipe.servings == null
+      ? ''
+      : typeof recipe.servings === 'number'
+        ? `Serves ${recipe.servings}`
+        : recipe.servings;
   const timeBits = [
     recipe.prepTime ? `Prep ${escapeHtml(recipe.prepTime)}` : '',
     recipe.cookTime ? `Cook ${escapeHtml(recipe.cookTime)}` : '',
-    recipe.servings != null ? `Serves ${escapeHtml(String(recipe.servings))}` : '',
+    yieldLabel ? escapeHtml(yieldLabel) : '',
   ].filter(Boolean);
   const notes = recipe.notes ? `<p>${escapeHtml(recipe.notes)}</p>` : '';
 
