@@ -39,11 +39,11 @@ A family cookbook SPA: recipes, gallery, trivia, grocery list, cook mode, collec
 
 ## Environment variables
 
-Local: **`.env.local`** (not committed). There is no checked-in `.env.example`; README lists variables.
+Local: **`.env.local`** (not committed). Placeholders for every public `VITE_*` value are in **`.env.example`**. **`.env.production` is gitignored** — set real values in Vercel so `vite build` picks them up from the environment.
 
-**Client (`VITE_*`):** `VITE_SENTRY_DSN`, `VITE_SHARE_BASE`, six **`VITE_FIREBASE_*`** (FCM SW injection), optional **`VITE_FCM_VAPID_KEY`**.
+**Client (`VITE_*`):** `VITE_SENTRY_DSN`, `VITE_SHARE_BASE`, six **`VITE_FIREBASE_*`** (FCM SW injection), optional **`VITE_FCM_VAPID_KEY`**. Do not `define` secrets into the client bundle.
 
-**Server (Vercel / `vercel dev`):** `GEMINI_API_KEY`, optional `GEMINI_RATE_LIMIT_DISABLED` / `GEMINI_RATE_LIMIT`, `FIREBASE_SERVICE_ACCOUNT`, `TWILIO_AUTH_TOKEN`, `NOTIFY_SECRET`.
+**Server (Vercel / `vercel dev`):** `GEMINI_API_KEY` (read only by `/api/gemini` from `process.env`), optional `GEMINI_RATE_LIMIT_DISABLED` / `GEMINI_RATE_LIMIT`, `FIREBASE_SERVICE_ACCOUNT`, `TWILIO_AUTH_TOKEN`, `NOTIFY_SECRET`.
 
 **Rule of thumb:** GitHub Pages cannot run `api/*`. AI, Twilio, OG/share, and push features need Vercel (or `vercel dev` locally).
 

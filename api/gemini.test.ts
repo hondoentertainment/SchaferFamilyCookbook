@@ -52,6 +52,19 @@ describe('api/gemini', () => {
         expect(res.statusCode).toBe(405);
     });
 
+    it('ignores a client-exposed VITE_GEMINI_API_KEY', async () => {
+        vi.stubEnv('GEMINI_API_KEY', '');
+        vi.stubEnv('VITE_GEMINI_API_KEY', 'should-not-authorize');
+        const handler = await loadHandler();
+        const res = createRes();
+        await handler(
+            { method: 'POST', body: { action: 'generateContent', text: 'pie' }, headers: {} } as VercelRequest,
+            res as unknown as VercelResponse,
+        );
+        expect(res.statusCode).toBe(500);
+        expect(res.body).toEqual({ error: 'GEMINI_API_KEY not configured on server' });
+    });
+
     it('reports a missing server key without calling a live API', async () => {
         vi.stubEnv('GEMINI_API_KEY', '');
         vi.stubEnv('VITE_GEMINI_API_KEY', '');

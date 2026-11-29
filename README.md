@@ -9,7 +9,7 @@ A digital archive for preserving and celebrating the Schafer family's culinary h
 **Prerequisites:** Node.js 18+. Optional: **Java 21+** on your PATH if you want to run **Firestore rules tests** locally (the emulator is a JVM process).
 
 1. Install dependencies: `npm install`
-2. Create `.env.local` with (no `.env.example` in repo):
+2. Copy `.env.example` to `.env.local` and fill in the public `VITE_*` values you need:
    - `GEMINI_API_KEY` – for AI features (Magic Import, Imagen). **Note:** In production, the key is used server-side via `/api/gemini`; set `GEMINI_API_KEY` in Vercel environment variables.
    - `VITE_SENTRY_DSN` (optional) – enables Sentry in production builds only (`src/monitoring/sentry.ts`). Release/environment are taken from **`VERCEL_GIT_COMMIT_SHA` / `VERCEL_ENV`** on Vercel and **`GITHUB_SHA`** in GitHub Actions when present; override with **`VITE_SENTRY_RELEASE`** / **`VITE_SENTRY_ENVIRONMENT`** if needed. Optional tuning: **`VITE_SENTRY_TRACES_SAMPLE_RATE`** (0–1, default `0.05`) and **`VITE_SENTRY_REPLAYS_ON_ERROR_SAMPLE_RATE`** (e.g. `0.1` — enables Session Replay on errors only).
    - **Uploading browser source maps to Sentry (optional):** set **`SENTRY_ORG`**, **`SENTRY_PROJECT`**, and a **`SENTRY_AUTH_TOKEN`** (build-only secret, not `VITE_`) in CI or Vercel. The production Vite build then emits **`hidden` sourcemaps** and the `@sentry/vite-plugin` upload step runs automatically.
@@ -106,7 +106,7 @@ After push to `main`: **`ci`** runs (lint, type-check, Vitest `test:run`, build)
    - **`CRON_SECRET`** – authorizes Vercel Cron → **`GET /api/recipe-of-the-week`**. Generate and apply with **`npm run configure:cron -- --apply`** (do not commit the value).
    - `VITE_SENTRY_DSN` – optional client error reporting (production only). Apply with **`npm run configure:sentry -- --apply`**.
    - **`VITE_FIREBASE_*`** (six vars) + optional **`VITE_FCM_VAPID_KEY`** – push notifications; injected into `dist/firebase-messaging-sw.js` at build. See **`docs/FIREBASE_PUSH_NOTIFICATIONS.md`**.
-   - `VITE_SHARE_BASE` – optional canonical share base (no trailing slash). **`vite build`** loads **`.env.production`**, which defaults this to `https://schafer-family-cookbook.vercel.app`, so links like `${VITE_SHARE_BASE}/share/recipe/<id>` work without setting Vercel dashboard vars (override there if the domain changes). That route serves `/api/share` HTML with `og:image` → `/api/og?recipeId=<id>` plus a redirect to `/#recipe/<id>` for rich previews (iMessage, Slack, WhatsApp). **Send to family** (recipe modal Share tab) pre-fills SMS and email with that same URL. Without this env (e.g. GitHub Pages), the UI falls back to hash-only URLs (no crawler card).
+   - `VITE_SHARE_BASE` – optional canonical share base (no trailing slash). Set it in the Vercel project environment; `vite build` reads `VITE_*` from the process environment. Do not commit `.env.production`. When the variable is unset, a production build still shares `${site origin}/share/recipe/<id>` using the origin in `src/config/site.ts`. That route serves `/api/share` HTML with `og:image` → `/api/og?recipeId=<id>` plus a redirect to `/#recipe/<id>` for rich previews (iMessage, Slack, WhatsApp). **Send to family** (recipe modal Share tab) pre-fills SMS and email with that same URL. Local dev without the variable falls back to hash-only URLs.
 3. Deploy.
 
 ### Share card (`/api/og` + `/api/share`)

@@ -47,5 +47,10 @@ images_audit.csv
 .env*.local
 .env.vercel.audit.tmp
 
+# Local env files. Public VITE_* placeholders live in .env.example.
+# Real values belong in .env.local or the Vercel project environment.
+.env
+.env.production
+
 # Local Playwright override (container-specific browser paths)
 playwright.local.config.ts

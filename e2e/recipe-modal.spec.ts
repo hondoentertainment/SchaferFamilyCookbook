@@ -209,4 +209,20 @@ test.describe('Recipe modal', () => {
     await expect(recipeDetailsDialog(page)).not.toBeVisible({ timeout: 3000 });
     await expect(page.getByText(new RegExp(`From ${contributorName!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'s kitchen`, 'i'))).toBeVisible({ timeout: 5000 });
   });
+
+  test('print card shows the recipe and hides navigation when printing', async ({ page }) => {
+    await openFirstRecipeCardInMainGrid(page);
+    const dialog = recipeDetailsDialog(page);
+    await expect(dialog).toBeVisible();
+    const title = (await dialog.getByRole('heading', { level: 2 }).first().textContent())?.trim();
+    expect(title).toBeTruthy();
+    await expect(dialog.getByTestId('recipe-print-button')).toBeVisible();
+
+    await page.emulateMedia({ media: 'print' });
+    const card = page.getByTestId('recipe-print-card');
+    await expect(card).toBeVisible();
+    await expect(card).toContainText(title!);
+    await expect(card.getByRole('button')).toHaveCount(0);
+    await expect(page.getByTestId('recipe-print-button')).toBeHidden();
+  });
 });

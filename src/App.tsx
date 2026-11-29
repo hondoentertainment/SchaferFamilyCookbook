@@ -33,6 +33,7 @@ import { mergeContributorsForDisplay } from './utils/mergeContributorsForDisplay
 import { contributorAvatarUrlForName } from './utils/contributorAvatar';
 import { fuzzyMatch } from './utils/fuzzySearch';
 import { searchCookbook } from './utils/siteSearch';
+import { nextSectionNavigation } from './utils/sectionHash';
 import type { SearchHit } from './utils/siteSearch';
 import { getItems as getGroceryItems, subscribeGroceryList } from './utils/groceryList';
 import { getAllNotes } from './utils/ratings';
@@ -1026,11 +1027,21 @@ const App: React.FC = () => {
         };
     }, [currentUser, isGuestBrowse, dbStats.activeProvider, dbStats.isCloudActive]);
 
+    // Section hashes are applied once per signed-in user. Recipe refreshes must
+    // not send the cook back to #me after they have chosen another tab.
+    const appliedSectionHash = useRef<string | null>(null);
+
     // Deep-link handling: open recipe from #recipe/{id} or #recipe/{id}/cook
     useEffect(() => {
         const applyHash = async () => {
-            const parsed = parseRecipeHash(window.location.hash);
-            if (!parsed) return;
+            const hash = window.location.hash;
+            const parsed = parseRecipeHash(hash);
+            if (!parsed) {
+                const next = nextSectionNavigation(appliedSectionHash.current, currentUser?.id, hash);
+                appliedSectionHash.current = next.stamp;
+                if (next.tab) setTab(next.tab);
+                return;
+            }
             let recipe = recipes.find((r) => r.id === parsed.id) ?? null;
             let fromOfflineCache = false;
             if (!recipe) {

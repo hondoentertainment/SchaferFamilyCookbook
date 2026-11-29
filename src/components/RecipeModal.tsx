@@ -34,6 +34,7 @@ import {
     formatTotalDuration,
 } from '../utils/recipeCookSession';
 import { CollapsiblePanel } from './CollapsiblePanel';
+import { RecipePrintCard } from './RecipePrintCard';
 
 const DETAIL_MODES = ['read', 'cook', 'share'] as const;
 type DetailMode = (typeof DETAIL_MODES)[number];
@@ -910,6 +911,11 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
             )}
 
             <div ref={modalRef} className="fixed inset-0 z-[100] flex items-center justify-center p-0 md:p-8 pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)] pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)]" role="dialog" aria-modal="true" aria-labelledby="recipe-modal-title" aria-label="Recipe details">
+                <RecipePrintCard
+                    recipe={recipe}
+                    ingredients={displayedIngredients}
+                    servingsLabel={baseServings > 0 ? `Serves ${scaleTo}` : undefined}
+                />
                 <div className="absolute inset-0 bg-stone-900/60 backdrop-blur-md" onClick={onClose} aria-hidden="true" />
                 {onNavigate && (prevRecipe || nextRecipe) && (
                     <div className="hidden md:flex absolute inset-y-0 left-0 right-0 z-[101] pointer-events-none items-center justify-between max-w-[calc(100%-2rem)] mx-auto px-0 md:max-w-[calc(48rem+8rem)] lg:max-w-[calc(72rem+8rem)]">
@@ -1137,6 +1143,14 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                     More by {recipe.contributor.split(' ')[0]}
                                 </button>
                             )}
+                            <button
+                                type="button"
+                                onClick={() => { hapticLight(); handlePrint(); }}
+                                data-testid="recipe-print-button"
+                                className="min-h-11 rounded-full border border-[#E8DCCB] bg-white/80 px-3 py-1.5 text-xs font-semibold text-stone-700 hover:bg-white dark:border-stone-700 dark:bg-stone-900 dark:text-stone-200"
+                            >
+                                Print card
+                            </button>
                         </nav>
 
                         <div
@@ -1691,6 +1705,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                                 onClick={() => { setOverflowOpen(false); handlePrint(); }}
                                                 className={overflowItemClass}
                                                 aria-label="Print recipe"
+                                                data-testid="recipe-print-menu"
                                             >
                                                 <span className="flex-1 text-left">Print recipe</span>
                                             </button>

@@ -723,7 +723,7 @@ export const CookModeView: React.FC<CookModeViewProps> = ({ recipe, servedFromOf
                                 {stepIndex}
                             </span>
                         </div>
-                        <p className="text-xl md:text-3xl font-serif italic leading-relaxed">
+                        <p data-testid="cook-mode-step" className="text-3xl sm:text-4xl md:text-5xl font-serif italic leading-snug">
                             {currentStep}
                         </p>
                         <div className="mt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
@@ -761,6 +761,7 @@ export const CookModeView: React.FC<CookModeViewProps> = ({ recipe, servedFromOf
                 <button
                     onClick={() => setStepIndex((i) => Math.max(0, i - 1))}
                     disabled={isFirst}
+                    data-testid="cook-mode-prev"
                     className={`min-h-[3.5rem] min-w-[3.5rem] px-6 rounded-full font-bold uppercase tracking-widest text-sm transition-all ${
                         isFirst
                             ? 'opacity-30 cursor-not-allowed'
@@ -785,6 +786,7 @@ export const CookModeView: React.FC<CookModeViewProps> = ({ recipe, servedFromOf
                 ) : (
                     <button
                         onClick={() => setStepIndex((i) => i + 1)}
+                        data-testid="cook-mode-next"
                         className="min-h-[3.5rem] min-w-[3.5rem] px-6 rounded-full font-bold uppercase tracking-widest text-sm transition-all bg-[#F4A460] text-[var(--color-brand)] hover:bg-[#F4A460]/90 active:scale-95"
                         aria-label="Next →"
                     >
