@@ -160,13 +160,11 @@ export const HelpView: React.FC = () => {
                         Verify: family member adds a note → second browser sees it under Family Notes.
                     </li>
                     <li>
-                        <strong className="font-bold">Text-to-gallery (Twilio MMS)</strong> — set{' '}
-                        <code className="text-xs">FIREBASE_SERVICE_ACCOUNT</code>,{' '}
-                        <code className="text-xs">TWILIO_AUTH_TOKEN</code>, and{' '}
-                        <code className="text-xs">TWILIO_ACCOUNT_SID</code> on Vercel; point your Twilio number&apos;s
-                        webhook to <code className="text-xs">/api/webhook</code>. Enable Firebase Storage, then set{' '}
-                        <code className="text-xs">VITE_ARCHIVE_PHONE</code> (E.164) or save the number in Admin → Gallery.
-                        Run <code className="text-xs">npm run configure:text-to-gallery</code> for a checklist.
+                        <strong className="font-bold">Gallery sharing</strong> — family members use Take a photo or
+                        Choose from library on the Gallery tab. On Android, they can also share a photo to the installed
+                        cookbook from the camera roll. iPhone uses the on-page buttons. New photos stay pending until a
+                        custodian approves them. <code className="text-xs">FIREBASE_SERVICE_ACCOUNT</code> is still
+                        required for custodian tools and push, not for these uploads.
                     </li>
                     <li>
                         <strong className="font-bold">Gallery community uploads</strong> — run{' '}

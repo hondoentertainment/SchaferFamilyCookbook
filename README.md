@@ -32,7 +32,7 @@ Without a valid key or working proxy, AI buttons will fail with network/API erro
 | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | AI buttons fail with network error                                   | No `GEMINI_API_KEY` or no working `/api/gemini` proxy (use `vercel dev` or deploy to Vercel)                            |
 | `/api/og` or `/share/recipe/…` returns 500                         | Recipe seed bundle — see **`RUNBOOK.md`** (API seed loading). Start with **`GET /api/ping`** (expect **200**, body **`ok`**) |
-| MMS webhook doesn't receive texts                                    | Needs `FIREBASE_SERVICE_ACCOUNT` and `TWILIO_AUTH_TOKEN` in Vercel env; webhook runs only on Vercel, not GitHub Pages   |
+| Gallery upload stays on this device                                 | Sign in, then use Take a photo, Choose from library, or (Android) share to the installed cookbook. iPhone uses the buttons. |
 | Emulator or `firebase emulators:exec` fails (“Could not spawn java”) | Install a **JDK** (recommended 21+) on your PATH; required locally for **`npm run test:rules`** and Firestore emulation |
 
 ### Serverless API rate limits (Vercel)
@@ -45,10 +45,9 @@ Several routes throttle by client IP (`x-forwarded-for` first hop, then socket a
 | `POST /api/gemini`                                             | **45 / 60s** (disable with **`GEMINI_RATE_LIMIT_DISABLED=1`**; override max with **`GEMINI_RATE_LIMIT`**) |
 | `GET` share landing **`/share/recipe/…`** and **`api/share`**  | **120 / 60s**                                                                                             |
 | `GET /api/og`                                                  | **90 / 60s**                                                                                              |
-| `POST /api/webhook` (Twilio MMS)                               | **80 / 60s** (**`429`** + **`Retry-After: 60`**)                                                          |
 | **`POST /api/notify`** (after **`x-notify-secret`** validates) | **24 / 60s** (**`429`**)                                                                                  |
 
-**`/api/notify`** multicasts Firebase Cloud Messaging notifications to tokens in Firestore (**`fcm_tokens`**). Set **`NOTIFY_SECRET`** in Vercel and send header **`x-notify-secret`** with that value plus JSON **`{ "title": "…", "body": "…" }`** (**`body`** optional). Requires **`FIREBASE_SERVICE_ACCOUNT`** (or **`GOOGLE_APPLICATION_CREDENTIALS`**) like the webhook handler.
+**`/api/notify`** multicasts Firebase Cloud Messaging notifications to tokens in Firestore (**`fcm_tokens`**). Set **`NOTIFY_SECRET`** in Vercel and send header **`x-notify-secret`** with that value plus JSON **`{ "title": "…", "body": "…" }`** (**`body`** optional). Requires **`FIREBASE_SERVICE_ACCOUNT`** (or **`GOOGLE_APPLICATION_CREDENTIALS`**).
 
 ### Tests and CI
 
@@ -92,7 +91,7 @@ firebase emulators:exec --only firestore --project demo-schafer "npm run test:ru
 npm run smoke:prod      # Live HTTP smoke: hosts, /api/ping, share HTML, OG PNG
 ```
 
-After push to `main`: **`ci`** runs (lint, type-check, Vitest `test:run`, build), **`e2e`** and **`firestore-rules`** jobs follow when **`ci`** passes, then the **Smoke production** workflow hits live URLs **if CI completed successfully**. GitHub Pages deploy runs from the deploy workflow; Vercel deploys if linked. Typical Vercel env: **`GEMINI_API_KEY`**, **`FIREBASE_SERVICE_ACCOUNT`**, **`TWILIO_AUTH_TOKEN`**, optional **`NOTIFY_SECRET`** when using **`/api/notify`**.
+After push to `main`: **`ci`** runs (lint, type-check, Vitest `test:run`, build), **`e2e`** and **`firestore-rules`** jobs follow when **`ci`** passes, then the **Smoke production** workflow hits live URLs **if CI completed successfully**. GitHub Pages deploy runs from the deploy workflow; Vercel deploys if linked. Typical Vercel env: **`GEMINI_API_KEY`**, **`FIREBASE_SERVICE_ACCOUNT`**, optional **`NOTIFY_SECRET`** when using **`/api/notify`**.
 
 ## Deploy (Vercel)
 
@@ -100,8 +99,7 @@ After push to `main`: **`ci`** runs (lint, type-check, Vitest `test:run`, build)
 2. Set environment variables:
    - `GEMINI_API_KEY` – required for AI features.
    - `GEMINI_RATE_LIMIT_DISABLED` – set to `1` to turn off per-IP rate limiting on `/api/gemini` (default: **45 requests / 60s** per IP; override max with `GEMINI_RATE_LIMIT`).
-   - `FIREBASE_SERVICE_ACCOUNT` – JSON string for MMS webhook, Firebase Admin, and **`/api/notify`** (FCM multicast).
-   - `TWILIO_AUTH_TOKEN` – for validating Twilio webhook requests (recommended in production).
+   - `FIREBASE_SERVICE_ACCOUNT` – JSON string for Firebase Admin and **`/api/notify`** (FCM multicast).
    - **`NOTIFY_SECRET`** – shared secret for **`POST /api/notify`**; callers must send header **`x-notify-secret`** with this value (**Serverless API rate limits** describes throttling).
    - **`CRON_SECRET`** – authorizes Vercel Cron → **`GET /api/recipe-of-the-week`**. Generate and apply with **`npm run configure:cron -- --apply`** (do not commit the value).
    - `VITE_SENTRY_DSN` – optional client error reporting (production only). Apply with **`npm run configure:sentry -- --apply`**.
@@ -139,11 +137,11 @@ If OG or share returns **500** in production while ping is **200**, see **`RUNBO
 
 Site URL: `https://<username>.github.io/<repo-name>/`
 
-**Note:** GitHub Pages is static-only. `/api/gemini` and `/api/webhook` do not run on Pages. Browsing recipes, gallery, trivia (Firebase-backed) works. For Admin AI features (Magic Import, Imagen) and MMS webhook, use Vercel.
+**Note:** GitHub Pages is static-only. `/api/gemini` does not run on Pages. Browsing recipes, gallery, and trivia (Firebase-backed) works. For Admin AI features (Magic Import, Imagen), use Vercel.
 
-## Twilio MMS to Gallery
+## Family Gallery uploads
 
-Family members can text photos and videos to a Twilio number; they appear in the Family Gallery. See **[TWILIO_SETUP.md](TWILIO_SETUP.md)** for setup.
+Family members add photos and videos on the Gallery tab with **Take a photo** or **Choose from library**. On Android, an installed cookbook can also receive a photo from the system share sheet. iPhone uses the on-page buttons. Community uploads stay pending until a custodian approves them. See **[TWILIO_SETUP.md](TWILIO_SETUP.md)** for why the old text-a-photo number is gone and which env vars can be removed.
 
 ## Image Generation Scripts
 
@@ -204,7 +202,6 @@ api/
   loadRecipesSeed.ts        # Slim seed loader for OG/share
   recipes.seed.generated.ts # AUTO-GENERATED — do not edit by hand
   ping.ts                   # Diagnostic route
-  webhook.ts                # Twilio MMS → gallery
   notify.ts                 # Authenticated FCM broadcast (NOTIFY_SECRET)
 scripts/
   sync-recipes-for-api.mjs  # Regenerate api/recipes.seed.generated.ts
@@ -230,5 +227,5 @@ docs/
 | AI / Cursor context | [cursor.md](cursor.md) |
 | Firestore security model | [docs/FIREBASE_SECURITY.md](docs/FIREBASE_SECURITY.md) |
 | Push notifications setup | [docs/FIREBASE_PUSH_NOTIFICATIONS.md](docs/FIREBASE_PUSH_NOTIFICATIONS.md) |
-| Twilio MMS gallery | [TWILIO_SETUP.md](TWILIO_SETUP.md) |
+| Gallery photo sharing | [TWILIO_SETUP.md](TWILIO_SETUP.md) |
 | Recipe image batch strategy | [IMAGE_GENERATION_STRATEGY.md](IMAGE_GENERATION_STRATEGY.md) |

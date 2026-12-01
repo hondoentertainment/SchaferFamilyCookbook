@@ -224,10 +224,15 @@ export default defineConfig(({ mode }) => {
         registerType: 'autoUpdate',
         // Defer the generated registerSW script so it does not block first paint.
         injectRegister: 'script-defer',
+        // Custom service worker so a Web Share Target POST can be stashed
+        // before Workbox's navigation routes run. Runtime caching lives in src/sw.ts.
+        strategies: 'injectManifest',
+        srcDir: 'src',
+        filename: 'sw.ts',
         // Recipe images are explicitly NOT precached — they are served via the
-        // recipe-images-cache runtime cache below. Precaching ~26 MB of food
-        // photos at install time was bloating PWA install on cellular and
-        // invalidating user caches on every recipe-data change.
+        // recipe-images-cache runtime cache in the service worker. Precaching
+        // ~26 MB of food photos at install time was bloating PWA install on
+        // cellular and invalidating user caches on every recipe-data change.
         includeAssets: ['favicon.ico'],
         manifest: {
           name: 'Schafer Family Cookbook',
@@ -237,6 +242,21 @@ export default defineConfig(({ mode }) => {
           background_color: '#FDFBF7',
           display: 'standalone',
           start_url: '/',
+          share_target: {
+            action: '/share-target',
+            method: 'POST',
+            enctype: 'multipart/form-data',
+            params: {
+              title: 'title',
+              text: 'text',
+              files: [
+                {
+                  name: 'media',
+                  accept: ['image/*', 'video/*'],
+                },
+              ],
+            },
+          },
           icons: [
             {
               src: '/icons/icon-192.svg',
@@ -252,11 +272,15 @@ export default defineConfig(({ mode }) => {
             },
           ],
         },
-        workbox: {
+        injectManifest: {
           // App shell only. Recipe-image formats (webp/jpg/jpeg) intentionally
-          // omitted — they're served via the runtime cache rule below.
+          // omitted — they're served via the runtime cache in src/sw.ts.
           globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
           globIgnores: [
+            // The FCM service worker is owned by Firebase and registered
+            // separately. Excluding it from precache also prevents a hash
+            // mismatch when our post writeBundle hook rewrites it after the PWA
+            // plugin has already produced its precache manifest.
             'firebase-messaging-sw.js',
             'firebase-messaging-sw.js.map',
             'recipe-images/**',
@@ -264,69 +288,6 @@ export default defineConfig(({ mode }) => {
             // the static HTML (and its JSON-LD), not the SPA shell.
             'recipe/**',
             'recipes/**',
-          ],
-          navigateFallbackDenylist: [
-            /^\/api\//,
-            /^\/recipe\//,
-            /^\/recipes\/?$/,
-            /^\/llms\.txt$/,
-            /^\/llms-full\.txt$/,
-            /^\/openapi\.json$/,
-            /^\/\.well-known\//,
-            /^\/share\//,
-            /^\/robots\.txt$/,
-            /^\/sitemap\.xml$/,
-          ],
-          // The FCM service worker is owned by Firebase and registered
-          // separately. Excluding it from precache also prevents a hash
-          // mismatch when our post writeBundle hook rewrites it after the PWA
-          // plugin has already produced its precache manifest.
-          runtimeCaching: [
-            {
-              urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'google-fonts-cache',
-                expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-                cacheableResponse: { statuses: [0, 200] },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'gstatic-fonts-cache',
-                expiration: { maxEntries: 10, maxAgeSeconds: 60 * 60 * 24 * 365 },
-                cacheableResponse: { statuses: [0, 200] },
-              },
-            },
-            {
-              urlPattern: /\/recipe-images\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'recipe-images-cache',
-                expiration: { maxEntries: 250, maxAgeSeconds: 60 * 60 * 24 * 30 },
-                cacheableResponse: { statuses: [0, 200] },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/image\.pollinations\.ai\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'pollinations-images-cache',
-                expiration: { maxEntries: 100, maxAgeSeconds: 60 * 60 * 24 * 30 },
-                cacheableResponse: { statuses: [0, 200] },
-              },
-            },
-            {
-              urlPattern: /^https:\/\/api\.dicebear\.com\/.*/i,
-              handler: 'CacheFirst',
-              options: {
-                cacheName: 'avatar-images-cache',
-                expiration: { maxEntries: 50, maxAgeSeconds: 60 * 60 * 24 * 90 },
-                cacheableResponse: { statuses: [0, 200] },
-              },
-            },
           ],
         },
       }),

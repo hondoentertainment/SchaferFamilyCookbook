@@ -46,7 +46,6 @@ describe('ProfileView', () => {
         onDeleteTrivia: vi.fn(),
         onDeleteRecipe: vi.fn(),
         onUpdateContributor: vi.fn().mockResolvedValue(undefined),
-        onUpdateArchivePhone: vi.fn(),
         onEditRecipe: vi.fn(),
         defaultRecipeIds: [],
         ...overrides,

@@ -225,9 +225,6 @@ export const localCookbook = {
         });
     },
 
-    async setArchivePhone(phone: string): Promise<void> {
-        localStorage.setItem('schafer_archive_phone', phone);
-    },
 };
 
 /** Local writes, or the Firebase archive once a signed-in member needs the cloud. */

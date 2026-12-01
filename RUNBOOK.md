@@ -33,7 +33,7 @@ Short reference for keeping the production app healthy. The codebase also docume
 |------|----------------|
 | **AI / Magic Import** | `GEMINI_API_KEY` on Vercel; `/api/gemini` logs; rate limits (`GEMINI_RATE_LIMIT_*`). |
 | **OG / social cards** | `GET /api/og?recipeId=`; recipe image paths and `sharp` on the function; **`api/og` duration**. If 500 with seed errors → **Troubleshooting** table above. |
-| **Twilio MMS archive** | `TWILIO_*`, `FIREBASE_SERVICE_ACCOUNT`; webhook URL and **Twilio** delivery errors; **`POST /api/webhook`** rate limit. |
+| **Gallery uploads** | In-app Take a photo / Choose from library, or Android share-to-cookbook. Community items stay `pending`. `FIREBASE_SERVICE_ACCOUNT` is for custodian tools and push, not for receiving texts. |
 | **Push (`/api/notify`)** | `NOTIFY_SECRET`, `FIREBASE_SERVICE_ACCOUNT`; FCM errors in function logs. |
 | **Recipe of the Week cron** | `CRON_SECRET` on Vercel (`npm run configure:cron -- --apply`); `VITE_FCM_VAPID_KEY` for delivery; dry-run `?dryRun=1`. |
 | **Firestore** | Rules tests (`npm run test:rules`); Console → Rules / Indexes; client `schafer_firebase_config`. |
@@ -102,5 +102,5 @@ The app registers a service worker via **`vite-plugin-pwa`** (`vite.config.ts`).
 
 ## Security hygiene
 
-- Do not commit service account JSON or **Gemini** / **Twilio** secrets; use Vercel env / GitHub **secrets** only.
+- Do not commit service account JSON or **Gemini** secrets; use Vercel env / GitHub **secrets** only.
 - When adding scripts, analytics, or new API hosts, update **`Content-Security-Policy`** in **`vercel.json`**.

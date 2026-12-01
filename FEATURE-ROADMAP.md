@@ -18,7 +18,7 @@ A strategic roadmap for the next phases of development, informed by the current 
 | **Recently Viewed** | Track viewed recipes; **Profile** sections for favorites and recent | Solid |
 | **Grocery List** | Add from recipe modal, list view, local persistence, **cloud sync via `userPrefs`** | Solid |
 | **Meal Plan** | Weekly planner, add-from-modal/day picker, generate grocery list, optional `userPrefs` cloud sync | Solid |
-| **Gallery** | Photos/videos, lightbox, **community upload + moderation queue (approve/decline)**, contributor filter, text-to-archive (Twilio MMS), **admin caption/date edit** | Solid |
+| **Gallery** | Photos/videos, lightbox, **community upload + moderation queue (approve/decline)**, contributor filter, in-app camera/library and Android share target, **admin caption/date edit** | Solid |
 | **Trivia** | 32-question quiz (+ Family Story links), local scoreboard + **Firestore family leaderboard** (`triviaScores`) | Solid |
 | **Family Story** | Built-in narrative with TOC/print plus Firestore-backed Admin CMS override | Solid |
 | **Contributors** | Directory, filter recipes by contributor, **View photos → Gallery filter** | Solid |
@@ -53,7 +53,7 @@ Code and CI for this sprint are **shipped**. Remaining boxes are Kyle secrets or
 - [ ] **App Check (optional)** — Kyle: `VITE_FIREBASE_APP_CHECK_SITE_KEY` after registering reCAPTCHA v3 → `npm run configure:app-check -- --apply`
 - [ ] **Live prod gallery walkthrough** — Kyle: `npm run custodian:runbook` then family upload → approve on production
 - [ ] **Credentials apply** — Kyle: `npm run bootstrap:credentials` then `npm run finalize -- --apply --deploy`
-- [ ] **Text-to-gallery / Twilio** — Kyle: `TWILIO_ACCOUNT_SID` + `VITE_ARCHIVE_PHONE` (see `configure:text-to-gallery`)
+- [x] **Gallery sharing without Twilio** — Take a photo, Choose from library, and Android share-to-cookbook. Community uploads stay pending.
 - [ ] **Contributor migration** — Kyle: paste `FIREBASE_SERVICE_ACCOUNT` → `npm run finalize -- --migrate --yes`
 
 ### 2. Done (recent — June 2026 batch 11)
@@ -189,7 +189,7 @@ Code and CI for this sprint are **shipped**. Remaining boxes are Kyle secrets or
 1. **Done (baseline)** — Mobile polish (haptics, vibration, Cook swipe), Grocery, Profile sections, family trivia leaderboard + rules, Vercel OG/share, admin export + gallery edit, E2E port isolation, **Vercel API recipe seed bundling** (late May 2026 — see `RUNBOOK.md`)
 2. **Just shipped (multi-agent run, late May 2026)** — **Featured recipes**, **FCM SW build config**, **Profile favorites/recent**, **collections UI** (Profile + modal picker), **collections cloud sync**, **a11y batch**, **E2E fixes**, **mobile vibration**. See `ENHANCEMENTS.md` and `FEATURE-PLAN-NEXT-2-WEEKS.md`.
 3. **Just shipped (June 2026)** — **Meal Plan cloud sync**, **Family Story CMS rendering**, stale roadmap cleanup.
-4. **Next (Kyle / ops)** — set remaining secrets (`VITE_FCM_VAPID_KEY`, `CRON_SECRET`, `VITE_SENTRY_DSN`, App Check, Twilio), run the live gallery walkthrough, optional Lighthouse dispatch for a fresh score snapshot. See `NEXT-STEPS.md`.
+4. **Next (Kyle / ops)** — set remaining secrets (`VITE_FCM_VAPID_KEY`, `CRON_SECRET`, `VITE_SENTRY_DSN`, App Check), run the live gallery walkthrough, optional Lighthouse dispatch for a fresh score snapshot. See `NEXT-STEPS.md`. Delete leftover `TWILIO_*` and `VITE_ARCHIVE_PHONE` from Vercel.
 5. **Next quarter** — optional stronger identity if cross-device personalization needs grow; gamification backlog. Leave vitest 5 and `@vercel/node` 12 for a dedicated migration.
 
 ---

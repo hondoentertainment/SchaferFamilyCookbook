@@ -49,7 +49,6 @@ run('Cron secret audit', 'configure-cron.mjs', [], { allowFail: true });
 run('Sentry audit', 'configure-sentry.mjs', [], { allowFail: true });
 run('FCM audit', 'configure-fcm.mjs', [], { allowFail: true });
 run('App Check audit', 'configure-app-check.mjs', [], { allowFail: true });
-run('Text-to-gallery audit', 'configure-text-to-gallery.mjs', [], { allowFail: true });
 run('Contributor migration dry-run', 'normalize-contributor-names-firestore.mjs', ['--dry-run'], {
     allowFail: true,
 });
@@ -82,5 +81,4 @@ console.log('  CRON_SECRET            npm run configure:cron -- --apply   (Recip
 console.log('  VITE_SENTRY_DSN        sentry.io DSN → npm run configure:sentry -- --apply');
 console.log('  App Check site key     reCAPTCHA v3 → npm run configure:app-check -- --apply');
 console.log('  FIREBASE_SERVICE_ACCOUNT  paste JSON into .env.local → npm run finalize -- --migrate --yes');
-console.log('  Twilio MMS             TWILIO_ACCOUNT_SID + VITE_ARCHIVE_PHONE → configure:text-to-gallery');
-console.log('  Live gallery           npm run custodian:runbook  then family upload → approve on prod');
+console.log('  Live gallery           Gallery → Take a photo or Choose from library, then approve on prod');

@@ -9,7 +9,7 @@ Product items from FEATURE-ROADMAP “Immediate Next Steps” and FEATURE-PLAN-N
 What was still *unchecked* in this file (2026-07-19) is **not unfinished app work**. It is ops secrets and one live walkthrough that only Kyle can finish. This pass:
 
 - Added `npm run configure:cron` so `CRON_SECRET` has the same generate/apply path as notify
-- Wired cron / Sentry / FCM / App Check / Twilio into `next-steps`, `finalize`, `bootstrap:credentials`, and `verify:vercel-env`
+- Wired cron / Sentry / FCM / App Check into `next-steps`, `finalize`, `bootstrap:credentials`, and `verify:vercel-env`
 - Documented Lighthouse CI (monthly + `gh workflow run "Lighthouse CI"`)
 - Superseded Dependabot **#131** (testing group) — that PR failed `npm ci` because it jumped **vitest 4 → 5** while leaving `@vitest/coverage-v8@4` / `@vitest/ui@4` (ERESOLVE). Safe patches (`@testing-library/user-event`, `happy-dom`) are in this branch; vitest 5 and **#130** (`@vercel/node` 10 → 12) stay out
 
@@ -69,7 +69,7 @@ npm run finalize -- --apply --deploy       # after adding remaining secrets to .
 - [ ] **App Check** — Firebase Console → App Check → reCAPTCHA v3 site key → `npm run configure:app-check -- --apply`
 - [ ] **Contributor migration** — paste `FIREBASE_SERVICE_ACCOUNT` JSON into `.env.local` → `npm run finalize -- --migrate --yes`
 - [ ] **Live prod gallery upload** — `npm run custodian:runbook` then family upload → approve on production
-- [ ] **Text-to-gallery** — `TWILIO_ACCOUNT_SID` + `VITE_ARCHIVE_PHONE` (and `TWILIO_AUTH_TOKEN` on Vercel) → `npm run configure:text-to-gallery`
+- [x] **Gallery sharing** — in-app Take a photo / Choose from library, plus Android share-to-cookbook. Delete leftover `TWILIO_*` and `VITE_ARCHIVE_PHONE` from Vercel after merge.
 
 ## Explicitly deferred
 

@@ -42,8 +42,6 @@
     "deploy:prod": "node scripts/deploy-all.mjs",
     "backup:recipes": "node scripts/backup-recipes-json.mjs",
     "seed:recipes": "node scripts/seed-recipes-firestore.mjs",
-    "set:archive-phone": "node scripts/set-archive-phone.mjs",
-    "configure:text-to-gallery": "node scripts/configure-text-to-gallery.mjs",
     "configure:notify": "node scripts/configure-notify.mjs",
     "configure:cron": "node scripts/configure-cron.mjs",
     "configure:sentry": "node scripts/configure-sentry.mjs",
@@ -71,7 +69,6 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "sharp": "^0.35.5",
-    "twilio": "^6.3.1",
     "web-vitals": "^6.2.2"
   },
   "devDependencies": {
@@ -124,6 +121,8 @@
     "@grpc/grpc-js": "1.14.6",
     "path-to-regexp": "6.3.0",
     "ts-morph": "28.0.0",
+    "uuid": "11.1.1",
+    "zod": "4.6.7",
     "@vercel/node": {
       "undici": "6.29.1"
     }

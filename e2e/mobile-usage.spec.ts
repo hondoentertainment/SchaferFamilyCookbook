@@ -19,7 +19,13 @@ test.describe('Phone-width cookbook usage', () => {
         await page.evaluate(() => localStorage.clear());
         await page.reload();
         await loginAs(page, 'Alice');
-        await page.evaluate(() => localStorage.setItem('schafer_install_dismissed', 'true'));
+        // loginAs marks onboarding done, which is what shows the iOS Home Screen
+        // hint. Dismiss it so it cannot cover grocery rows on WebKit.
+        const install = page.getByTestId('install-prompt');
+        if (await install.isVisible().catch(() => false)) {
+            await page.getByTestId('install-prompt-dismiss').click();
+            await expect(install).toHaveCount(0);
+        }
     });
 
     test('bottom nav clears the home-indicator inset and meets 44px taps', async ({ page }) => {

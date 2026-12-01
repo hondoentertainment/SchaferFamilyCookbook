@@ -42,8 +42,9 @@ export default defineConfig({
                 'scripts/custodian-runbook.mjs',
                 'scripts/run-next-steps.mjs',
                 'scripts/load-local-env.mjs',
-                'scripts/set-archive-phone.mjs',
                 'scripts/lib/**',
+                // Workbox shell. Share-target behavior is covered in src/pwa/shareTarget.test.ts.
+                'src/sw.ts',
                 'scripts/set-admin-claim.mjs',
                 'scripts/extract-recipe-metadata.mjs',
                 'api/lib/recipeImagePrompts.ts',

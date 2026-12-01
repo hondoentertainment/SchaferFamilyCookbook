@@ -16,7 +16,6 @@ describe('AdminView', () => {
     const mockOnDeleteTrivia = vi.fn();
     const mockOnDeleteRecipe = vi.fn();
     const mockOnUpdateContributor = vi.fn();
-    const mockOnUpdateArchivePhone = vi.fn();
     const mockOnEditRecipe = vi.fn();
     const mockClearEditing = vi.fn();
 
@@ -42,7 +41,6 @@ describe('AdminView', () => {
             triviaCount: 1,
             isCloudActive: false,
             activeProvider: 'local' as const,
-            archivePhone: '',
         },
         onAddRecipe: mockOnAddRecipe,
         onAddGallery: mockOnAddGallery,
@@ -50,7 +48,6 @@ describe('AdminView', () => {
         onDeleteTrivia: mockOnDeleteTrivia,
         onDeleteRecipe: mockOnDeleteRecipe,
         onUpdateContributor: mockOnUpdateContributor,
-        onUpdateArchivePhone: mockOnUpdateArchivePhone,
         onEditRecipe: mockOnEditRecipe,
     };
 

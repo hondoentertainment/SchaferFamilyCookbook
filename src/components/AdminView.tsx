@@ -51,7 +51,6 @@ interface AdminViewProps {
     /** Optional for non-gallery callers; required to enable Edit in the Gallery subtab list. */
     onUpdateGalleryItem?: (id: string, patch: { caption?: string; date?: Date; status?: GalleryItem['status'] }) => Promise<void>;
     onUpdateContributor: (c: ContributorProfile) => Promise<void>;
-    onUpdateArchivePhone: (p: string) => void | Promise<void>;
     onEditRecipe: (r: Recipe) => void;
     defaultRecipeIds?: string[];
     /** Set when provider is Firebase: gate cloud writes until Google sign-in + admin claim */
@@ -61,7 +60,7 @@ interface AdminViewProps {
 export const AdminView: React.FC<AdminViewProps> = (props) => {
     const { toast, confirm } = useUI();
     const AI_COOLDOWN_MS = 5 * 60 * 1000;
-    const { editingRecipe, clearEditing, recipes, trivia, contributors, currentUser, dbStats, gallery = [], onAddRecipe, onAddGallery, onAddTrivia, onDeleteTrivia, onDeleteRecipe, onDeleteGalleryItem, onUpdateGalleryItem, onUpdateContributor, onUpdateArchivePhone, onEditRecipe, defaultRecipeIds = [], firebaseCustodian } = props;
+    const { editingRecipe, clearEditing, recipes, trivia, contributors, currentUser, gallery = [], onAddRecipe, onAddGallery, onAddTrivia, onDeleteTrivia, onDeleteRecipe, onDeleteGalleryItem, onUpdateGalleryItem, onUpdateContributor, onEditRecipe, defaultRecipeIds = [], firebaseCustodian } = props;
     const [recipeForm, setRecipeForm] = useState<Partial<Recipe>>({ title: '', category: 'Main', ingredients: [], instructions: [], tags: [] });
     const [tagInput, setTagInput] = useState('');
     const [galleryForm, setGalleryForm] = useState<Partial<GalleryItem>>({ caption: '' });
@@ -91,8 +90,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     const [aiCooldownUntil, setAiCooldownUntil] = useState<number>(0);
     const [aiCooldownSecondsLeft, setAiCooldownSecondsLeft] = useState(0);
     const [isTriviaSubmitting, setIsTriviaSubmitting] = useState(false);
-    const [archivePhoneLocal, setArchivePhoneLocal] = useState('');
-    const [isSavingArchivePhone, setIsSavingArchivePhone] = useState(false);
     const [isPromotingAdmin, setIsPromotingAdmin] = useState(false);
     const [custodianBusy, setCustodianBusy] = useState(false);
 
@@ -197,11 +194,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
             toast("Couldn't delete. Check your connection and try again.", 'error');
         }
     };
-
-    // Sync archive phone from dbStats
-    useEffect(() => {
-        setArchivePhoneLocal(dbStats.archivePhone || '');
-    }, [dbStats.archivePhone]);
 
     // Load story content when story subtab becomes active
     useEffect(() => {
@@ -1629,47 +1621,9 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                         <span className="w-10 h-10 rounded-full bg-[#A0522D]/5 flex items-center justify-center not-italic">🖼️</span>
                                         Family Archive
                                     </h3>
-                                    <div className="p-6 bg-emerald-50 rounded-3xl border border-emerald-100 flex items-start gap-4 mb-4">
-                                        <span className="text-2xl mt-1">📱</span>
-                                        <div>
-                                            <h4 className="label text-emerald-800">Archive by Text</h4>
-                                            <p className="text-xs text-emerald-700 font-serif italic mt-1 leading-relaxed">
-                                                Family members can text photos or videos to the archive. Text to: <br />
-                                                <span className="font-bold not-italic">{dbStats.archivePhone || 'Not Configured'}</span>
-                                            </p>
-                                        </div>
-                                    </div>
-
-                                    <div className="p-6 bg-stone-50 rounded-[2rem] border border-stone-200 mb-8">
-                                        <h4 className="label text-stone-500 mb-2">Twilio Configuration</h4>
-                                        <p className="text-xs text-stone-500 mb-4">Enter your Twilio number (E.164, e.g. +15551234567) so family members can text photos and videos to the gallery. The number appears in the Gallery tab once set.</p>
-                                        <div className="flex flex-col sm:flex-row gap-3">
-                                            <label htmlFor="admin-archive-phone" className="sr-only">Archive phone number (E.164)</label>
-                                            <input
-                                                id="admin-archive-phone"
-                                                placeholder="e.g. +15551234567"
-                                                className="flex-1 p-4 border border-stone-200 rounded-2xl text-base bg-white outline-none focus:ring-2 focus:ring-[var(--color-brand)]/20"
-                                                value={archivePhoneLocal}
-                                                onChange={e => setArchivePhoneLocal(e.target.value)}
-                                            />
-                                            <button
-                                                type="button"
-                                                onClick={async () => {
-                                                    if (isSavingArchivePhone) return;
-                                                    setIsSavingArchivePhone(true);
-                                                    try {
-                                                        await Promise.resolve(onUpdateArchivePhone(archivePhoneLocal));
-                                                        toast('Gallery config updated', 'success');
-                                                    } finally { setIsSavingArchivePhone(false); }
-                                                }}
-                                                disabled={isSavingArchivePhone}
-                                                aria-busy={isSavingArchivePhone}
-                                                className="btn btn-primary whitespace-nowrap shrink-0"
-                                            >
-                                                {isSavingArchivePhone ? 'Saving...' : 'Save'}
-                                            </button>
-                                        </div>
-                                    </div>
+                                    <p className="text-sm text-stone-500 font-serif italic">
+                                        Family members add photos from the Gallery tab. New uploads stay pending until you approve them here.
+                                    </p>
                                     <form onSubmit={handleGallerySubmit} className="space-y-4">
                                         <div className="relative group">
                                             <label htmlFor="admin-gallery-file" className="block cursor-pointer">

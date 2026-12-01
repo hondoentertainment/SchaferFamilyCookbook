@@ -22,6 +22,20 @@ interface LoginScreenProps {
     recipeCount: number;
     onLogin: (name: string) => void;
     onBrowseGuest: () => void;
+    /** A photo shared into the app is waiting on this device. */
+    sharedPhotoWaiting?: boolean;
+}
+
+function SharedPhotoNotice() {
+    return (
+        <p
+            role="status"
+            data-testid="share-target-sign-in"
+            className="mb-4 rounded-2xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-left text-sm leading-relaxed text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100"
+        >
+            A photo is saved on this device. Sign in with your family name to add it to the gallery.
+        </p>
+    );
 }
 
 function firstName(name: string): string {
@@ -36,6 +50,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
     recipeCount,
     onLogin,
     onBrowseGuest,
+    sharedPhotoWaiting = false,
 }) => {
     const [intent, setIntent] = useState<LoginIntent | null>(null);
     const [loginName, setLoginName] = useState('');
@@ -146,6 +161,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                                     {archiveLine}
                                 </p>
                             )}
+                            {sharedPhotoWaiting && <div className="mt-4 text-left"><SharedPhotoNotice /></div>}
                         </div>
 
                         <div className="space-y-3">
@@ -268,6 +284,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({
                                 Your display name is shared with the family — it&apos;s not a password.
                             </p>
                         )}
+                        {sharedPhotoWaiting && <div className="mt-4"><SharedPhotoNotice /></div>}
                     </div>
 
                     {isReturning && contributors.length > 0 && (

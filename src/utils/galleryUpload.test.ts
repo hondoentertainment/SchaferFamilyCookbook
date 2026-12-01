@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
     buildGalleryItem,
     galleryItemTypeFromFile,
+    galleryStatusForUploader,
     isGalleryMediaType,
     MAX_GALLERY_FILE_BYTES,
     validateGalleryFile,
@@ -37,6 +38,11 @@ describe('galleryUpload', () => {
         expect(item.contributor).toBe('Ada');
         expect(item.status).toBe('pending');
         expect(item.created_at).toBeTruthy();
+    });
+
+    it('keeps community uploads pending and approves custodian uploads', () => {
+        expect(galleryStatusForUploader(false)).toBe('pending');
+        expect(galleryStatusForUploader(true)).toBe('approved');
     });
 
     it('builds approved items for admin uploads', () => {

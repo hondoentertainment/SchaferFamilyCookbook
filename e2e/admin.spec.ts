@@ -92,14 +92,12 @@ test.describe('Admin (admin user)', () => {
     await expect(page.getByRole('heading', { name: /Family Archive/i }).first()).toBeVisible({ timeout: 5000 });
   });
 
-  test('admin can set archive phone in Gallery config', async ({ page }) => {
+  test('admin gallery explains that family uploads stay pending', async ({ page }) => {
     await goToAdminTools(page);
     await page.getByRole('tab', { name: /Gallery/i }).click();
 
-    const phoneInput = page.getByPlaceholder('e.g. +15551234567');
-    await phoneInput.fill('+15551234567');
-
-    await expect(phoneInput).toHaveValue('+15551234567');
+    await expect(page.getByText(/New uploads stay pending until you approve them/i)).toBeVisible();
+    await expect(page.getByPlaceholder('e.g. +15551234567')).toHaveCount(0);
   });
 
   test('admin can navigate to Trivia subtab', async ({ page }) => {

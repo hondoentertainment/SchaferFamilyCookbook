@@ -91,7 +91,6 @@ export interface DBStats {
   triviaCount: number;
   isCloudActive: boolean;
   activeProvider: 'local' | 'firebase';
-  archivePhone?: string;
 }
 
 export interface ContributorProfile {

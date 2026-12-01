@@ -1,6 +1,6 @@
 import type { GalleryItem, GalleryModerationStatus } from '../types';
 
-/** Matches Twilio webhook and Firebase Storage rule limit */
+/** Matches the Firebase Storage rule limit for gallery media. */
 export const MAX_GALLERY_FILE_BYTES = 25 * 1024 * 1024;
 
 export const MAX_GALLERY_CAPTION_LENGTH = 500;
@@ -28,6 +28,11 @@ export function validateGalleryFile(file: File): GalleryFileValidation {
         return { ok: false, message: 'That file appears to be empty.' };
     }
     return { ok: true };
+}
+
+/** Community uploads stay pending. Only a custodian's own upload is approved immediately. */
+export function galleryStatusForUploader(isAdmin: boolean): GalleryModerationStatus {
+    return isAdmin ? 'approved' : 'pending';
 }
 
 export function buildGalleryItem(
