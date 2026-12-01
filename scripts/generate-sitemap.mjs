@@ -102,7 +102,6 @@ export function renderRobotsTxt(origin) {
         '# Operational and private endpoints. The public recipe API stays allowed above.',
         'Disallow: /api/gemini',
         'Disallow: /api/notify',
-        'Disallow: /api/webhook',
         'Disallow: /api/recipe-of-the-week',
         'Disallow: /api/ping',
         '',

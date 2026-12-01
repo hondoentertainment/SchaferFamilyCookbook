@@ -74,7 +74,7 @@ The **Schafer Family Cookbook** is a premium digital archive that preserves and 
 
 - **Directory:** Avatar-based directory of family contributors.
 - **Association:** Recipes, gallery, and trivia linked to contributors.
-- **Phone (E.164):** Optional `phone` field for MMS attribution in gallery.
+- **Phone (E.164):** Optional contact number on a contributor profile. Gallery uploads use the signed-in display name.
 
 ### 3.8 Profile
 
@@ -126,7 +126,7 @@ The **Schafer Family Cookbook** is a premium digital archive that preserves and 
 
 - **Code Splitting:** Lazy load for AdminView, TriviaView, HistoryView, AlphabeticalIndex, ContributorsView, ProfileView, GroceryListView.
 - **Bundle Optimization:** `manualChunks` for Firebase and @google/genai.
-- **API Routes:** `/api/gemini` (Gemini/Imagen), `/api/webhook` (Twilio MMS → gallery), `/api/og` + `/api/share` (social cards), `/api/ping` (diagnostic), `/api/notify` (FCM broadcast).
+- **API Routes:** `/api/gemini` (Gemini/Imagen), `/api/og` + `/api/share` (social cards), `/api/ping` (diagnostic), `/api/notify` (FCM broadcast). Gallery photos upload from the app into Storage.
 - **Recipe seed for serverless:** `scripts/sync-recipes-for-api.mjs` generates `api/recipes.seed.generated.ts` (slim fields for OG/share); runs on `postinstall` and before tests.
 - **User prefs sync:** `userPrefsSync` + `useUserPrefsSync` mirror favorites, ratings, collections, and meal plans to Firestore when configured.
 - **UIContext:** Global toast and confirm dialogs; haptic feedback on success/error.
@@ -160,11 +160,12 @@ The **Schafer Family Cookbook** is a premium digital archive that preserves and 
 - **Grocery / Profile:** Requires authenticated user (Profile and Grocery hidden when logged out).
 - **Push notifications:** Profile → Notifications; tokens in Firestore `fcm_tokens`; broadcast via `/api/notify`.
 
-## 6. MMS Archive (Twilio)
+## 6. Family Gallery sharing
 
-- **Flow:** Text photo/video to configured number → Twilio webhook → Firebase Storage → Firestore gallery.
-- **Contributor Lookup:** Phone in E.164; tries multiple formats.
-- **Archive Phone:** Set in Admin → Gallery; stored in localStorage and optionally synced.
+- **On the page:** Gallery → Take a photo (`capture="environment"`) or Choose from library. Both accept images and video, up to 25 MB.
+- **Android share sheet:** Installed PWA declares a multipart `share_target`. The service worker stashes the file and opens the Gallery upload form. Sign-in is required; the file stays on the device until then.
+- **iPhone:** Safari does not support Web Share Target, so family members use the on-page buttons.
+- **Moderation:** Community uploads are `pending` until a custodian approves them. Admin uploads can be `approved` immediately.
 
 ## 7. Scripts & Tooling
 
@@ -182,13 +183,13 @@ The **Schafer Family Cookbook** is a premium digital archive that preserves and 
 - **Production smoke:** `npm run smoke:prod` — hosts, `/api/ping`, share HTML, OG PNG on Vercel.
 - **Bundle budget:** `scripts/check-bundle-size.mjs` gates total/per-file gzipped JS after build.
 - **Recipe data integrity:** `src/data/recipes.test.ts` validates `recipes.json` shape.
-- **Mocks:** Firebase, GenAI, Twilio, IntersectionObserver (scroll spy tests).
+- **Mocks:** Firebase, GenAI, IntersectionObserver (scroll spy tests).
 
 See [TESTING.md](TESTING.md) for the change-type validation matrix.
 
 ## 9. Access & Deployment
 
 - **Production URL:** [https://schafer-family-cookbook.vercel.app](https://schafer-family-cookbook.vercel.app)
-- **GitHub Pages:** Optional; static deploy via Actions. AI features and MMS webhook require Vercel.
+- **GitHub Pages:** Optional; static deploy via Actions. AI features require Vercel. Gallery upload works in the static app when Firebase is configured.
 - **Admin Login:** Use "Admin" (or designated name) for full privileges.
-- **Env Vars:** `GEMINI_API_KEY`, `FIREBASE_SERVICE_ACCOUNT` (webhook, notify, Admin SDK), `TWILIO_AUTH_TOKEN`, `NOTIFY_SECRET`, optional `VITE_FIREBASE_*` + `VITE_FCM_VAPID_KEY` for push, `VITE_SENTRY_DSN` for error reporting.
+- **Env Vars:** `GEMINI_API_KEY`, `FIREBASE_SERVICE_ACCOUNT` (notify, Admin SDK), `NOTIFY_SECRET`, optional `VITE_FIREBASE_*` + `VITE_FCM_VAPID_KEY` for push, `VITE_SENTRY_DSN` for error reporting.

@@ -41,8 +41,10 @@ export const PrivacyView: React.FC = () => {
                             Gemini through our server when you use Magic Import or image generation (Vercel only).
                         </li>
                         <li>
-                            <strong>Text-to-gallery:</strong> If enabled, photos/videos sent via SMS are processed by
-                            Twilio and stored per your family&apos;s configuration.
+                            <strong>Gallery photos:</strong> Photos and videos you add with Take a photo, Choose from
+                            library, or the Android share sheet stay in this browser until you submit them. After you
+                            sign in and submit, they are stored in the family cloud as pending until a custodian
+                            approves them.
                         </li>
                     </ul>
             </CollapsiblePanel>

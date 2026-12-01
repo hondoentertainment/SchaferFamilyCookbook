@@ -79,19 +79,12 @@ run('Notify', 'configure-notify.mjs', [], { allowFail: true });
 run('Sentry', 'configure-sentry.mjs', [], { allowFail: true });
 run('FCM', 'configure-fcm.mjs', [], { allowFail: true });
 run('App Check', 'configure-app-check.mjs', [], { allowFail: true });
-run('Text-to-gallery', 'configure-text-to-gallery.mjs', [], { allowFail: true });
 
 if (apply) {
     run('Apply notify secrets', 'configure-notify.mjs', ['--apply'], { allowFail: true });
     run('Apply Sentry DSN', 'configure-sentry.mjs', ['--apply'], { allowFail: true });
     run('Apply FCM vars', 'configure-fcm.mjs', ['--apply'], { allowFail: true });
     run('Apply App Check', 'configure-app-check.mjs', ['--apply'], { allowFail: true });
-
-    if (process.env.VITE_ARCHIVE_PHONE?.trim()) {
-        run('Apply archive phone (client)', 'lib/apply-vercel-env-batch.mjs', ['VITE_ARCHIVE_PHONE'], {
-            allowFail: true,
-        });
-    }
 }
 
 if (migrate) {

@@ -10,7 +10,6 @@ import { readFileSync, unlinkSync, existsSync } from 'node:fs';
 
 const REQUIRED_PRODUCTION = [
   'GEMINI_API_KEY',
-  'TWILIO_AUTH_TOKEN',
   'VITE_SHARE_BASE',
   'VITE_FIREBASE_API_KEY',
   'VITE_FIREBASE_PROJECT_ID',
@@ -21,17 +20,7 @@ const RECOMMENDED = [
   'VITE_FIREBASE_STORAGE_BUCKET',
   'VITE_SENTRY_DSN',
   'VITE_GALLERY_UPLOADS_ENABLED',
-];
-
-/** Required for Twilio MMS → gallery webhook (server-side). */
-const TEXT_TO_GALLERY = [
   'FIREBASE_SERVICE_ACCOUNT',
-  'TWILIO_AUTH_TOKEN',
-];
-
-const TEXT_TO_GALLERY_RECOMMENDED = [
-  'TWILIO_ACCOUNT_SID',
-  'VITE_ARCHIVE_PHONE',
 ];
 
 const SENTRY_BUILD = [
@@ -72,8 +61,6 @@ const names = new Set(
 
 const missingRequired = REQUIRED_PRODUCTION.filter((k) => !names.has(k));
 const missingRecommended = RECOMMENDED.filter((k) => !names.has(k));
-const missingTextToGallery = TEXT_TO_GALLERY.filter((k) => !names.has(k));
-const missingTextToGalleryRecommended = TEXT_TO_GALLERY_RECOMMENDED.filter((k) => !names.has(k));
 const missingPush = OPTIONAL_PUSH.filter((k) => !names.has(k));
 
 console.log('Vercel env audit (names only)\n');
@@ -89,18 +76,6 @@ if (missingRequired.length === 0) {
 if (missingRecommended.length > 0) {
   console.log('\n⚠️  Recommended (optional):');
   for (const k of missingRecommended) console.log(`   - ${k}`);
-}
-
-if (missingTextToGallery.length === 0) {
-  console.log('\n✅ Text-to-gallery server vars present');
-} else {
-  console.log('\n❌ Text-to-gallery (Twilio MMS webhook) missing:');
-  for (const k of missingTextToGallery) console.log(`   - ${k}`);
-}
-
-if (missingTextToGalleryRecommended.length > 0) {
-  console.log('\nℹ️  Text-to-gallery (recommended):');
-  for (const k of missingTextToGalleryRecommended) console.log(`   - ${k}`);
 }
 
 if (names.has('VITE_GALLERY_UPLOADS_ENABLED')) {
@@ -166,5 +141,5 @@ if (misnamed.length > 0) {
   console.log('   Run: npx vercel env rm <name> production preview development');
 }
 
-const exitCode = missingRequired.length > 0 || missingTextToGallery.length > 0 || misnamed.length > 0 ? 1 : 0;
+const exitCode = missingRequired.length > 0 || misnamed.length > 0 ? 1 : 0;
 process.exit(exitCode);

@@ -90,9 +90,6 @@ export const SHARE_PAGE_RATE_LIMIT = { max: 120, windowMs: 60_000 };
 /** PNG OG cards are CPU-heavy — tighter cap than HTML. */
 export const OG_IMAGE_RATE_LIMIT = { max: 90, windowMs: 60_000 };
 
-/** Twilio inbound webhook — bounded per IP before downstream work. */
-export const TWILIO_WEBHOOK_RATE_LIMIT = { max: 80, windowMs: 60_000 };
-
 /** POST /api/notify after secret auth — per-IP throttle. */
 export const NOTIFY_PUSH_RATE_LIMIT = { max: 24, windowMs: 60_000 };
 

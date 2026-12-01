@@ -115,7 +115,6 @@ export interface AdminSectionProps {
     onDeleteGalleryItem?: (id: string) => void | Promise<void>;
     onUpdateGalleryItem?: (id: string, patch: { caption?: string; date?: Date; status?: GalleryItem['status'] }) => Promise<void>;
     onUpdateContributor: (c: ContributorProfile) => Promise<void>;
-    onUpdateArchivePhone: (p: string) => void | Promise<void>;
     onEditRecipe: (recipe: Recipe) => void;
     defaultRecipeIds: string[];
     firebaseCustodian?: FirebaseCustodianProps;
@@ -967,7 +966,6 @@ export const ProfileView: React.FC<ProfileViewProps> = (props) => {
                                     onDeleteGalleryItem={adminSectionProps.onDeleteGalleryItem}
                                     onUpdateGalleryItem={adminSectionProps.onUpdateGalleryItem}
                                     onUpdateContributor={adminSectionProps.onUpdateContributor}
-                                    onUpdateArchivePhone={adminSectionProps.onUpdateArchivePhone}
                                     onEditRecipe={adminSectionProps.onEditRecipe}
                                     defaultRecipeIds={adminSectionProps.defaultRecipeIds}
                                     firebaseCustodian={adminSectionProps.firebaseCustodian}

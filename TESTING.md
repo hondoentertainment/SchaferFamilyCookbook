@@ -123,14 +123,14 @@ $env:PLAYWRIGHT_BASE_URL="https://schafer-family-cookbook.vercel.app"; npm run t
 - Manually verify avatars in the header, bottom nav, recipe cards/bylines, Contributors, Profile, and Admin contributor grid.
 - Check users with saved profiles and names inferred only from recipes, gallery, or trivia.
 
-### Admin, gallery, Twilio/API changes
+### Admin, gallery, or API changes
 
 - Run:
   ```bash
-  npx vitest run src/components/AdminView.test.tsx api/webhook.test.ts api/notify.test.ts api/lib/rateLimit.test.ts api/share.test.ts api/ping.test.ts api/loadRecipesSeed.test.ts
+  npx vitest run src/components/AdminView.test.tsx src/components/GalleryUploadPanel.test.tsx src/pwa/shareTarget.test.ts src/pwa/useGalleryShare.test.ts api/notify.test.ts api/lib/rateLimit.test.ts api/share.test.ts api/ping.test.ts api/loadRecipesSeed.test.ts
   npm run type-check
   ```
-- Run Chromium E2E if the change touches admin navigation, gallery upload/display, Twilio configuration, or archive phone behavior.
+- Run Chromium E2E if the change touches admin navigation or gallery upload/display.
 
 ### Collections, favorites, meal plan, or userPrefs sync
 
@@ -198,7 +198,8 @@ The GitHub Pages deployment workflow runs after CI succeeds on `main`, or manual
 - `src/services/geminiProxy.test.ts`: recipe image generation proxy behavior.
 - `api/loadRecipesSeed.test.ts`: slim Vercel seed matches source recipe count and required fields.
 - `api/share.test.ts`, `api/og.test.ts`, `api/ping.test.ts`: share HTML, OG PNG, diagnostic route.
-- `api/webhook.test.ts`, `api/notify.test.ts`, `api/lib/rateLimit.test.ts`: Twilio MMS webhook, FCM notify, sliding-window limits.
+- `api/notify.test.ts`, `api/lib/rateLimit.test.ts`: FCM notify and sliding-window limits.
+- `src/pwa/shareTarget.test.ts`, `src/pwa/useGalleryShare.test.ts`: Android share-target stash, redirect, and Gallery prefill (including signed-out).
 - `scripts/sync-firebase-sw-config.test.mjs`: FCM service worker config injection.
 - `firebase/firestore.rules.test.ts`: public read, admin write, **userPrefs** shape (including collections and meal plan).
 - `src/components/*.test.tsx`: user-facing components, forms, modals, profile/admin, navigation, sharing, grocery, collections, cook mode, featured strip.
@@ -224,7 +225,6 @@ Use this after UI/data changes or before a production deploy:
 Some tests intentionally exercise error paths and may print warnings/errors while still passing, such as:
 
 - invalid JSON recovery in `db.test.ts`
-- Twilio webhook failure scenarios
 - user preference sync network failures
 - React `act(...)` warnings in older async interaction tests
 

@@ -28,7 +28,7 @@ import { hapticLight, hapticSuccess } from './utils/haptics';
 import { trackEvent } from './services/analytics';
 import { queueUpload } from './services/offlineUploadQueue';
 import { useOfflineUploadQueue } from './hooks/useOfflineUploadQueue';
-import { isSuperAdmin, siteConfig } from './config/site';
+import { isSuperAdmin } from './config/site';
 import { mergeContributorsForDisplay } from './utils/mergeContributorsForDisplay';
 import { contributorAvatarUrlForName } from './utils/contributorAvatar';
 import { fuzzyMatch } from './utils/fuzzySearch';
@@ -53,7 +53,7 @@ import {
     totalContributorContent,
 } from './utils/loginMatch';
 import { isDefaultRecipeId, mergeWithDefaultRecipes } from './utils/mergeDefaultRecipes';
-import { validateGalleryFile } from './utils/galleryUpload';
+import { galleryStatusForUploader, validateGalleryFile } from './utils/galleryUpload';
 import {
     checkGalleryUploadRateLimit,
     recordGalleryUpload,
@@ -99,7 +99,8 @@ import { KeyboardShortcutsModal } from './components/KeyboardShortcutsModal';
 import { SectionSubNav } from './components/SectionSubNav';
 import { FamilySubNavHint } from './components/FamilySubNavHint';
 import { shouldShowGalleryUploadUnavailableBanner } from './utils/galleryUploadAvailability';
-import { resolveArchivePhone } from './utils/textToGallery';
+import { hasGalleryShareQuery } from './pwa/shareTarget';
+import { useGalleryShare } from './pwa/useGalleryShare';
 import {
     FAMILY_SECONDARY_NAV,
     getFamilyNavDetail,
@@ -680,6 +681,7 @@ const App: React.FC = () => {
     const [galleryDeleteConfirm, setGalleryDeleteConfirm] = useState<GalleryItem | null>(null);
     const [highlightGalleryId, setHighlightGalleryId] = useState<string | null>(null);
     const galleryItemRefs = useRef<Map<string, HTMLElement>>(new Map());
+    const galleryShareWaitingRef = useRef(false);
     const [currentUser, setCurrentUser] = useState<UserProfile | null>(() => {
         const s = localStorage.getItem('schafer_user');
         if (!s) return null;
@@ -717,8 +719,6 @@ const App: React.FC = () => {
         isCloudActive: getActiveProvider() !== 'local',
         activeProvider: getActiveProvider()
     });
-
-    const [archivePhone, setArchivePhone] = useState(() => resolveArchivePhone(localStorage.getItem('schafer_archive_phone')));
 
     const [custodianAuth, setCustodianAuth] = useState<CustodianAuthState>({ user: null, isAdmin: false });
 
@@ -997,7 +997,6 @@ const App: React.FC = () => {
             unsubs.push(CloudArchive.subscribeGallery(setGallery));
             unsubs.push(CloudArchive.subscribeContributors(setContributors));
             unsubs.push(CloudArchive.subscribeHistory(setHistory));
-            unsubs.push(CloudArchive.subscribeArchivePhone(setArchivePhone));
         }).catch(() => {
             if (!cancelled) {
                 toast(CLOUD_ERROR_MSG, 'error');
@@ -1197,10 +1196,9 @@ const App: React.FC = () => {
                 toast(msg, 'error');
                 throw new Error(msg);
             }
-            const isAdminUpload = currentUser?.role === 'admin';
             const item: GalleryItem = {
                 ...g,
-                status: isAdminUpload ? 'approved' : (g.status ?? 'pending'),
+                status: galleryStatusForUploader(currentUser?.role === 'admin'),
             };
             if (!navigator.onLine) {
                 await queueUpload(f, item.caption, item.contributor);
@@ -1265,9 +1263,9 @@ const App: React.FC = () => {
             }
             setIsGuestBrowse(false);
             setCurrentUser(u);
-            setTab('Home');
+            setTab(galleryShareWaitingRef.current ? 'Gallery' : 'Home');
             window.scrollTo({ top: 0, behavior: 'auto' });
-            if (!localStorage.getItem(STORAGE_KEYS.onboardingDone)) {
+            if (!galleryShareWaitingRef.current && !localStorage.getItem(STORAGE_KEYS.onboardingDone)) {
                 let defer = false;
                 try {
                     defer = !!sessionStorage.getItem(SESSION_KEYS.onboardingDefer);
@@ -1313,7 +1311,7 @@ const App: React.FC = () => {
         }
         setIsGuestBrowse(true);
         setCurrentUser(guest);
-        setTab('Recipes');
+        setTab(galleryShareWaitingRef.current ? 'Gallery' : 'Recipes');
         window.scrollTo({ top: 0, behavior: 'auto' });
         toast('Browsing as guest — sign in with your name to save favorites and link your recipes.', 'info');
     }, [toast]);
@@ -1669,6 +1667,18 @@ const App: React.FC = () => {
         setSortBy('title-asc');
     };
 
+    const openSharedGallery = useCallback(() => setTab('Gallery'), []);
+    const noteEmptyShare = useCallback(() => {
+        toast('No photo came through. Use Take a photo or Choose from library.', 'info');
+    }, [toast]);
+    const galleryShare = useGalleryShare({
+        signedIn: Boolean(currentUser) && !isGuestBrowse,
+        onOpenGallery: openSharedGallery,
+        onEmptyShare: noteEmptyShare,
+    });
+    galleryShareWaitingRef.current =
+        galleryShare.needsSignIn || hasGalleryShareQuery(window.location.search);
+
     if (!currentUser) {
         return (
             <LoginScreen
@@ -1679,6 +1689,7 @@ const App: React.FC = () => {
                 recipeCount={dbStats.recipeCount}
                 onLogin={finalizeLogin}
                 onBrowseGuest={enterGuestBrowse}
+                sharedPhotoWaiting={galleryShare.needsSignIn}
             />
         );
     }
@@ -1690,9 +1701,16 @@ const App: React.FC = () => {
             className="sticky top-[calc(3.75rem+env(safe-area-inset-top,0px))] z-40 border-b border-[#A0522D]/20 bg-[#FFF8EC] px-4 py-3 text-sm text-[var(--color-brand)] dark:border-stone-700 dark:bg-stone-900 dark:text-emerald-100"
         >
             <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3">
-                <p>
-                    Browsing as guest — sign in with your family name to save favorites and connect with your recipes.
-                </p>
+                <div className="space-y-1">
+                    <p>
+                        Browsing as guest — sign in with your family name to save favorites and connect with your recipes.
+                    </p>
+                    {galleryShare.needsSignIn && (
+                        <p data-testid="share-target-sign-in">
+                            A photo is saved on this device. Sign in to add it to the family gallery.
+                        </p>
+                    )}
+                </div>
                 <button
                     type="button"
                     onClick={() => {
@@ -1752,7 +1770,7 @@ const App: React.FC = () => {
                         >
                             <p>
                                 Photo uploads are temporarily unavailable while family cloud storage is being set up.
-                                You can still browse memories and text the archive number if enabled.
+                                You can still browse the memories already in the gallery.
                             </p>
                             <button
                                 type="button"
@@ -1770,62 +1788,23 @@ const App: React.FC = () => {
                             </button>
                         </div>
                     )}
-                    <div className="grid gap-6 lg:grid-cols-2 lg:items-start">
-                        <GalleryUploadPanel
-                            contributorName={currentUser.name}
-                            disabled={galleryUploadsUnavailable}
-                            onUpload={async (item, file) => {
-                                const result = await uploadGalleryMemory(item, file);
-                                if (result === 'uploaded') {
-                                    toast('Memory added to the gallery', 'success');
-                                } else if (result === 'submitted') {
-                                    toast('Photo submitted — a custodian will approve it soon.', 'success');
-                                }
-                            }}
-                        />
-                        {archivePhone ? (
-                            <div className="bg-emerald-50 rounded-[2rem] p-6 border border-emerald-100 flex items-center gap-6 animate-in slide-in-from-right-8 duration-700" role="region" aria-label="Text-to-gallery instructions">
-                                <span className="text-3xl" aria-hidden="true">📱</span>
-                                <div>
-                                    <h4 className="label text-emerald-800 leading-none mb-1">{siteConfig.galleryCopy?.textPromptTitle}</h4>
-                                    <p className="text-sm text-emerald-700 font-serif italic">
-                                        {siteConfig.galleryCopy?.textPromptHint}{' '}
-                                        <a
-                                            href={`sms:${archivePhone.replace(/\s/g, '')}`}
-                                            className="font-bold not-italic underline decoration-emerald-600/50 hover:decoration-emerald-700 underline-offset-2 hover:text-emerald-800 transition-colors"
-                                            aria-label={`Text photos or videos to ${archivePhone}`}
-                                        >
-                                            {archivePhone}
-                                        </a>
-                                    </p>
-                                    <p className="text-[10px] text-emerald-600/80 mt-1">Tap the number to open your messaging app</p>
-                                    <button
-                                        type="button"
-                                        data-testid="gallery-copy-archive-phone"
-                                        onClick={async () => {
-                                            try {
-                                                await navigator.clipboard.writeText(archivePhone);
-                                                toast('Number copied', 'success');
-                                            } catch {
-                                                toast('Could not copy — long-press the number instead', 'info');
-                                            }
-                                        }}
-                                        className="mt-3 min-h-10 rounded-full border border-emerald-200 bg-white px-4 py-2 label text-emerald-800 hover:bg-emerald-100/80 transition-colors"
-                                    >
-                                        Copy number
-                                    </button>
-                                </div>
-                            </div>
-                        ) : (
-                            <div className="bg-stone-50 dark:bg-[var(--bg-tertiary)] rounded-[2rem] p-6 border border-stone-100 dark:border-stone-800 flex items-center gap-6" role="region" aria-label="Alternative ways to add photos">
-                                <span className="text-2xl" aria-hidden="true">📱</span>
-                                <div>
-                                    <h4 className="label text-stone-500 leading-none mb-1">Prefer texting?</h4>
-                                    <p className="text-sm text-stone-500 font-serif italic">{siteConfig.galleryCopy?.noPhoneHint}</p>
-                                </div>
-                            </div>
-                        )}
-                    </div>
+                    <GalleryUploadPanel
+                        className="max-w-3xl"
+                        contributorName={currentUser.name}
+                        disabled={galleryUploadsUnavailable}
+                        initialFile={galleryShare.prefill?.file ?? null}
+                        initialCaption={galleryShare.prefill?.caption ?? ''}
+                        onUpload={async (item, file) => {
+                            const hadSharedPhoto = galleryShare.prefill?.file === file;
+                            const result = await uploadGalleryMemory(item, file);
+                            if (hadSharedPhoto) await galleryShare.consumePrefill();
+                            if (result === 'uploaded') {
+                                toast('Memory added to the gallery', 'success');
+                            } else if (result === 'submitted') {
+                                toast('Photo submitted — a custodian will approve it soon.', 'success');
+                            }
+                        }}
+                    />
 
                     {isDataLoading ? (
                         <GallerySkeleton />
@@ -1834,7 +1813,7 @@ const App: React.FC = () => {
                             <div className="w-32 h-32 mx-auto rounded-full bg-stone-100 flex items-center justify-center text-5xl border-2 border-dashed border-stone-200">🖼️</div>
                             <div className="space-y-3">
                                 <h3 className="text-2xl font-serif italic text-[var(--color-brand)]">The gallery awaits your memories</h3>
-                                <p className="text-stone-500 font-serif italic max-w-md mx-auto">Upload a photo above, text the archive number if enabled, or ask a family custodian for help.</p>
+                                <p className="text-stone-500 font-serif italic max-w-md mx-auto">Upload a photo above, or ask a family custodian for help.</p>
                             </div>
                             <div className="flex flex-wrap justify-center gap-3">
                                 <button
@@ -3015,7 +2994,7 @@ const App: React.FC = () => {
                             recipes,
                             trivia,
                             contributors: contributorsForDisplay,
-                            dbStats: { ...dbStats, archivePhone },
+                            dbStats,
                             gallery,
                             onDeleteGalleryItem: async (id) => {
                                 try {
@@ -3098,15 +3077,6 @@ const App: React.FC = () => {
                                         localStorage.setItem('schafer_user', JSON.stringify(updatedUser));
                                     }
                                     await refreshLocalState();
-                                } catch {
-                                    toast(CLOUD_ERROR_MSG, 'error');
-                                }
-                            },
-                            onUpdateArchivePhone: async (p) => {
-                                try {
-                                    const CloudArchive = await archiveForWrite();
-                                    await CloudArchive.setArchivePhone(p);
-                                    setArchivePhone(p);
                                 } catch {
                                     toast(CLOUD_ERROR_MSG, 'error');
                                 }

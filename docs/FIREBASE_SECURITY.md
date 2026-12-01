@@ -4,13 +4,13 @@
 
 The hosted app uses Firestore and Storage with:
 
-- **Read:** public (`allow read: if true`) — anyone with the site URL can view recipes, gallery, trivia, contributors, history, and config used by the client (e.g. archive phone display).
-- **Gallery append:** family members signed in with a display name may **create** gallery items (Firestore + Storage `gallery/*`) with validated shape and size. Community web uploads are stored as **`status: 'pending'`** until a custodian approves; MMS and admin uploads may go live immediately as **`approved`**. They cannot edit or delete existing items.
+- **Read:** public (`allow read: if true`) — anyone with the site URL can view recipes, gallery, trivia, contributors, history, and config used by the client.
+- **Gallery append:** family members signed in with a display name may **create** gallery items (Firestore + Storage `gallery/*`) with validated shape and size. Community uploads — including Take a photo, Choose from library, and the Android share sheet — are stored as **`status: 'pending'`** until a custodian approves. Admin uploads may go live immediately as **`approved`**. They cannot edit or delete existing items.
 - **Write (other collections + gallery moderation):** Firebase Authentication users with **custom claim** `admin: true` (set via Admin SDK) — full create/update/delete on recipes, gallery edits/deletes, trivia, etc.
 
 The **name-based “login”** in the app is **not** Firebase Auth. It controls UI and attributes uploads to a contributor name. **Cloud writes** for recipes/trivia still require the custodian to use **Sign in with Google** under **Profile → Admin tools** so requests carry a valid ID token with the `admin` claim.
 
-**Twilio MMS → gallery** and other **server** code using the **Firebase Admin SDK** bypass Security Rules and continue to work.
+**Server** code using the **Firebase Admin SDK** (notify, recipe of the week, admin claim) bypasses Security Rules. Gallery photos from the app do not.
 
 ## One-time setup (project owner)
 
@@ -26,7 +26,7 @@ The **name-based “login”** in the app is **not** Firebase Auth. It controls 
 
 4. Custodian signs in on the site with **Sign in with Google (custodian)** once.
 5. In **Authentication → Users**, copy their **User UID**.
-6. Grant the claim (same service account JSON you use for Vercel webhook / Admin):
+6. Grant the claim (same service account JSON you use for Vercel Admin SDK / notify):
 
    ```bash
    FIREBASE_SERVICE_ACCOUNT='<paste-json-one-line>' npm run admin:set-claim -- <UID>
@@ -37,13 +37,13 @@ The **name-based “login”** in the app is **not** Firebase Auth. It controls 
 ## Optional hardening
 
 - **App Check** — reduce abuse of your client Firebase config. Set `VITE_FIREBASE_APP_CHECK_SITE_KEY` (reCAPTCHA v3 site key) on Vercel Production; the app initializes App Check only in production builds when this var is present.
-- **Tighter read** — e.g. hide `config/settings` from anonymous users (would require app changes to load phone another way).
+- **Tighter read** — e.g. hide `config/settings` from anonymous users if that document starts holding private fields.
 
 ## Related
 
 - `firebase/firestore.rules`, `firebase/storage.rules`
 - `api/gemini.ts` — rate limiting per IP on Vercel
-- `api/webhook.ts` — Twilio signature when `TWILIO_AUTH_TOKEN` is set
+- `src/pwa/shareTarget.ts` — Android share-to-gallery handoff (stays pending)
 
 ## CI / Emulator testing
 

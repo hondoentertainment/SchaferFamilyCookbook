@@ -3,7 +3,6 @@ export const STORAGE_KEYS = {
   user: 'schafer_user',
   firebaseConfig: 'schafer_firebase_config',
   activeProvider: 'schafer_active_provider',
-  archivePhone: 'schafer_archive_phone',
   dbRecipes: 'schafer_db_recipes',
   dbGallery: 'schafer_db_gallery',
   dbTrivia: 'schafer_db_trivia',

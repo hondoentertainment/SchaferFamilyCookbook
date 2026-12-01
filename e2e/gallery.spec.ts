@@ -21,11 +21,13 @@ test.describe('Gallery', () => {
     await expect(page.getByRole('heading', { name: /Share a memory/i })).toBeVisible();
   });
 
-  test('shows texting hint when no archive phone', async ({ page }) => {
+  test('offers take a photo and choose from library', async ({ page }) => {
     await page.getByRole('button', { name: 'Family', exact: true }).click();
 
-    await expect(page.getByText(/Prefer texting\?/i)).toBeVisible();
-    await expect(page.getByText(/upload directly on this page/i)).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Take a photo', exact: true })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Choose from library', exact: true })).toBeVisible();
+    await expect(page.getByTestId('gallery-upload-camera')).toHaveAttribute('capture', 'environment');
+    await expect(page.getByTestId('gallery-upload-file')).toHaveAttribute('accept', 'image/*,video/*');
   });
 
   test('uploads a photo in local mode', async ({ page }) => {
@@ -45,15 +47,6 @@ test.describe('Gallery', () => {
     await expect(page.getByText('E2E picnic')).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Your upload · Pending review')).toBeVisible();
     await expect(page.getByText(/Added by Alice/i)).toBeVisible();
-  });
-
-  test('shows archive phone when configured', async ({ page }) => {
-    await page.evaluate(() => localStorage.setItem('schafer_archive_phone', '+15551234567'));
-    await page.reload();
-    await page.getByRole('button', { name: 'Family', exact: true }).click();
-
-    await expect(page.getByRole('heading', { name: 'Text your memories' })).toBeVisible();
-    await expect(page.getByText(/\+15551234567/)).toBeVisible();
   });
 
   test('displays gallery items when data exists', async ({ page }) => {
@@ -169,18 +162,4 @@ test.describe('Gallery', () => {
     await expect(page.getByRole('dialog', { name: /Enlarged gallery image/i })).not.toBeVisible({ timeout: 2000 });
   });
 
-  test.describe('Clipboard (Chromium/WebKit)', () => {
-    test.skip(({ browserName }) => browserName === 'firefox', 'Clipboard permissions API is not supported for Firefox in Playwright');
-
-    test('copy archive phone copies to clipboard', async ({ page, context }) => {
-      await context.grantPermissions(['clipboard-read', 'clipboard-write']);
-      await page.evaluate(() => localStorage.setItem('schafer_archive_phone', '+15559876543'));
-      await page.reload();
-      await page.getByRole('button', { name: 'Family', exact: true }).click();
-      await page.getByTestId('gallery-copy-archive-phone').click();
-      await expect(page.getByText(/Number copied/i)).toBeVisible({ timeout: 3000 });
-      const clip = await page.evaluate(() => navigator.clipboard.readText());
-      expect(clip).toBe('+15559876543');
-    });
-  });
 });

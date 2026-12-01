@@ -73,21 +73,6 @@ const ITEMS = [
             }
         },
     },
-    {
-        key: 'TWILIO_ACCOUNT_SID',
-        title: 'Twilio Account SID',
-        where: 'Twilio Console → Account Info',
-        apply: 'npm run configure:text-to-gallery',
-        required: false,
-    },
-    {
-        key: 'VITE_ARCHIVE_PHONE',
-        title: 'Archive MMS phone (E.164)',
-        where: 'Your Twilio number, e.g. +15551234567',
-        apply: 'npm run set:archive-phone -- +1…',
-        required: false,
-        validate: (v) => (/^\+[1-9]\d{7,14}$/.test(v) ? null : 'Use E.164 like +15551234567'),
-    },
 ];
 
 console.log('Credential bootstrap — fill .env.local then re-run\n');

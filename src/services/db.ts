@@ -3,7 +3,6 @@ import { getFirestore, collection, setDoc, doc, getDoc, deleteDoc, updateDoc, qu
 import { getStorage, ref, uploadBytes, getDownloadURL, FirebaseStorage, connectStorageEmulator } from 'firebase/storage';
 import { Recipe, GalleryItem, Trivia, ContributorProfile, HistoryEntry, StorySection, RecipeVersion } from '../types';
 import { normalizeRecipe, normalizeRecipes } from '../constants/taxonomy';
-import { resolveArchivePhone } from '../utils/textToGallery';
 import { getActiveProvider, localCookbook, normalizeRecipeImages, safeParseArray } from './archiveLocal';
 
 /**
@@ -137,30 +136,6 @@ export const CloudArchive = {
             if (onError) onError(error);
             else console.error('subscribeHistory error:', error);
         });
-    },
-
-    /** Archive phone for Twilio MMS - synced via Firestore when Firebase is active. */
-    subscribeArchivePhone(callback: (phone: string) => void, onError?: (error: Error) => void) {
-        const fb = this.getFirebase();
-        if (!fb) return () => { };
-        return onSnapshot(doc(fb.db, 'config', 'settings'), (snapshot) => {
-            const data = snapshot.data();
-            callback(resolveArchivePhone(data?.archivePhone));
-        }, (error) => {
-            if (onError) onError(error);
-            else console.error('subscribeArchivePhone error:', error);
-        });
-    },
-
-    async setArchivePhone(phone: string): Promise<void> {
-        await localCookbook.setArchivePhone(phone);
-        const provider = this.getProvider();
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (fb) {
-                await setDoc(doc(fb.db, 'config', 'settings'), { archivePhone: phone }, { merge: true });
-            }
-        }
     },
 
     async uploadFile(file: File, folder: string): Promise<string | null> {

@@ -392,23 +392,15 @@ describe('CloudArchive', () => {
             const { onSnapshot } = await import('firebase/firestore');
             const { vi } = await import('vitest');
             vi.mocked(onSnapshot).mockImplementation((q: any, cb: any) => {
-                cb({ docs: [], data: () => ({ archivePhone: '' }) });
+                cb({ docs: [], data: () => ({}) });
                 return vi.fn();
             });
             CloudArchive.subscribeRecipes(() => { });
             CloudArchive.subscribeTrivia(() => { });
             CloudArchive.subscribeGallery(() => { });
             CloudArchive.subscribeHistory(() => { });
-            CloudArchive.subscribeArchivePhone(() => { });
             CloudArchive.subscribeContributors(() => { });
-            expect(onSnapshot).toHaveBeenCalledTimes(6);
-        });
-
-        it('should update archive phone in firebase mode', async () => {
-            const { setDoc } = await import('firebase/firestore');
-            await CloudArchive.setArchivePhone('555-555-5555');
-            expect(setDoc).toHaveBeenCalled();
-            expect(localStorage.getItem('schafer_archive_phone')).toBe('555-555-5555');
+            expect(onSnapshot).toHaveBeenCalledTimes(5);
         });
 
         it('should update contributors in firebase mode', async () => {

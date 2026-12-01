@@ -43,9 +43,9 @@ Local: **`.env.local`** (not committed). Placeholders for every public `VITE_*` 
 
 **Client (`VITE_*`):** `VITE_SENTRY_DSN`, `VITE_SHARE_BASE`, six **`VITE_FIREBASE_*`** (FCM SW injection), optional **`VITE_FCM_VAPID_KEY`**. Do not `define` secrets into the client bundle.
 
-**Server (Vercel / `vercel dev`):** `GEMINI_API_KEY` (read only by `/api/gemini` from `process.env`), optional `GEMINI_RATE_LIMIT_DISABLED` / `GEMINI_RATE_LIMIT`, `FIREBASE_SERVICE_ACCOUNT`, `TWILIO_AUTH_TOKEN`, `NOTIFY_SECRET`.
+**Server (Vercel / `vercel dev`):** `GEMINI_API_KEY` (read only by `/api/gemini` from `process.env`), optional `GEMINI_RATE_LIMIT_DISABLED` / `GEMINI_RATE_LIMIT`, `FIREBASE_SERVICE_ACCOUNT`, `NOTIFY_SECRET`.
 
-**Rule of thumb:** GitHub Pages cannot run `api/*`. AI, Twilio, OG/share, and push features need Vercel (or `vercel dev` locally).
+**Rule of thumb:** GitHub Pages cannot run `api/*`. AI, OG/share, and push features need Vercel (or `vercel dev` locally). Gallery photos are uploaded in the app.
 
 ## Commands
 
@@ -70,7 +70,6 @@ Before larger changes, prefer `npm run ci` locally. For navigation/login/admin/p
 | `api/share.ts` | HTML landing with OG tags + redirect to SPA |
 | `api/ping.ts` | Diagnostic — returns `ok` |
 | `api/loadRecipesSeed.ts` | Loads slim seed from `recipes.seed.generated.ts` |
-| `api/webhook.ts` | Twilio MMS → gallery |
 | `api/notify.ts` | FCM multicast (NOTIFY_SECRET) |
 
 Co-located tests: `api/*.test.ts`. Seed sync: `scripts/sync-recipes-for-api.mjs` (also `postinstall`).
@@ -102,7 +101,7 @@ npx playwright test e2e/profile.spec.ts e2e/admin.spec.ts --project=chromium
 firebase emulators:exec --only firestore --project demo-schafer "npm run test:rules"
 ```
 
-Known noisy passing output includes invalid JSON recovery, Twilio webhook failure-path logs, user preference sync network errors, and some React `act(...)` warnings. Treat non-zero exits as failures.
+Known noisy passing output includes invalid JSON recovery, user preference sync network errors, and some React `act(...)` warnings. Treat non-zero exits as failures.
 
 ## Docs index
 
@@ -114,8 +113,8 @@ Known noisy passing output includes invalid JSON recovery, Twilio webhook failur
 | Feature roadmap | [FEATURE-ROADMAP.md](FEATURE-ROADMAP.md) |
 | Next sprint plan | [FEATURE-PLAN-NEXT-2-WEEKS.md](FEATURE-PLAN-NEXT-2-WEEKS.md) |
 | Product requirements | [PRD.md](PRD.md) |
-| Twilio MMS gallery | [TWILIO_SETUP.md](TWILIO_SETUP.md) |
+| Gallery photo sharing | [TWILIO_SETUP.md](TWILIO_SETUP.md) |
 | Firestore security | [docs/FIREBASE_SECURITY.md](docs/FIREBASE_SECURITY.md) |
 | Push notifications | [docs/FIREBASE_PUSH_NOTIFICATIONS.md](docs/FIREBASE_PUSH_NOTIFICATIONS.md) |
 
-When unsure about production-only behavior (webhook, OG, rate limits, seed loading), check README, RUNBOOK, and the relevant `api/*.ts` implementation.
+When unsure about production-only behavior (OG, rate limits, seed loading), check README, RUNBOOK, and the relevant `api/*.ts` implementation.
