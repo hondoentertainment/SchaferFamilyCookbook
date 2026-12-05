@@ -1,5 +1,6 @@
 import { render, RenderOptions } from '@testing-library/react';
 import { ReactElement } from 'react';
+import { vi } from 'vitest';
 import { Recipe, GalleryItem, Trivia, ContributorProfile, HistoryEntry } from '../types';
 import { UIProvider } from '../context/UIContext';
 
@@ -60,11 +61,13 @@ export const createMockHistoryEntry = (overrides?: Partial<HistoryEntry>): Histo
     ...overrides,
 });
 
-// Setup localStorage mock helpers
+// Setup localStorage mock helpers.
+// Vitest 5 forwards `global.localStorage = ...` onto happy-dom's window, whose
+// localStorage is getter-only. stubGlobal defines an own property instead.
 export const setupLocalStorage = () => {
     const store: Record<string, string> = {};
 
-    global.localStorage = {
+    vi.stubGlobal('localStorage', {
         getItem: (key: string) => store[key] || null,
         setItem: (key: string, value: string) => {
             store[key] = value;
@@ -77,7 +80,7 @@ export const setupLocalStorage = () => {
         },
         length: Object.keys(store).length,
         key: (index: number) => Object.keys(store)[index] || null,
-    };
+    });
 };
 
 // Custom render with providers (UIProvider for toast/confirm)

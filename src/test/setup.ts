@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom';
+import '@testing-library/jest-dom/vitest';
 import { afterEach, vi } from 'vitest';
 import { cleanup } from '@testing-library/react';
 
@@ -81,12 +81,6 @@ vi.mock('@google/genai', () => ({
     Type: {},
 }));
 
-// Setup global window mocks
-global.localStorage = {
-    getItem: vi.fn(),
-    setItem: vi.fn(),
-    removeItem: vi.fn(),
-    clear: vi.fn(),
-    length: 0,
-    key: vi.fn(),
-};
+// happy-dom's window.localStorage is getter-only. Vitest 5 forwards
+// assignments on globalThis to that window, so replacing localStorage
+// throws. Tests use the environment Storage; afterEach clears it.
