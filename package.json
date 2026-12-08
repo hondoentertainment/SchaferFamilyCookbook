@@ -119,6 +119,7 @@
       "eslint": "$eslint"
     },
     "@grpc/grpc-js": "1.14.6",
+    "websocket-driver": "0.8.3",
     "path-to-regexp": "6.3.0",
     "ts-morph": "28.0.0",
     "uuid": "11.1.1",
