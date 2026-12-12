@@ -60,7 +60,7 @@
     "admin:set-claim": "node scripts/set-admin-claim.mjs"
   },
   "dependencies": {
-    "@google/genai": "^3.6.1",
+    "@google/genai": "^3.8.0",
     "@sentry/react": "^11.20.0",
     "busboy": "^1.6.0",
     "firebase": "^13.4.0",
