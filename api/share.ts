@@ -1,5 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { loadRecipesSeed } from './loadRecipesSeed.js';
+import { headerValue } from './lib/http.js';
+import { PUBLIC_SITE_ORIGIN } from './lib/publicSite.js';
 import { getClientIp, SHARE_PAGE_RATE_LIMIT, slidingWindowAllow } from './lib/rateLimit.js';
 
 /**
@@ -54,11 +56,49 @@ function escapeHtml(s: string): string {
     });
 }
 
-function originFromReq(req: VercelRequest): string {
-    const forwardedProto = (req.headers['x-forwarded-proto'] as string | undefined) || 'https';
-    const host = (req.headers['x-forwarded-host'] as string | undefined) || req.headers.host;
-    if (!host) return '';
-    return `${forwardedProto}://${host}`;
+const CANONICAL_HOST = new URL(PUBLIC_SITE_ORIGIN).host.toLowerCase();
+const LOCALHOST_HOST_RE = /^(?:localhost|127\.0\.0\.1)(?::(\d{1,5}))?$/;
+const PLAIN_HOST_RE = /^[a-z0-9.-]+(?::(\d{1,5}))?$/;
+
+function isValidOptionalPort(port: string | undefined): boolean {
+    if (!port) return true;
+    const portNum = Number(port);
+    return Number.isInteger(portNum) && portNum >= 1 && portNum <= 65535;
+}
+
+function getAllowlistedVercelHost(): string | null {
+    const raw = process.env.VERCEL_URL?.trim().toLowerCase();
+    if (!raw) return null;
+    const normalized = raw.replace(/^https?:\/\//, '').replace(/\/+$/, '');
+    const match = PLAIN_HOST_RE.exec(normalized);
+    if (!match || !isValidOptionalPort(match[1])) return null;
+    return normalized;
+}
+
+export function originFromReq(req: VercelRequest): string {
+    const host = (headerValue(req, 'x-forwarded-host') || headerValue(req, 'host'))?.toLowerCase();
+    if (!host) return PUBLIC_SITE_ORIGIN;
+
+    const proto = headerValue(req, 'x-forwarded-proto')?.toLowerCase();
+
+    if (host === CANONICAL_HOST) {
+        return PUBLIC_SITE_ORIGIN;
+    }
+
+    const vercelHost = getAllowlistedVercelHost();
+    if (vercelHost && host === vercelHost) {
+        if (proto && proto !== 'https') return PUBLIC_SITE_ORIGIN;
+        return `https://${vercelHost}`;
+    }
+
+    const localMatch = LOCALHOST_HOST_RE.exec(host);
+    if (localMatch && isValidOptionalPort(localMatch[1])) {
+        if (!proto || proto === 'http') return `http://${host}`;
+        if (proto === 'https') return `https://${host}`;
+        return PUBLIC_SITE_ORIGIN;
+    }
+
+    return PUBLIC_SITE_ORIGIN;
 }
 
 export function renderShareHtml(recipe: RecipeLike, origin: string): string {
@@ -129,6 +169,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const origin = originFromReq(req);
     const html = renderShareHtml(recipe, origin);
     res.setHeader('Content-Type', 'text/html; charset=utf-8');
-    res.setHeader('Cache-Control', 'public, max-age=300, s-maxage=3600');
+    res.setHeader('Vary', 'Host, X-Forwarded-Host');
+    res.setHeader(
+        'Cache-Control',
+        origin === PUBLIC_SITE_ORIGIN
+            ? 'public, max-age=300, s-maxage=3600'
+            : 'private, no-store'
+    );
     res.status(200).send(html);
 }
