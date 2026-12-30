@@ -81,7 +81,7 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: "temurin"
-          java-version: "21"
+          java-version: "25"
 
       - name: Cache Firebase emulators
         uses: actions/cache@v6
@@ -110,18 +110,19 @@ jobs:
           exit 1
 
       - name: Start Firebase emulators
-        run: firebase emulators:start --only firestore,storage --project demo-schafer &
+        run: firebase emulators:start --only auth,firestore,storage --project demo-schafer &
         env:
           FIREBASE_CLI_EXPERIMENTS: webframeworks
 
       - name: Wait for emulators
-        run: npx wait-on tcp:8080 tcp:9199 --timeout 30000
+        run: npx wait-on tcp:8080 tcp:9099 tcp:9199 --timeout 30000
 
       - name: E2E (${{ matrix.browser }})
         run: npm run test:e2e -- --project=${{ matrix.browser }}
         env:
           CI: true
           VITE_FIREBASE_USE_EMULATOR: "true"
+          VITE_AUTH_EMULATOR_HOST: "http://localhost:9099"
           VITE_FIRESTORE_EMULATOR_HOST: "localhost:8080"
           VITE_STORAGE_EMULATOR_HOST: "localhost:9199"
 
@@ -157,7 +158,7 @@ jobs:
         uses: actions/setup-java@v6
         with:
           distribution: "temurin"
-          java-version: "21"
+          java-version: "25"
 
       - name: Cache Firebase emulators
         uses: actions/cache@v6

@@ -67,6 +67,7 @@ vi.mock('firebase/storage', () => ({
 }));
 
 vi.mock('firebase/auth', () => ({
+    connectAuthEmulator: vi.fn(),
     getAuth: vi.fn(() => ({
         currentUser: { uid: 'test-uid', isAnonymous: true },
         authStateReady: vi.fn(() => Promise.resolve()),

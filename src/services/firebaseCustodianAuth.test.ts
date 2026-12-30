@@ -15,6 +15,7 @@ import { setupLocalStorage } from '../test/utils';
 // ---------------------------------------------------------------------------
 
 vi.mock('firebase/auth', () => ({
+    connectAuthEmulator: vi.fn(),
     getAuth: vi.fn(() => ({ currentUser: null })),
     // Must be a real class so `new GoogleAuthProvider()` works.
     GoogleAuthProvider: vi.fn().mockImplementation(function (this: object) {

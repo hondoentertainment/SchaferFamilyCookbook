@@ -1,4 +1,12 @@
-import { getAuth, GoogleAuthProvider, signInAnonymously, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
+import {
+    connectAuthEmulator,
+    getAuth,
+    GoogleAuthProvider,
+    signInAnonymously,
+    signInWithPopup,
+    signOut,
+    onAuthStateChanged,
+} from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { CloudArchive } from './db';
 
@@ -8,11 +16,27 @@ export type CustodianAuthState = {
 };
 
 let pendingAnonymousSignIn: Promise<string | null> | null = null;
+const connectedAuthEmulators = new WeakSet<object>();
 
 function getAuthSafe() {
     const fb = CloudArchive.getFirebase();
     if (!fb) return null;
-    return getAuth(fb.app);
+    const auth = getAuth(fb.app);
+    if (
+        import.meta.env.VITE_FIREBASE_USE_EMULATOR === 'true' &&
+        typeof connectAuthEmulator === 'function' &&
+        !connectedAuthEmulators.has(auth)
+    ) {
+        connectedAuthEmulators.add(auth);
+        const rawHost = import.meta.env.VITE_AUTH_EMULATOR_HOST || 'http://localhost:9099';
+        const url = rawHost.startsWith('http') ? rawHost : `http://${rawHost}`;
+        try {
+            connectAuthEmulator(auth, url, { disableWarnings: true });
+        } catch {
+            // Already connected in this runtime.
+        }
+    }
+    return auth;
 }
 
 /** Synchronously return the active Firebase Auth UID if already signed in. */

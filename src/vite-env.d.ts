@@ -28,8 +28,9 @@ interface ImportMetaEnv {
     readonly VITE_FIREBASE_STORAGE_BUCKET?: string;
     readonly VITE_FIREBASE_MESSAGING_SENDER_ID?: string;
     readonly VITE_FIREBASE_APP_ID?: string;
-    /** When `true`, Firestore/Storage use local emulators (CI E2E). */
+    /** When `true`, Auth/Firestore/Storage use local emulators (CI E2E). */
     readonly VITE_FIREBASE_USE_EMULATOR?: string;
+    readonly VITE_AUTH_EMULATOR_HOST?: string;
     /** reCAPTCHA v3 site key for Firebase App Check (production only). */
     readonly VITE_FIREBASE_APP_CHECK_SITE_KEY?: string;
     /** Set to `true` once Firebase Storage is enabled for gallery uploads. */
