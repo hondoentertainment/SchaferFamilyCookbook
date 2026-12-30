@@ -1,7 +1,8 @@
 rules_version = '2';
 
 /**
- * Public read; uploads/deletes only for Firebase users with custom claim admin: true.
+ * Public read; gallery creates require Firebase Auth + explicit raster/video MIME allowlist;
+ * recipe writes and gallery updates/deletes require custom claim admin: true.
  * @see docs/FIREBASE_SECURITY.md
  */
 service firebase.storage {
@@ -17,11 +18,20 @@ service firebase.storage {
     match /gallery/{fileName} {
       allow read: if true;
       allow create: if
+        request.auth != null &&
+        request.resource != null &&
         request.resource.size < 25 * 1024 * 1024 &&
-        (
-          request.resource.contentType.matches('image/.*') ||
-          request.resource.contentType.matches('video/.*')
-        );
+        request.resource.contentType in [
+          'image/jpeg',
+          'image/png',
+          'image/webp',
+          'image/heic',
+          'image/heif',
+          'image/gif',
+          'video/mp4',
+          'video/quicktime',
+          'video/webm'
+        ];
       allow update, delete: if isAdmin();
     }
   }

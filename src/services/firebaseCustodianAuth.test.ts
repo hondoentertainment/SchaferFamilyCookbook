@@ -1,5 +1,7 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
+    ensureFirebaseAuth,
+    getCurrentFirebaseUid,
     subscribeFirebaseCustodian,
     signInCustodianWithGoogle,
     signOutFirebaseCustodian,
@@ -18,6 +20,7 @@ vi.mock('firebase/auth', () => ({
     GoogleAuthProvider: vi.fn().mockImplementation(function (this: object) {
         return this;
     }),
+    signInAnonymously: vi.fn(() => Promise.resolve({ user: { uid: 'anon-uid-1' } })),
     signInWithPopup: vi.fn(() => Promise.resolve()),
     signOut: vi.fn(() => Promise.resolve()),
     onAuthStateChanged: vi.fn(),
@@ -339,6 +342,53 @@ describe('firebaseCustodianAuth', () => {
             vi.mocked(signOut).mockRejectedValueOnce(new Error('network error'));
 
             await expect(signOutFirebaseCustodian()).rejects.toThrow('network error');
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // ensureFirebaseAuth & getCurrentFirebaseUid
+    // -------------------------------------------------------------------------
+
+    describe('ensureFirebaseAuth', () => {
+        it('returns null when Firebase is not configured', async () => {
+            expect(getCurrentFirebaseUid()).toBeNull();
+            await expect(ensureFirebaseAuth()).resolves.toBeNull();
+        });
+
+        it('returns existing currentUser.uid without calling signInAnonymously', async () => {
+            enableFirebase();
+            const { getAuth, signInAnonymously } = await import('firebase/auth');
+            vi.mocked(getAuth).mockReturnValue({ currentUser: makeUser({}) } as any);
+
+            expect(getCurrentFirebaseUid()).toBe('uid-123');
+            await expect(ensureFirebaseAuth()).resolves.toBe('uid-123');
+            expect(signInAnonymously).not.toHaveBeenCalled();
+        });
+
+        it('signs in anonymously when currentUser is null', async () => {
+            enableFirebase();
+            const { getAuth, signInAnonymously } = await import('firebase/auth');
+            vi.mocked(getAuth).mockReturnValue({
+                currentUser: null,
+                authStateReady: vi.fn().mockResolvedValue(undefined),
+            } as any);
+            vi.mocked(signInAnonymously).mockResolvedValueOnce({
+                user: { uid: 'anon-uid-42' },
+            } as any);
+
+            await expect(ensureFirebaseAuth()).resolves.toBe('anon-uid-42');
+            expect(signInAnonymously).toHaveBeenCalledTimes(1);
+        });
+
+        it('returns null gracefully when anonymous sign-in fails', async () => {
+            enableFirebase();
+            const { getAuth, signInAnonymously } = await import('firebase/auth');
+            const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+            vi.mocked(getAuth).mockReturnValue({ currentUser: null } as any);
+            vi.mocked(signInAnonymously).mockRejectedValueOnce(new Error('auth/operation-not-allowed'));
+
+            await expect(ensureFirebaseAuth()).resolves.toBeNull();
+            expect(warnSpy).toHaveBeenCalled();
         });
     });
 });

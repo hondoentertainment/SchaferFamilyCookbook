@@ -148,6 +148,9 @@ export const CloudArchive = {
         const fb = this.getFirebase();
         if (!fb) return null;
 
+        const { ensureFirebaseAuth } = await import('./firebaseCustodianAuth');
+        await ensureFirebaseAuth();
+
         const fileName = `${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_')}`;
         const storageRef = ref(fb.storage, `${folder}/${fileName}`);
         return await retryWithBackoff(async () => {

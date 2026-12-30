@@ -1,4 +1,4 @@
-import { getAuth, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, signInAnonymously, signInWithPopup, signOut, onAuthStateChanged } from 'firebase/auth';
 import type { User } from 'firebase/auth';
 import { CloudArchive } from './db';
 
@@ -7,10 +7,60 @@ export type CustodianAuthState = {
     isAdmin: boolean;
 };
 
+let pendingAnonymousSignIn: Promise<string | null> | null = null;
+
 function getAuthSafe() {
     const fb = CloudArchive.getFirebase();
     if (!fb) return null;
     return getAuth(fb.app);
+}
+
+/** Synchronously return the active Firebase Auth UID if already signed in. */
+export function getCurrentFirebaseUid(): string | null {
+    const auth = getAuthSafe();
+    return auth?.currentUser?.uid ?? null;
+}
+
+/**
+ * Ensure the visitor has a Firebase Auth session (reusing an existing Google
+ * or Anonymous session, or signing in anonymously) so Storage gallery uploads
+ * and UID-owned `userPrefs/{uid}` writes carry a valid `request.auth.uid`.
+ *
+ * Returns the authenticated UID, or `null` when Firebase is not configured or
+ * anonymous sign-in is unavailable (offline / not enabled in console).
+ */
+export async function ensureFirebaseAuth(): Promise<string | null> {
+    if (CloudArchive.getProvider() !== 'firebase') return null;
+    const auth = getAuthSafe();
+    if (!auth) return null;
+
+    if (auth.currentUser?.uid) {
+        return auth.currentUser.uid;
+    }
+
+    if (typeof auth.authStateReady === 'function') {
+        try {
+            await auth.authStateReady();
+        } catch {
+            // Fall through to check currentUser / anonymous sign-in.
+        }
+        if (auth.currentUser?.uid) {
+            return auth.currentUser.uid;
+        }
+    }
+
+    if (!pendingAnonymousSignIn) {
+        pendingAnonymousSignIn = signInAnonymously(auth)
+            .then((cred) => cred?.user?.uid ?? auth.currentUser?.uid ?? null)
+            .catch((err) => {
+                console.warn('Anonymous Firebase Auth sign-in unavailable:', err);
+                return null;
+            })
+            .finally(() => {
+                pendingAnonymousSignIn = null;
+            });
+    }
+    return pendingAnonymousSignIn;
 }
 
 /** Subscribe to Firebase Auth + refresh custom claims (admin) for custodian writes. */

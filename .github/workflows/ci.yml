@@ -175,17 +175,17 @@ jobs:
           echo "::error::firebase-tools install failed after 3 attempts"
           exit 1
 
-      - name: Prepare Firestore emulator
+      - name: Prepare Firestore and Storage emulators
         run: |
           for attempt in 1 2 3; do
-            firebase setup:emulators:firestore && exit 0
-            echo "::warning::Firestore emulator download failed (attempt $attempt); retrying"
+            firebase setup:emulators:firestore && firebase setup:emulators:storage && exit 0
+            echo "::warning::Firebase emulator download failed (attempt $attempt); retrying"
             sleep $((attempt * 15))
           done
-          echo "::error::Firestore emulator download failed after 3 attempts"
+          echo "::error::Firebase emulator download failed after 3 attempts"
           exit 1
 
-      - name: Firestore security rules tests
-        run: firebase emulators:exec --only firestore --project demo-schafer "npm run test:rules"
+      - name: Firestore and Storage security rules tests
+        run: firebase emulators:exec --only firestore,storage --project demo-schafer "npm run test:rules"
         env:
           FIREBASE_CLI_EXPERIMENTS: webframeworks

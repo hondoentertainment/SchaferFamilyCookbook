@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { GalleryUploadPanel } from './GalleryUploadPanel';
+import { GALLERY_FILE_ACCEPT } from '../utils/galleryUpload';
 
 describe('GalleryUploadPanel', () => {
     it('renders upload form for contributor', () => {
@@ -21,12 +22,12 @@ describe('GalleryUploadPanel', () => {
         expect(choose).toBeEnabled();
 
         const camera = screen.getByTestId('gallery-upload-camera');
-        expect(camera).toHaveAttribute('accept', 'image/*,video/*');
+        expect(camera).toHaveAttribute('accept', GALLERY_FILE_ACCEPT);
         expect(camera).toHaveAttribute('capture', 'environment');
         expect(camera).toHaveAttribute('aria-label', 'Take a photo or video for the family gallery');
 
         const library = screen.getByTestId('gallery-upload-file');
-        expect(library).toHaveAttribute('accept', 'image/*,video/*');
+        expect(library).toHaveAttribute('accept', GALLERY_FILE_ACCEPT);
         expect(library).not.toHaveAttribute('capture');
         expect(library).toHaveAttribute('aria-label', 'Choose a photo or video from your library');
 
@@ -95,6 +96,18 @@ describe('GalleryUploadPanel', () => {
 
         const file = new File(['x'], 'notes.txt', { type: 'text/plain' });
         fireEvent.change(screen.getByTestId('gallery-upload-file'), { target: { files: [file] } });
+        fireEvent.click(screen.getByTestId('gallery-upload-submit'));
+
+        expect(await screen.findByRole('alert')).toHaveTextContent(/photo or video/i);
+        expect(onUpload).not.toHaveBeenCalled();
+    });
+
+    it('rejects active SVG files in the upload form', async () => {
+        const onUpload = vi.fn();
+        render(<GalleryUploadPanel contributorName="Bob" onUpload={onUpload} />);
+
+        const svg = new File(['<svg></svg>'], 'marker-test.svg', { type: 'image/svg+xml' });
+        fireEvent.change(screen.getByTestId('gallery-upload-file'), { target: { files: [svg] } });
         fireEvent.click(screen.getByTestId('gallery-upload-submit'));
 
         expect(await screen.findByRole('alert')).toHaveTextContent(/photo or video/i);

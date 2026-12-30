@@ -1020,6 +1020,7 @@ const App: React.FC = () => {
         void import('./services/firebaseCustodianAuth').then((mod) => {
             if (cancelled) return;
             unsub = mod.subscribeFirebaseCustodian(setCustodianAuth);
+            void mod.ensureFirebaseAuth();
         });
         return () => {
             cancelled = true;

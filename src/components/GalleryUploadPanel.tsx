@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import type { GalleryItem } from '../types';
 import {
     buildGalleryItem,
+    GALLERY_FILE_ACCEPT,
     MAX_GALLERY_CAPTION_LENGTH,
     validateGalleryFile,
 } from '../utils/galleryUpload';
@@ -125,7 +126,7 @@ export const GalleryUploadPanel: React.FC<GalleryUploadPanelProps> = ({
                     id="gallery-upload-camera"
                     data-testid="gallery-upload-camera"
                     type="file"
-                    accept="image/*,video/*"
+                    accept={GALLERY_FILE_ACCEPT}
                     capture="environment"
                     tabIndex={-1}
                     disabled={controlsDisabled}
@@ -138,7 +139,7 @@ export const GalleryUploadPanel: React.FC<GalleryUploadPanelProps> = ({
                     id="gallery-upload-file"
                     data-testid="gallery-upload-file"
                     type="file"
-                    accept="image/*,video/*"
+                    accept={GALLERY_FILE_ACCEPT}
                     tabIndex={-1}
                     disabled={controlsDisabled}
                     onChange={(e) => handleFile(e.target.files?.[0] ?? null)}

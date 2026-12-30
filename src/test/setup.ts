@@ -66,6 +66,20 @@ vi.mock('firebase/storage', () => ({
     getDownloadURL: vi.fn(() => Promise.resolve('https://example.com/image.jpg')),
 }));
 
+vi.mock('firebase/auth', () => ({
+    getAuth: vi.fn(() => ({
+        currentUser: { uid: 'test-uid', isAnonymous: true },
+        authStateReady: vi.fn(() => Promise.resolve()),
+    })),
+    GoogleAuthProvider: vi.fn().mockImplementation(function (this: object) {
+        return this;
+    }),
+    signInAnonymously: vi.fn(() => Promise.resolve({ user: { uid: 'anon-uid', isAnonymous: true } })),
+    signInWithPopup: vi.fn(() => Promise.resolve()),
+    signOut: vi.fn(() => Promise.resolve()),
+    onAuthStateChanged: vi.fn(() => vi.fn()),
+}));
+
 // Mock Google GenAI (package exports GoogleGenAI)
 vi.mock('@google/genai', () => ({
     GoogleGenAI: vi.fn(() => ({
