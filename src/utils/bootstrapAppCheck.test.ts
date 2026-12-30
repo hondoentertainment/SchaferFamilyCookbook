@@ -2,10 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { initializeAppCheck, ReCaptchaV3Provider } from 'firebase/app-check';
 import { CloudArchive } from '../services/db';
 import { setupLocalStorage } from '../test/utils';
-import { bootstrapAppCheck } from './bootstrapAppCheck';
+import { bootstrapAppCheck, getAppCheckInstance, resetAppCheckForTests } from './bootstrapAppCheck';
 
 vi.mock('firebase/app-check', () => ({
-    initializeAppCheck: vi.fn(),
+    initializeAppCheck: vi.fn(() => ({ app: {} })),
     ReCaptchaV3Provider: vi.fn(function MockProvider(this: { key: string }, key: string) {
         this.key = key;
     }),
@@ -18,6 +18,7 @@ describe('bootstrapAppCheck', () => {
         CloudArchive._firebaseApp = null;
         CloudArchive._firestore = null;
         CloudArchive._storage = null;
+        resetAppCheckForTests();
         vi.clearAllMocks();
         vi.stubEnv('VITE_FIREBASE_APP_CHECK_SITE_KEY', '');
         (import.meta.env as Record<string, unknown>).PROD = false;
@@ -61,5 +62,6 @@ describe('bootstrapAppCheck', () => {
             expect.anything(),
             expect.objectContaining({ isTokenAutoRefreshEnabled: true }),
         );
+        expect(getAppCheckInstance()).not.toBeNull();
     });
 });

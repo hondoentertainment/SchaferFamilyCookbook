@@ -1,5 +1,7 @@
 import { VercelRequest, VercelResponse } from '@vercel/node';
 import { GoogleGenAI } from '@google/genai';
+import admin from 'firebase-admin';
+import { ensureFirebaseAdmin } from './lib/firebaseAdmin.js';
 import { getClientIp, slidingWindowAllow, GEMINI_RATE_LIMIT } from './lib/rateLimit.js';
 import {
     buildLLMPromptText,
@@ -10,15 +12,94 @@ import {
     RECIPE_IMAGE_MODEL,
 } from './lib/recipeImagePrompts.js';
 
-// Server-only. A VITE_ prefixed key would be compiled into the browser bundle.
-const API_KEY = process.env.GEMINI_API_KEY;
-
 type RecipeInput = {
     title?: string;
     category?: string;
     ingredients?: string[];
     instructions?: string[];
 };
+
+type VerifiedCaller = {
+    uid?: string;
+    appId?: string;
+};
+
+function readHeader(req: VercelRequest, name: string): string | undefined {
+    const headers = req.headers ?? {};
+    const lower = name.toLowerCase();
+    let raw = headers[lower];
+    if (raw === undefined) {
+        for (const key of Object.keys(headers)) {
+            if (key.toLowerCase() === lower) {
+                raw = headers[key];
+                break;
+            }
+        }
+    }
+    if (typeof raw === 'string') {
+        const trimmed = raw.trim();
+        return trimmed.length > 0 ? trimmed : undefined;
+    }
+    if (Array.isArray(raw) && raw[0]) {
+        const trimmed = String(raw[0]).trim();
+        return trimmed.length > 0 ? trimmed : undefined;
+    }
+    return undefined;
+}
+
+function isProductionEnv(): boolean {
+    return process.env.NODE_ENV === 'production' || process.env.VERCEL_ENV === 'production';
+}
+
+async function verifyCaller(req: VercelRequest): Promise<VerifiedCaller | null> {
+    if (!isProductionEnv() && process.env.GEMINI_AUTH_DISABLED === '1') {
+        return {};
+    }
+
+    const authHeader = readHeader(req, 'authorization');
+    const bearerMatch = authHeader?.match(/^Bearer\s+(.+)$/i);
+    const idToken = bearerMatch?.[1]?.trim() || undefined;
+    const appCheckToken = readHeader(req, 'x-firebase-appcheck');
+
+    if (!idToken && !appCheckToken) {
+        return null;
+    }
+
+    if (!ensureFirebaseAdmin()) {
+        console.error('Firebase Admin not initialized; rejecting /api/gemini request.');
+        return null;
+    }
+
+    const verified: VerifiedCaller = {};
+
+    if (idToken) {
+        try {
+            const decoded = await admin.auth().verifyIdToken(idToken);
+            if (decoded?.uid) {
+                verified.uid = decoded.uid;
+            }
+        } catch {
+            // Invalid Auth ID token; fall through to check App Check if provided.
+        }
+    }
+
+    if (appCheckToken) {
+        try {
+            const decodedAppCheck = await admin.appCheck().verifyToken(appCheckToken);
+            if (decodedAppCheck?.appId) {
+                verified.appId = decodedAppCheck.appId;
+            }
+        } catch {
+            // Invalid App Check token.
+        }
+    }
+
+    if (!verified.uid && !verified.appId) {
+        return null;
+    }
+
+    return verified;
+}
 
 const RECIPE_EXTRACTION_INSTRUCTION =
     'Analyze this recipe and extract structured JSON data. Fields: title, category (Breakfast|Main|Dessert|Side|Appetizer|Bread|Dip/Sauce|Snack), ingredients (list), instructions (list), prepTime, cookTime, calories (number - estimated total).';
@@ -56,16 +137,34 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(405).json({ error: 'Method Not Allowed' });
     }
 
+    const verified = await verifyCaller(req);
+    if (!verified) {
+        return res.status(401).json({ error: 'Unauthorized' });
+    }
+
     if (process.env.GEMINI_RATE_LIMIT_DISABLED !== '1') {
         const ip = getClientIp(req);
-        if (!slidingWindowAllow(`gemini:${ip}`, GEMINI_RATE_LIMIT.max, GEMINI_RATE_LIMIT.windowMs)) {
+        const identity = verified.uid
+            ? `uid:${verified.uid}`
+            : verified.appId
+              ? `app:${verified.appId}`
+              : 'anon';
+        if (
+            !slidingWindowAllow(
+                `gemini:${identity}:${ip}`,
+                GEMINI_RATE_LIMIT.max,
+                GEMINI_RATE_LIMIT.windowMs,
+            )
+        ) {
             return res.status(429).json({
                 error: 'Too many requests. Please wait a minute and try again.',
             });
         }
     }
 
-    if (!API_KEY) {
+    // Server-only. A VITE_ prefixed key would be compiled into the browser bundle.
+    const apiKey = process.env.GEMINI_API_KEY;
+    if (!apiKey) {
         return res.status(500).json({ error: 'GEMINI_API_KEY not configured on server' });
     }
 
@@ -73,7 +172,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const body = (req.body ?? {}) as Record<string, unknown>;
         const action = typeof body.action === 'string' ? body.action : '';
 
-        const ai = new GoogleGenAI({ apiKey: API_KEY });
+        const ai = new GoogleGenAI({ apiKey });
 
         if (action === 'generateContent') {
             const text = typeof body.text === 'string' ? body.text : '';

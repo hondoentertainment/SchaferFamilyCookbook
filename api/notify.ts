@@ -1,27 +1,10 @@
 import { VercelRequest, VercelResponse } from '@vercel/node';
 import admin from 'firebase-admin';
+import { ensureFirebaseAdmin } from './lib/firebaseAdmin.js';
 import { getClientIp, NOTIFY_PUSH_RATE_LIMIT, slidingWindowAllow } from './lib/rateLimit.js';
 import { contributorNameMatches, normalizeContributorKey } from './lib/contributorAliases.js';
 
-// Initialize Firebase Admin SDK once
-if (!admin.apps.length) {
-    const rawServiceAccount = process.env.FIREBASE_SERVICE_ACCOUNT;
-    if (rawServiceAccount) {
-        try {
-            const serviceAccount = JSON.parse(rawServiceAccount);
-            if (serviceAccount.project_id) {
-                admin.initializeApp({
-                    credential: admin.credential.cert(serviceAccount),
-                });
-            }
-        } catch (error) {
-            console.error('Invalid FIREBASE_SERVICE_ACCOUNT JSON; Firebase Admin not initialized.', error);
-        }
-    } else if (process.env.GOOGLE_APPLICATION_CREDENTIALS) {
-        // GOOGLE_APPLICATION_CREDENTIALS points to a credentials file on disk
-        admin.initializeApp();
-    }
-}
+ensureFirebaseAdmin();
 
 function getErrorMessage(err: unknown): string {
     if (err instanceof Error) return err.message;
