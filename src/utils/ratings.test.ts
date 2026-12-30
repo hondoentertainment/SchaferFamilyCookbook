@@ -13,6 +13,7 @@ import {
     deleteNote,
     getDeletedNoteIds,
 } from './ratings';
+import { setFamilyPrefsCache } from './familyPrefsCache';
 
 vi.mock('../services/prefsChangeBus', () => ({
     notifyPrefsChanged: vi.fn(),
@@ -396,6 +397,141 @@ describe('ratings utility', () => {
             setRating('recipe-2', 'Bob', 5);
             setRating('recipe-2', 'Carol', 5);
             expect(isFamilyApproved('recipe-1')).toBe(false);
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    describe('caching and invalidation', () => {
+        it('parses each storage key at most once across repeated lookups until storage changes', () => {
+            seedFamilyCache([
+                {
+                    userId: 'dawn',
+                    displayName: 'Dawn',
+                    ratings: { 'recipe-1': 5, 'recipe-2': 4, 'recipe-3': 3 },
+                    notes: [],
+                },
+                {
+                    userId: 'wren',
+                    displayName: 'Wren',
+                    ratings: { 'recipe-1': 4, 'recipe-2': 5 },
+                    notes: [],
+                },
+                {
+                    userId: 'harriet',
+                    displayName: 'Harriet',
+                    ratings: { 'recipe-1': 5 },
+                    notes: [],
+                },
+            ]);
+            localStorage.setItem(
+                RATINGS_KEY,
+                JSON.stringify([
+                    {
+                        recipeId: 'recipe-2',
+                        userName: 'Alice',
+                        rating: 5,
+                        timestamp: '2026-07-02T00:00:00.000Z',
+                    },
+                    {
+                        recipeId: 'recipe-3',
+                        userName: 'Bob',
+                        rating: 4,
+                        timestamp: '2026-07-02T00:00:00.000Z',
+                    },
+                ])
+            );
+
+            const parseSpy = vi.spyOn(JSON, 'parse');
+            try {
+                // Cold-start lookups across multiple recipes should parse each storage key at most once.
+                for (const id of ['recipe-1', 'recipe-2', 'recipe-3', 'recipe-4']) {
+                    getAverageRating(id);
+                    getRatingCount(id);
+                    isFamilyApproved(id);
+                    getRatingsForRecipe(id);
+                }
+                expect(parseSpy).toHaveBeenCalledTimes(2);
+
+                // Steady-state lookups with unchanged storage strings should perform 0 JSON.parse calls.
+                parseSpy.mockClear();
+                for (const id of ['recipe-1', 'recipe-2', 'recipe-3', 'recipe-4']) {
+                    expect(getAverageRating(id)).toBeGreaterThanOrEqual(0);
+                    expect(getRatingCount(id)).toBeGreaterThanOrEqual(0);
+                    isFamilyApproved(id);
+                    getRatingsForRecipe(id);
+                }
+                expect(parseSpy).toHaveBeenCalledTimes(0);
+            } finally {
+                parseSpy.mockRestore();
+            }
+        });
+
+        it('immediately invalidates cache on setRating, setFamilyPrefsCache, and direct localStorage.setItem writes', () => {
+            seedFamilyCache([
+                { userId: 'dawn', displayName: 'Dawn', ratings: { 'recipe-1': 4 }, notes: [] },
+            ]);
+            expect(getAverageRating('recipe-1')).toBe(4);
+            expect(getRatingCount('recipe-1')).toBe(1);
+            expect(isFamilyApproved('recipe-1')).toBe(false);
+
+            // 1. setRating write
+            setRating('recipe-1', 'Bob', 5);
+            expect(getAverageRating('recipe-1')).toBe(4.5);
+            expect(getRatingCount('recipe-1')).toBe(2);
+            expect(isFamilyApproved('recipe-1')).toBe(false);
+
+            // 2. setFamilyPrefsCache write
+            setFamilyPrefsCache({
+                fetchedAt: '2026-07-03T00:00:00.000Z',
+                members: [
+                    { userId: 'dawn', displayName: 'Dawn', ratings: { 'recipe-1': 5 }, notes: [] },
+                    { userId: 'wren', displayName: 'Wren', ratings: { 'recipe-1': 4 }, notes: [] },
+                ],
+            });
+            expect(getRatingCount('recipe-1')).toBe(3);
+            expect(getAverageRating('recipe-1')).toBeCloseTo((5 + 4 + 5) / 3);
+            expect(isFamilyApproved('recipe-1')).toBe(true);
+
+            // 3. Direct localStorage.setItem write (e.g. applyMergedPrefsToLocal or cross-tab sync)
+            localStorage.setItem(
+                RATINGS_KEY,
+                JSON.stringify([
+                    {
+                        recipeId: 'recipe-1',
+                        userName: 'Bob',
+                        rating: 2,
+                        timestamp: '2026-07-04T00:00:00.000Z',
+                    },
+                ])
+            );
+            expect(getRatingCount('recipe-1')).toBe(3);
+            expect(getAverageRating('recipe-1')).toBeCloseTo((5 + 4 + 2) / 3);
+            expect(isFamilyApproved('recipe-1')).toBe(false);
+        });
+
+        it('returns defensive copies from getAllRatings and getRatingsForRecipe so mutations cannot corrupt caches', () => {
+            setRating('recipe-1', 'Alice', 5);
+
+            const all = getAllRatings();
+            all[0]!.rating = 1;
+            all.push({
+                recipeId: 'recipe-1',
+                userName: 'Injected',
+                rating: 1,
+                timestamp: '2026-07-04T00:00:00.000Z',
+            });
+
+            const forRecipe = getRatingsForRecipe('recipe-1');
+            expect(forRecipe).toHaveLength(1);
+            expect(forRecipe[0]!.rating).toBe(5);
+
+            forRecipe[0]!.rating = 1;
+            forRecipe.pop();
+
+            expect(getRatingCount('recipe-1')).toBe(1);
+            expect(getAverageRating('recipe-1')).toBe(5);
+            expect(getAllRatings()).toHaveLength(1);
+            expect(getAllRatings()[0]!.rating).toBe(5);
         });
     });
 });

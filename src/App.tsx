@@ -1454,10 +1454,21 @@ const App: React.FC = () => {
     );
 
     const browseShelves = useMemo<BrowseShelf[]>(() => {
-        const byRating = (recipe: Recipe) => getAverageRating(recipe.id);
-        const familyFavorites = recipes
-            .filter((recipe) => isFamilyApproved(recipe.id) || recipe.tags?.includes('family-favorite') || recipe.collections?.includes('Family favorites'))
-            .sort((a, b) => byRating(b) - byRating(a) || a.title.localeCompare(b.title))
+        const familyFavoriteCandidates = recipes.filter(
+            (recipe) =>
+                isFamilyApproved(recipe.id) ||
+                recipe.tags?.includes('family-favorite') ||
+                recipe.collections?.includes('Family favorites')
+        );
+        const ratingById = new Map<string, number>(
+            familyFavoriteCandidates.map((recipe) => [recipe.id, getAverageRating(recipe.id)])
+        );
+        const familyFavorites = familyFavoriteCandidates
+            .sort(
+                (a, b) =>
+                    (ratingById.get(b.id) ?? 0) - (ratingById.get(a.id) ?? 0) ||
+                    a.title.localeCompare(b.title)
+            )
             .slice(0, 8);
         const weeknight = recipes
             .filter((recipe) => recipe.tags?.includes('quick') || recipe.collections?.includes('Weeknight friendly') || /\b(15|20|25|30)\b/.test(`${recipe.prepTime ?? ''} ${recipe.cookTime ?? ''}`))

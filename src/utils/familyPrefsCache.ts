@@ -39,18 +39,47 @@ function isValidMember(raw: unknown): raw is FamilyMemberPrefs {
     );
 }
 
+let cachedRaw: string | null = null;
+let cachedValue: FamilyPrefsCache | null = null;
+let hasCachedEntry = false;
+
 export function getFamilyPrefsCache(): FamilyPrefsCache | null {
+    let raw: string | null;
     try {
-        const raw = localStorage.getItem(FAMILY_PREFS_CACHE_KEY);
-        if (!raw) return null;
+        raw = localStorage.getItem(FAMILY_PREFS_CACHE_KEY);
+    } catch {
+        return null;
+    }
+    if (!raw) {
+        cachedRaw = null;
+        cachedValue = null;
+        hasCachedEntry = false;
+        return null;
+    }
+    if (hasCachedEntry && raw === cachedRaw) {
+        return cachedValue;
+    }
+    try {
         const parsed = JSON.parse(raw) as FamilyPrefsCache;
-        if (!parsed || !Array.isArray(parsed.members)) return null;
+        if (!parsed || !Array.isArray(parsed.members)) {
+            cachedRaw = raw;
+            cachedValue = null;
+            hasCachedEntry = true;
+            return null;
+        }
         // Drop malformed member entries so readers never crash on a stale cache.
-        return {
+        const normalized: FamilyPrefsCache = {
             fetchedAt: typeof parsed.fetchedAt === 'string' ? parsed.fetchedAt : '',
             members: parsed.members.filter(isValidMember),
         };
+        cachedRaw = raw;
+        cachedValue = normalized;
+        hasCachedEntry = true;
+        return normalized;
     } catch {
+        cachedRaw = raw;
+        cachedValue = null;
+        hasCachedEntry = true;
         return null;
     }
 }
