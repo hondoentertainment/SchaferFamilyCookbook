@@ -1,18 +1,125 @@
 import { STORAGE_KEYS } from '../constants/storage';
 import { notifyPrefsChanged, deriveUserId } from '../services/prefsChangeBus';
-import { getFamilyPrefsCache, displayNameFromSlug } from './familyPrefsCache';
+import {
+  getFamilyPrefsCache,
+  displayNameFromSlug,
+  type FamilyPrefsCache,
+} from './familyPrefsCache';
 import type { RecipeRating, RecipeNote } from '../types';
 
 // --- Ratings ---
 
-export function getAllRatings(): RecipeRating[] {
+const EMPTY_RATINGS: readonly RecipeRating[] = [];
+
+let cachedRatingsRaw: string | null = null;
+let cachedLocalRatings: readonly RecipeRating[] = EMPTY_RATINGS;
+let hasCachedLocalRatings = false;
+
+function getCachedLocalRatings(): readonly RecipeRating[] {
+  let raw: string | null;
   try {
-    const raw = localStorage.getItem(STORAGE_KEYS.ratings);
-    if (!raw) return [];
-    return JSON.parse(raw) as RecipeRating[];
+    raw = localStorage.getItem(STORAGE_KEYS.ratings);
   } catch {
-    return [];
+    return EMPTY_RATINGS;
   }
+  if (!raw) {
+    cachedRatingsRaw = null;
+    cachedLocalRatings = EMPTY_RATINGS;
+    hasCachedLocalRatings = false;
+    return EMPTY_RATINGS;
+  }
+  if (hasCachedLocalRatings && raw === cachedRatingsRaw) {
+    return cachedLocalRatings;
+  }
+  try {
+    const parsed = JSON.parse(raw);
+    cachedRatingsRaw = raw;
+    cachedLocalRatings = Array.isArray(parsed) ? (parsed as RecipeRating[]) : EMPTY_RATINGS;
+    hasCachedLocalRatings = true;
+    return cachedLocalRatings;
+  } catch {
+    cachedRatingsRaw = raw;
+    cachedLocalRatings = EMPTY_RATINGS;
+    hasCachedLocalRatings = true;
+    return EMPTY_RATINGS;
+  }
+}
+
+interface RecipeRatingSummary {
+  ratings: RecipeRating[];
+  average: number;
+  count: number;
+  familyApproved: boolean;
+}
+
+let indexedFamilyCache: FamilyPrefsCache | null | undefined = undefined;
+let indexedLocalRatings: readonly RecipeRating[] | undefined = undefined;
+let ratingSummaryIndex: Map<string, RecipeRatingSummary> = new Map();
+
+function getRatingSummaryIndex(): Map<string, RecipeRatingSummary> {
+  const familyCache = getFamilyPrefsCache();
+  const localRatings = getCachedLocalRatings();
+  if (familyCache === indexedFamilyCache && localRatings === indexedLocalRatings) {
+    return ratingSummaryIndex;
+  }
+
+  const byRecipe = new Map<string, Map<string, RecipeRating>>();
+  if (familyCache) {
+    for (const member of familyCache.members) {
+      const userName = member.displayName || displayNameFromSlug(member.userId);
+      for (const [recipeId, rating] of Object.entries(member.ratings)) {
+        if (typeof rating === 'number' && Number.isFinite(rating)) {
+          let byUser = byRecipe.get(recipeId);
+          if (!byUser) {
+            byUser = new Map<string, RecipeRating>();
+            byRecipe.set(recipeId, byUser);
+          }
+          byUser.set(member.userId, {
+            recipeId,
+            userName,
+            rating: Math.max(1, Math.min(5, rating)),
+            timestamp: familyCache.fetchedAt,
+          });
+        }
+      }
+    }
+  }
+
+  for (const r of localRatings) {
+    let byUser = byRecipe.get(r.recipeId);
+    if (!byUser) {
+      byUser = new Map<string, RecipeRating>();
+      byRecipe.set(r.recipeId, byUser);
+    }
+    byUser.set(deriveUserId(r.userName) ?? r.userName, r);
+  }
+
+  const nextIndex = new Map<string, RecipeRatingSummary>();
+  for (const [recipeId, byUser] of byRecipe) {
+    const ratings = [...byUser.values()];
+    let sum = 0;
+    let highRatings = 0;
+    for (const r of ratings) {
+      sum += r.rating;
+      if (r.rating >= 4) highRatings += 1;
+    }
+    const count = ratings.length;
+    nextIndex.set(recipeId, {
+      ratings,
+      average: count === 0 ? 0 : sum / count,
+      count,
+      familyApproved: highRatings >= 3,
+    });
+  }
+
+  indexedFamilyCache = familyCache;
+  indexedLocalRatings = localRatings;
+  ratingSummaryIndex = nextIndex;
+  return ratingSummaryIndex;
+}
+
+export function getAllRatings(): RecipeRating[] {
+  return getCachedLocalRatings().map((r) => ({ ...r }));
 }
 
 /**
@@ -22,36 +129,16 @@ export function getAllRatings(): RecipeRating[] {
  * fresh for users who rate on this device.
  */
 export function getRatingsForRecipe(recipeId: string): RecipeRating[] {
-  const byUser = new Map<string, RecipeRating>();
-  const cache = getFamilyPrefsCache();
-  if (cache) {
-    for (const member of cache.members) {
-      const rating = member.ratings[recipeId];
-      if (typeof rating === 'number' && Number.isFinite(rating)) {
-        byUser.set(member.userId, {
-          recipeId,
-          userName: member.displayName || displayNameFromSlug(member.userId),
-          rating: Math.max(1, Math.min(5, rating)),
-          timestamp: cache.fetchedAt,
-        });
-      }
-    }
-  }
-  for (const r of getAllRatings()) {
-    if (r.recipeId !== recipeId) continue;
-    byUser.set(deriveUserId(r.userName) ?? r.userName, r);
-  }
-  return [...byUser.values()];
+  const summary = getRatingSummaryIndex().get(recipeId);
+  return summary ? summary.ratings.map((r) => ({ ...r })) : [];
 }
 
 export function getAverageRating(recipeId: string): number {
-  const ratings = getRatingsForRecipe(recipeId);
-  if (ratings.length === 0) return 0;
-  return ratings.reduce((sum, r) => sum + r.rating, 0) / ratings.length;
+  return getRatingSummaryIndex().get(recipeId)?.average ?? 0;
 }
 
 export function getRatingCount(recipeId: string): number {
-  return getRatingsForRecipe(recipeId).length;
+  return getRatingSummaryIndex().get(recipeId)?.count ?? 0;
 }
 
 export function setRating(recipeId: string, userName: string, rating: number): RecipeRating[] {
@@ -74,7 +161,7 @@ export function setRating(recipeId: string, userName: string, rating: number): R
 }
 
 export function getUserRating(recipeId: string, userName: string): number {
-  const all = getAllRatings();
+  const all = getCachedLocalRatings();
   const entry = all.find((r) => r.recipeId === recipeId && r.userName === userName);
   if (entry) return entry.rating;
   // Fall back to the family cache: on a fresh device the user's own rating
@@ -89,9 +176,7 @@ export function getUserRating(recipeId: string, userName: string): number {
 }
 
 export function isFamilyApproved(recipeId: string): boolean {
-  const ratings = getRatingsForRecipe(recipeId);
-  const highRatings = ratings.filter((r) => r.rating >= 4);
-  return highRatings.length >= 3;
+  return getRatingSummaryIndex().get(recipeId)?.familyApproved ?? false;
 }
 
 // --- Notes ---
