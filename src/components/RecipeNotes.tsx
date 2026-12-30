@@ -67,7 +67,7 @@ export const RecipeNotes: React.FC<RecipeNotesProps> = ({ recipeId, recipeTitle,
       </div>
 
       {notes.length === 0 ? (
-        <p className="text-sm text-stone-400 font-serif italic py-2">
+        <p className="text-sm text-ink-muted font-serif italic py-2">
           No notes yet. Be the first to share a tip!
         </p>
       ) : (
@@ -80,7 +80,7 @@ export const RecipeNotes: React.FC<RecipeNotesProps> = ({ recipeId, recipeTitle,
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
                   <span className="text-xs font-bold text-[var(--color-brand)] dark:text-emerald-400">{note.userName}</span>
-                  <span className="text-[10px] text-stone-400">{formatTimeAgo(note.timestamp)}</span>
+                  <span className="text-[10px] text-ink-muted">{formatTimeAgo(note.timestamp)}</span>
                 </div>
                 <p className="text-sm text-stone-700 dark:text-stone-300 font-serif italic">{note.text}</p>
               </div>
@@ -88,7 +88,7 @@ export const RecipeNotes: React.FC<RecipeNotesProps> = ({ recipeId, recipeTitle,
                 <button
                   type="button"
                   onClick={() => handleDelete(note.id)}
-                  className="text-stone-300 hover:text-red-500 transition-colors text-sm self-start min-w-[2rem] min-h-[2rem] flex items-center justify-center"
+                  className="text-ink-muted hover:text-red-500 transition-colors text-sm self-start min-w-[2rem] min-h-[2rem] flex items-center justify-center"
                   aria-label="Delete note"
                 >
                   ✕

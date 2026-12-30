@@ -155,7 +155,7 @@ export const ContributorSpotlight: React.FC<ContributorSpotlightProps> = ({
             All Recipes
           </h3>
           {contributorRecipes.length === 0 ? (
-            <p className="text-sm text-stone-400 font-serif italic text-center py-4">
+            <p className="text-sm text-ink-muted font-serif italic text-center py-4">
               No recipes from this contributor yet.
             </p>
           ) : (
@@ -170,7 +170,7 @@ export const ContributorSpotlight: React.FC<ContributorSpotlightProps> = ({
                   <p className="font-serif italic text-sm text-stone-700 dark:text-stone-300 truncate">
                     {r.title}
                   </p>
-                  <p className="text-[10px] text-stone-400 uppercase tracking-widest">{r.category}</p>
+                  <p className="text-[10px] text-ink-muted uppercase tracking-widest">{r.category}</p>
                 </button>
               ))}
             </div>

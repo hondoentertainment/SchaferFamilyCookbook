@@ -156,7 +156,7 @@ export const GalleryUploadPanel: React.FC<GalleryUploadPanelProps> = ({
                     <span className="label text-center text-[var(--color-brand)] dark:text-emerald-200">
                         {file ? file.name : 'No photo selected yet'}
                     </span>
-                    <span className="text-[10px] text-stone-400">Max 25 MB</span>
+                    <span className="text-[10px] text-ink-muted">Max 25 MB</span>
                 </div>
 
                 <p id="gallery-upload-hint" className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">

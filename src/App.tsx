@@ -1975,7 +1975,7 @@ const App: React.FC = () => {
                                             {currentUser?.role === 'admin' && (
                                                 <button
                                                     onClick={(e) => { e.stopPropagation(); setGalleryDeleteConfirm(item); }}
-                                                    className="w-11 h-11 min-w-[2.75rem] min-h-[2.75rem] flex items-center justify-center text-stone-300 hover:text-red-500 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)] rounded-full transition-opacity"
+                                                    className="w-11 h-11 min-w-[2.75rem] min-h-[2.75rem] flex items-center justify-center text-ink-muted hover:text-red-500 md:opacity-0 md:group-hover:opacity-100 focus:opacity-100 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)] rounded-full transition-opacity"
                                                     aria-label={`Remove "${item.caption}" from gallery`}
                                                     title="Remove from gallery"
                                                 >

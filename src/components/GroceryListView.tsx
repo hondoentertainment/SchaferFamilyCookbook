@@ -265,7 +265,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                     value={manualText}
                     onChange={(e) => setManualText(e.target.value)}
                     placeholder="Add an item (e.g. 2 lemons)"
-                    className="flex-1 min-h-11 px-5 py-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-full text-base font-serif italic placeholder:text-stone-400 dark:placeholder:text-stone-500 text-stone-800 dark:text-stone-100 outline-none focus:ring-2 focus:ring-[var(--color-brand)]/20"
+                    className="flex-1 min-h-11 px-5 py-3 bg-white dark:bg-stone-900 border border-stone-200 dark:border-stone-700 rounded-full text-base font-serif italic placeholder:text-ink-muted text-stone-800 dark:text-stone-100 outline-none focus:ring-2 focus:ring-[var(--color-brand)]/20"
                 />
                 <button
                     type="submit"
@@ -322,7 +322,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                                 From a collection
                             </button>
                         )}
-                        <p className="w-full text-xs text-stone-400 dark:text-stone-500 text-center">
+                        <p className="w-full text-xs text-ink-muted text-center">
                             Open any recipe and use “Add to grocery list” from the ingredients section, or build a list from Meal Plan.
                         </p>
                     </div>
@@ -346,7 +346,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                                 <h3 className="text-[11px] font-black uppercase tracking-widest text-stone-500 dark:text-stone-400 truncate">
                                     {group.title}
                                 </h3>
-                                <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400 dark:text-stone-500 tabular-nums">
+                                <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted tabular-nums">
                                     {group.items.length} left
                                 </span>
                             </header>
@@ -380,7 +380,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                                             type="button"
                                             onClick={() => handleRemove(item.id, item.text)}
                                             aria-label={`Remove ${item.text}`}
-                                            className="btn btn-icon btn-secondary text-stone-400 hover:text-red-500 dark:hover:text-red-400"
+                                            className="btn btn-icon btn-secondary text-ink-muted hover:text-red-500 dark:hover:text-red-400"
                                             title="Remove"
                                         >
                                             <span className="text-lg leading-none">×</span>
@@ -417,7 +417,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                                                 aria-label={`Mark "${item.text}" as not bought`}
                                                 className="w-6 h-6 rounded accent-[var(--color-brand)] shrink-0"
                                             />
-                                            <span className="text-sm line-through text-stone-400 dark:text-stone-500 flex-1 min-w-0 break-words">
+                                            <span className="text-sm line-through text-ink-muted flex-1 min-w-0 break-words">
                                                 {item.text}
                                                 {item.recipeTitle && (
                                                     <span className="block text-[10px] not-italic uppercase tracking-widest mt-0.5">
@@ -430,7 +430,7 @@ export const GroceryListView: React.FC<GroceryListViewProps> = ({
                                             type="button"
                                             onClick={() => handleRemove(item.id, item.text)}
                                             aria-label={`Remove ${item.text}`}
-                                            className="btn btn-icon btn-secondary text-stone-300 hover:text-red-500"
+                                            className="btn btn-icon btn-secondary text-ink-muted hover:text-red-500"
                                         >
                                             ×
                                         </button>

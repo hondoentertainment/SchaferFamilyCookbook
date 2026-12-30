@@ -158,7 +158,7 @@ export const ContributorsView: React.FC<ContributorsViewProps> = ({
                         placeholder="Search contributors…"
                         value={search}
                         onChange={e => setSearch(e.target.value)}
-                        className="w-full max-w-md px-6 py-4 bg-white/80 dark:bg-[var(--input-bg)] backdrop-blur border border-stone-200 dark:border-stone-700 rounded-full shadow-sm outline-none text-base text-stone-700 dark:text-stone-200 placeholder:text-stone-500 dark:placeholder:text-stone-500 focus:ring-2 focus:ring-[var(--color-brand)]/20 focus:border-[var(--color-brand)] transition-colors"
+                        className="w-full max-w-md px-6 py-4 bg-white/80 dark:bg-[var(--input-bg)] backdrop-blur border border-stone-200 dark:border-stone-700 rounded-full shadow-sm outline-none text-base text-stone-700 dark:text-stone-200 placeholder:text-ink-muted focus:ring-2 focus:ring-[var(--color-brand)]/20 focus:border-[var(--color-brand)] transition-colors"
                         aria-describedby={search ? "search-results" : undefined}
                     />
                     {search && (
@@ -232,7 +232,7 @@ export const ContributorsView: React.FC<ContributorsViewProps> = ({
                                         )}
                                     </div>
                                     <h3 className="text-2xl md:text-3xl font-serif italic text-[var(--color-brand)] dark:text-emerald-300">{stat.name}</h3>
-                                    <p className="text-[10px] uppercase tracking-widest text-stone-400 dark:text-stone-500 mt-1 mb-4">
+                                    <p className="text-[10px] uppercase tracking-widest text-ink-muted mt-1 mb-4">
                                         Archive Contributor
                                     </p>
                                     <div className="flex flex-wrap justify-center gap-2 mb-6 flex-1">

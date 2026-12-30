@@ -239,7 +239,7 @@ const OverflowMealPlanPicker: React.FC<{ recipeId: string; onAdded?: () => void;
                                 }`}
                             >
                                 <span className="flex-1 truncate">{dayLabel(d, i)}</span>
-                                <span className="text-[10px] text-stone-400">
+                                <span className="text-[10px] text-ink-muted">
                                     {d.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}
                                 </span>
                                 {already && <span className="text-[10px] text-emerald-500">Added</span>}
@@ -816,7 +816,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                     const checked = checkedIngredients.has(i);
                     return (
                         <li key={`${ing}-${i}`}>
-                            <label className={`flex items-start gap-3 rounded-2xl p-3 min-h-11 cursor-pointer transition-colors ${checked ? 'bg-emerald-50 dark:bg-emerald-900/30 text-stone-400 line-through' : 'hover:bg-stone-50 dark:hover:bg-[var(--bg-tertiary)] text-stone-700 dark:text-stone-200'}`}>
+                            <label className={`flex items-start gap-3 rounded-2xl p-3 min-h-11 cursor-pointer transition-colors ${checked ? 'bg-emerald-50 dark:bg-emerald-900/30 text-ink-muted line-through' : 'hover:bg-stone-50 dark:hover:bg-[var(--bg-tertiary)] text-stone-700 dark:text-stone-200'}`}>
                                 <input
                                     type="checkbox"
                                     checked={checked}
@@ -1390,7 +1390,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                                                     className={`flex w-11 h-11 min-w-11 min-h-11 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors peer-focus-visible:ring-2 peer-focus-visible:ring-[var(--color-brand)] ${
                                                                         stepDone
                                                                             ? 'bg-[var(--color-brand)] border-[var(--color-brand)] text-white'
-                                                                            : 'border-stone-300 dark:border-stone-600 text-stone-400'
+                                                                            : 'border-stone-300 dark:border-stone-600 text-ink-muted'
                                                                     }`}
                                                                 >
                                                                     {stepDone ? '✓' : (i + 1).toString()}
@@ -1406,7 +1406,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                                                 data-testid={`recipe-step-text-${i}`}
                                                                 className={`${detailMode === 'cook' ? 'text-xl md:text-2xl' : 'text-lg md:text-xl'} leading-relaxed ${
                                                                 stepDone && detailMode === 'cook'
-                                                                    ? 'text-stone-400 line-through dark:text-stone-500'
+                                                                    ? 'text-ink-muted line-through'
                                                                     : 'text-stone-800 dark:text-stone-100'
                                                             }`}>
                                                                 {step}
@@ -1599,7 +1599,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                     onClick={() => { hapticLight(); onNavigate(prevRecipe); }}
                                     className="flex-1 min-h-11 px-3 py-2 rounded-xl border border-stone-200 dark:border-[var(--border-color)] text-left text-xs text-stone-600 dark:text-stone-300 truncate"
                                 >
-                                    <span className="block label text-stone-400">Previous</span>
+                                    <span className="block label text-ink-muted">Previous</span>
                                     <span className="font-serif italic text-[var(--color-brand)] dark:text-emerald-200 truncate">{prevRecipe.title}</span>
                                 </button>
                             ) : (
@@ -1612,7 +1612,7 @@ export const RecipeModal: React.FC<RecipeModalProps> = ({
                                     onClick={() => { hapticLight(); onNavigate(nextRecipe); }}
                                     className="flex-1 min-h-11 px-3 py-2 rounded-xl border border-stone-200 dark:border-[var(--border-color)] text-right text-xs text-stone-600 dark:text-stone-300 truncate"
                                 >
-                                    <span className="block label text-stone-400">Next</span>
+                                    <span className="block label text-ink-muted">Next</span>
                                     <span className="font-serif italic text-[var(--color-brand)] dark:text-emerald-200 truncate">{nextRecipe.title}</span>
                                 </button>
                             ) : null}

@@ -13,7 +13,7 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ maxItems = 15 }) => 
     return (
       <div className="text-center py-8 space-y-3">
         <span className="text-3xl">📢</span>
-        <p className="text-sm text-stone-400 font-serif italic">
+        <p className="text-sm text-ink-muted font-serif italic">
           No activity yet. Rate a recipe or leave a note to get started!
         </p>
       </div>
@@ -33,7 +33,7 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ maxItems = 15 }) => 
               <span className="font-bold text-[var(--color-brand)] dark:text-emerald-400">{event.userName}</span>{' '}
               {event.detail}
             </p>
-            <time className="text-[10px] text-stone-400">{formatTimeAgo(event.timestamp)}</time>
+            <time className="text-[10px] text-ink-muted">{formatTimeAgo(event.timestamp)}</time>
           </div>
         </li>
       ))}

@@ -221,7 +221,7 @@ const StatCard: React.FC<{ value: React.ReactNode; label: string; hint?: string 
             {label}
         </span>
         {hint && (
-            <span className="text-[10px] font-serif italic text-stone-400 dark:text-stone-500">{hint}</span>
+            <span className="text-[10px] font-serif italic text-ink-muted">{hint}</span>
         )}
     </div>
 );
@@ -253,12 +253,12 @@ const RecipeRow: React.FC<{ recipe: Recipe; onView?: (r: Recipe) => void; rightS
                 <h4 className="font-serif italic text-[var(--color-brand)] dark:text-emerald-200 text-lg md:text-xl truncate">
                     {recipe.title}
                 </h4>
-                <span className="text-[9px] font-black uppercase tracking-widest text-stone-400">
+                <span className="text-[9px] font-black uppercase tracking-widest text-ink-muted">
                     {recipe.category}
                 </span>
             </div>
             {rightSlot ?? (
-                <span className="text-stone-400 group-hover:text-[var(--color-brand)] transition-colors">→</span>
+                <span className="text-ink-muted group-hover:text-[var(--color-brand)] transition-colors">→</span>
             )}
         </>
     );
@@ -588,7 +588,7 @@ export const ProfileView: React.FC<ProfileViewProps> = (props) => {
                                     {archiveProvider === 'firebase' ? 'Family cloud sync' : 'On this device'}
                                 </span>
                                 {currentUser.email && (
-                                    <span className="text-xs text-stone-400 dark:text-stone-500 font-serif italic truncate max-w-full">
+                                    <span className="text-xs text-ink-muted font-serif italic truncate max-w-full">
                                         {currentUser.email}
                                     </span>
                                 )}
@@ -692,8 +692,8 @@ export const ProfileView: React.FC<ProfileViewProps> = (props) => {
                             {favoriteRecipes.length === 0 && (
                                 <div className="py-8 text-center border-2 border-dashed border-stone-100 dark:border-[var(--border-color)] rounded-[2rem] space-y-2">
                                     <span className="text-4xl block">🤍</span>
-                                    <p className="text-stone-400 font-serif italic text-base">No favorites yet</p>
-                                    <p className="text-xs text-stone-400 max-w-xs mx-auto">
+                                    <p className="text-ink-muted font-serif italic text-base">No favorites yet</p>
+                                    <p className="text-xs text-ink-muted max-w-xs mx-auto">
                                         Tap the heart on any recipe card to save it here for quick access.
                                     </p>
                                 </div>
@@ -708,7 +708,7 @@ export const ProfileView: React.FC<ProfileViewProps> = (props) => {
                             ))}
                             {recentRecipes.length === 0 && (
                                 <div className="py-8 text-center border-2 border-dashed border-stone-100 dark:border-[var(--border-color)] rounded-[2rem]">
-                                    <p className="text-stone-400 font-serif italic text-base">
+                                    <p className="text-ink-muted font-serif italic text-base">
                                         The recipes you open most recently will gather here.
                                     </p>
                                 </div>
@@ -728,7 +728,7 @@ export const ProfileView: React.FC<ProfileViewProps> = (props) => {
                                             <button
                                                 type="button"
                                                 onClick={() => onEditRecipe(recipe)}
-                                                className="p-3 min-w-11 min-h-11 bg-stone-50 dark:bg-[var(--bg-tertiary)] text-stone-400 rounded-2xl hover:bg-[var(--color-brand)] hover:text-white transition-all text-sm shadow-inner shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--color-brand)] focus-visible:ring-offset-2 motion-reduce:transition-none"
+                                                className="p-3 min-w-11 min-h-11 bg-stone-50 dark:bg-[var(--bg-tertiary)] text-ink-muted rounded-2xl hover:bg-[var(--color-brand)] hover:text-white transition-all text-sm shadow-inner shrink-0 focus-visible:ring-2 focus-visible:ring-[var(--color-brand)] focus-visible:ring-offset-2 motion-reduce:transition-none"
                                                 title="Edit recipe"
                                                 aria-label="Edit recipe"
                                             >
@@ -736,7 +736,7 @@ export const ProfileView: React.FC<ProfileViewProps> = (props) => {
                                             </button>
                                         ) : (
                                             <span
-                                                className="p-3 text-stone-300 text-xs italic shrink-0"
+                                                className="p-3 text-ink-muted text-xs italic shrink-0"
                                                 title="Contact an administrator to request edits"
                                             >
                                                 View only
@@ -747,7 +747,7 @@ export const ProfileView: React.FC<ProfileViewProps> = (props) => {
                             ))}
                             {userRecipes.length === 0 && (
                                 <div className="py-8 text-center border-2 border-dashed border-stone-100 dark:border-[var(--border-color)] rounded-[2rem]">
-                                    <p className="text-stone-400 font-serif italic text-base">
+                                    <p className="text-ink-muted font-serif italic text-base">
                                         When you contribute a recipe, it will be added to your family shelf here.
                                     </p>
                                 </div>
@@ -773,7 +773,7 @@ export const ProfileView: React.FC<ProfileViewProps> = (props) => {
                                             {entry.type}{' '}
                                             <span className="italic font-serif">"{entry.itemName}"</span>
                                         </p>
-                                        <p className="text-[9px] md:label text-stone-300">
+                                        <p className="text-[9px] md:label text-ink-muted">
                                             {new Date(entry.timestamp).toLocaleDateString()}
                                         </p>
                                     </div>
@@ -781,7 +781,7 @@ export const ProfileView: React.FC<ProfileViewProps> = (props) => {
                             ))}
                             {userHistory.length === 0 && (
                                 <div className="py-8 text-center border-2 border-dashed border-stone-100 dark:border-[var(--border-color)] rounded-[2rem]">
-                                    <p className="text-stone-400 font-serif italic text-base">
+                                    <p className="text-ink-muted font-serif italic text-base">
                                         Your contributions and updates will appear here as the archive grows.
                                     </p>
                                 </div>

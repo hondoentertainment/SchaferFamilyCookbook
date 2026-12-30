@@ -116,7 +116,7 @@ export const CookbookPrintView: React.FC<CookbookPrintViewProps> = ({ recipes, o
                         {recipes.length} recipes from {contributorCount} family cook
                         {contributorCount === 1 ? '' : 's'}, gathered with love.
                     </p>
-                    <p className="text-xs uppercase tracking-widest text-stone-400">Printed {year}</p>
+                    <p className="text-xs uppercase tracking-widest text-ink-muted">Printed {year}</p>
                 </section>
 
                 {/* Table of contents */}
@@ -198,7 +198,7 @@ export const CookbookPrintView: React.FC<CookbookPrintViewProps> = ({ recipes, o
                     </section>
                 ))}
 
-                <footer className="px-10 py-12 text-center text-xs uppercase tracking-widest text-stone-400">
+                <footer className="px-10 py-12 text-center text-xs uppercase tracking-widest text-ink-muted">
                     {siteConfig.siteName} · {year}
                 </footer>
             </div>
