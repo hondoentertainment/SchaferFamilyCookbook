@@ -563,7 +563,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                             <span className="font-bold">{evt.userName}</span>{' '}
                                             <span className="text-stone-500 dark:text-stone-400">{evt.detail}</span>
                                         </p>
-                                        <p className="text-[10px] uppercase tracking-widest text-stone-400 mt-0.5">{formatTimeAgo(evt.timestamp)}</p>
+                                        <p className="text-[10px] uppercase tracking-widest text-ink-muted mt-0.5">{formatTimeAgo(evt.timestamp)}</p>
                                     </div>
                                 </li>
                             ))}
@@ -604,7 +604,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                                     />
                                     <div className="flex-1 min-w-0">
                                         <p className="font-serif italic text-stone-700 dark:text-stone-200 truncate">{c.name}</p>
-                                        <p className="text-[10px] uppercase tracking-widest text-stone-400">{c.count} recipe{c.count !== 1 ? 's' : ''}</p>
+                                        <p className="text-[10px] uppercase tracking-widest text-ink-muted">{c.count} recipe{c.count !== 1 ? 's' : ''}</p>
                                     </div>
                                 </button>
                             </li>

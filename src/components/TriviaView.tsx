@@ -51,7 +51,7 @@ function FamilyLeaderboard({
                 <span id={headerId} className="label text-stone-500 dark:text-stone-300">
                     🏆 Family Leaderboard
                 </span>
-                <span aria-hidden="true" className="text-stone-400 dark:text-stone-500 text-xs">
+                <span aria-hidden="true" className="text-ink-muted text-xs">
                     {open ? '▾' : '▸'}
                 </span>
             </button>
@@ -63,7 +63,7 @@ function FamilyLeaderboard({
                 >
                     {status === 'unavailable' && (
                         <div className="py-4 space-y-3" role="status">
-                            <p className="text-sm font-serif italic text-stone-400 dark:text-stone-500">
+                            <p className="text-sm font-serif italic text-ink-muted">
                                 Leaderboard unavailable offline.
                             </p>
                             <p className="text-xs text-stone-500 dark:text-stone-400 leading-relaxed">
@@ -106,7 +106,7 @@ function FamilyLeaderboard({
                     )}
 
                     {status === 'ready' && entries.length === 0 && (
-                        <p className="text-sm font-serif italic text-stone-400 dark:text-stone-500 py-4">
+                        <p className="text-sm font-serif italic text-ink-muted py-4">
                             No scores yet — be the first to set the pace!
                         </p>
                     )}
@@ -125,7 +125,7 @@ function FamilyLeaderboard({
                                         }`}
                                     >
                                         <span className="flex items-center gap-3 min-w-0">
-                                            <span className="text-stone-400 dark:text-stone-500 w-6 text-right font-mono shrink-0">
+                                            <span className="text-ink-muted w-6 text-right font-mono shrink-0">
                                                 {i + 1}.
                                             </span>
                                             <span className="font-serif truncate text-stone-700 dark:text-stone-200">
@@ -139,7 +139,7 @@ function FamilyLeaderboard({
                                         </span>
                                         <span className="font-mono font-bold text-[var(--color-brand)] dark:text-[#A0C4A0] shrink-0 ml-2">
                                             {row.score}/{row.total}
-                                            <span className="ml-2 text-stone-400 dark:text-stone-500 text-xs">
+                                            <span className="ml-2 text-ink-muted text-xs">
                                                 {row.percentage}%
                                             </span>
                                         </span>
@@ -166,7 +166,7 @@ function Scoreboard({ scores, highlightId }: { scores: TriviaScore[]; highlightI
     if (scores.length === 0) return null;
     return (
         <div className="bg-white/80 dark:bg-stone-900/80 backdrop-blur-sm rounded-[2rem] p-6 border border-stone-100 dark:border-stone-800 shadow-lg">
-            <h4 className="label text-stone-400 dark:text-stone-500 mb-4">🏆 Legacy Scoreboard</h4>
+            <h4 className="label text-ink-muted mb-4">🏆 Legacy Scoreboard</h4>
             <ol className="space-y-2 max-h-48 overflow-y-auto">
                 {scores.map((s, i) => (
                     <li
@@ -176,7 +176,7 @@ function Scoreboard({ scores, highlightId }: { scores: TriviaScore[]; highlightI
                         }`}
                     >
                         <span className="flex items-center gap-3">
-                            <span className="text-stone-400 dark:text-stone-500 w-6 text-right font-mono">{i + 1}.</span>
+                            <span className="text-ink-muted w-6 text-right font-mono">{i + 1}.</span>
                             <span className="font-serif text-stone-700 dark:text-stone-200">{s.playerName}</span>
                             {s.id === highlightId && (
                                 <span className="text-[10px] uppercase tracking-widest text-[#A0522D] dark:text-[#F4A460]">(You)</span>
@@ -396,7 +396,7 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
             <div className="min-h-[60vh] flex flex-col items-center justify-center text-center space-y-6">
                 <span className="text-6xl">📖</span>
                 <h2 className="text-3xl font-serif italic text-[var(--color-brand)]">The Quiz Archive is Empty</h2>
-                <p className="text-stone-400 max-w-md italic">
+                <p className="text-ink-muted max-w-md italic">
                     No questions yet — browse family photos or the story while a custodian adds the next round.
                 </p>
                 <div className="empty-state-actions">
@@ -436,7 +436,7 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
                     >
                         Begin The Challenge
                     </button>
-                    <p className="text-[10px] text-stone-400 uppercase tracking-widest">Tip: press 1-4 on your keyboard to answer quickly</p>
+                    <p className="text-[10px] text-ink-muted uppercase tracking-widest">Tip: press 1-4 on your keyboard to answer quickly</p>
                 </div>
                 <div className="max-w-md mx-auto space-y-6">
                     <FamilyLeaderboard
@@ -460,7 +460,7 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
                 <div className="flex justify-between items-center">
                     <button
                         onClick={goBackToResults}
-                        className="label text-stone-400 hover:text-[var(--color-brand)] transition-colors"
+                        className="label text-ink-muted hover:text-[var(--color-brand)] transition-colors"
                     >
                         ← Back to results
                     </button>
@@ -474,13 +474,13 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
                     {log && (
                         <div className="space-y-4">
                             <div className={log.isCorrect ? 'p-4 rounded-2xl bg-[var(--color-brand)]/10 dark:bg-[var(--color-brand)]/20 border border-[var(--color-brand)]/30' : 'p-4 rounded-2xl bg-stone-100 dark:bg-stone-800 border border-stone-200 dark:border-stone-700'}>
-                                <p className="label text-stone-400 dark:text-stone-500 mb-1">Your answer</p>
+                                <p className="label text-ink-muted mb-1">Your answer</p>
                                 <p className="font-serif text-stone-700 dark:text-stone-200">{log.selectedOption}</p>
                                 {log.isCorrect ? <p className="text-sm text-[var(--color-brand)] font-medium mt-2">✓ Correct</p> : null}
                             </div>
                             {!log.isCorrect && (
                                 <div className="p-4 rounded-2xl bg-[var(--color-brand)]/5 dark:bg-[var(--color-brand)]/20 border border-[var(--color-brand)]/20">
-                                    <p className="label text-stone-400 dark:text-stone-500 mb-1">Correct answer</p>
+                                    <p className="label text-ink-muted mb-1">Correct answer</p>
                                     <p className="font-serif text-[var(--color-brand)] dark:text-emerald-300 font-medium">{q.answer}</p>
                                 </div>
                             )}
@@ -534,14 +534,14 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
                     <p className="text-stone-500 font-serif italic text-xl">
                         You scored <span className="text-[var(--color-brand)] font-bold">{score}</span> out of <span className="font-bold text-stone-700">{questions.length}</span> questions.
                     </p>
-                    <p className="text-lg font-serif text-[#F4A460] font-medium animate-in fade-in duration-700 delay-300">
+                    <p className="text-lg font-serif text-[#A0522D] dark:text-[#F4A460] font-medium animate-in fade-in duration-700 delay-300">
                         {celebratoryMessage}
                     </p>
                 </div>
 
                 {answerLog.length > 0 && (
                     <div className="bg-white dark:bg-[var(--card-bg)] rounded-[3rem] p-6 md:p-8 border border-stone-100 dark:border-stone-800 shadow-xl text-left">
-                        <h4 className="label text-stone-400 dark:text-stone-500 mb-4">Score breakdown</h4>
+                        <h4 className="label text-ink-muted mb-4">Score breakdown</h4>
                         <ul className="flex flex-wrap gap-2 list-none p-0 m-0" aria-label="Question results">
                             {answerLog.map((log, i) => (
                                 <li
@@ -589,7 +589,7 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
                             Review answers
                         </button>
                     </div>
-                    <p className="text-[10px] text-stone-300 italic">Scores saved to the family scoreboard.</p>
+                    <p className="text-[10px] text-ink-muted italic">Scores saved to the family scoreboard.</p>
                 </div>
             </div>
         );
@@ -612,9 +612,9 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
                     <span className="text-xs font-black uppercase tracking-widest text-[#A0522D]" role="status" aria-live="polite">
                         Question {currentQuestionIndex + 1} of {questions.length}
                     </span>
-                    <h2 className="text-sm font-serif italic text-stone-400">Archival Verification In Progress...</h2>
+                    <h2 className="text-sm font-serif italic text-ink-muted">Archival Verification In Progress...</h2>
                 </div>
-                <div className="text-xs font-black text-stone-300">Score: {score}</div>
+                <div className="text-xs font-black text-ink-muted">Score: {score}</div>
             </div>
 
             {/* Progress Bar */}
@@ -653,7 +653,7 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
                             </div>
                         ) : (
                             <div className="flex items-start gap-4">
-                                <span className="text-4xl text-stone-400 dark:text-stone-500">✗</span>
+                                <span className="text-4xl text-ink-muted">✗</span>
                                 <div className="flex-1">
                                     <span className="text-lg font-serif italic font-bold text-stone-600 dark:text-stone-300">Incorrect</span>
                                     <p className="text-sm text-stone-600 dark:text-stone-400 mt-1">
@@ -688,7 +688,7 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
                                 aria-label={`${String.fromCharCode(65 + i)}: ${opt}${isAnswered ? (isCorrect ? ' (Correct answer)' : isSelected ? ' (Your answer - incorrect)' : '') : ''}`}
                             >
                                 <span className="relative z-10 flex items-center gap-3">
-                                    <span className="label text-stone-400 dark:text-stone-500 shrink-0 w-6">
+                                    <span className="label text-ink-muted shrink-0 w-6">
                                         {i + 1}.
                                     </span>
                                     {opt}
@@ -699,7 +699,7 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
                         );
                     })}
                 </div>
-                <p className="text-center text-stone-400 text-xs mt-4 hidden md:block">Press 1–{currentQuestion.options.length} to answer</p>
+                <p className="text-center text-ink-muted text-xs mt-4 hidden md:block">Press 1–{currentQuestion.options.length} to answer</p>
 
                 {isAnswered && (
                     <div className="mt-12 pt-10 border-t border-stone-50 dark:border-stone-700 animate-in fade-in slide-in-from-top-4 duration-500 text-center space-y-8">
@@ -730,7 +730,7 @@ export const TriviaView: React.FC<TriviaViewProps> = ({ trivia, currentUser, isD
             </div>
 
             <div className="text-center">
-                <p className="text-[10px] text-stone-300 uppercase tracking-[0.3em]">Knowledge is the ingredient of survival.</p>
+                <p className="text-[10px] text-ink-muted uppercase tracking-[0.3em]">Knowledge is the ingredient of survival.</p>
             </div>
         </div>
     );

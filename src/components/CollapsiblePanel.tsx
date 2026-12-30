@@ -51,7 +51,7 @@ export const CollapsiblePanel: React.FC<CollapsiblePanelProps> = ({
                 <span id={id} className="label text-stone-500 dark:text-stone-400">
                     {title}
                 </span>
-                <span aria-hidden="true" className="text-stone-400 dark:text-stone-500 text-xs shrink-0">
+                <span aria-hidden="true" className="text-ink-muted text-xs shrink-0">
                     {open ? '▾' : '▸'}
                 </span>
             </button>

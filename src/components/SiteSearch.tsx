@@ -181,7 +181,7 @@ export const SiteSearch: React.FC<SiteSearchProps> = ({
             <label htmlFor={id} className="sr-only">
                 {SITE_SEARCH_LABEL}
             </label>
-            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 dark:text-stone-500">
+            <span className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-muted">
                 <SearchGlyph />
             </span>
             <input

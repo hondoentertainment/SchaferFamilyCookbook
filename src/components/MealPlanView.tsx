@@ -271,7 +271,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                   className="flex flex-1 min-w-0 items-center gap-3 text-left min-h-11"
                 >
                   <div className="flex flex-col items-center w-10 shrink-0">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-stone-400">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-ink-muted">
                       {date.toLocaleDateString(undefined, { weekday: 'short' })}
                     </span>
                     <span
@@ -283,13 +283,13 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm truncate ${dayEntries.length === 0 ? 'text-stone-400 dark:text-stone-500 font-serif italic' : isExpanded ? 'text-stone-500 dark:text-stone-400 text-xs uppercase tracking-widest font-bold' : 'text-stone-700 dark:text-stone-300'}`}>
+                    <p className={`text-sm truncate ${dayEntries.length === 0 ? 'text-ink-muted font-serif italic' : isExpanded ? 'text-stone-500 dark:text-stone-400 text-xs uppercase tracking-widest font-bold' : 'text-stone-700 dark:text-stone-300'}`}>
                       {isExpanded
                         ? `${dayEntries.length} recipe${dayEntries.length === 1 ? '' : 's'} planned`
                         : summary}
                     </p>
                   </div>
-                  <span aria-hidden className="text-stone-400 text-xs shrink-0">{isExpanded ? '▾' : '▸'}</span>
+                  <span aria-hidden className="text-ink-muted text-xs shrink-0">{isExpanded ? '▾' : '▸'}</span>
                 </button>
                 <button
                   type="button"
@@ -310,7 +310,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
               {isExpanded && (
                 <div className="px-4 pb-3 border-t border-stone-100 dark:border-[var(--border-color)] pt-2 space-y-2">
                   {dayEntries.length === 0 ? (
-                    <p className="text-sm text-stone-400 dark:text-stone-500 font-serif italic py-1">Nothing planned</p>
+                    <p className="text-sm text-ink-muted font-serif italic py-1">Nothing planned</p>
                   ) : (
                     <ul className="space-y-1">
                       {dayEntries.map((entry) => {
@@ -326,12 +326,12 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                                 {recipe.title}
                               </button>
                             ) : (
-                              <span className="flex-1 text-sm text-stone-400 italic truncate">Recipe unavailable</span>
+                              <span className="flex-1 text-sm text-ink-muted italic truncate">Recipe unavailable</span>
                             )}
                             <button
                               type="button"
                               onClick={() => handleRemove(entry.id)}
-                              className="text-stone-300 hover:text-red-500 text-xs min-w-[2rem] min-h-[2rem] flex items-center justify-center"
+                              className="text-ink-muted hover:text-red-500 text-xs min-w-[2rem] min-h-[2rem] flex items-center justify-center"
                               aria-label={`Remove ${recipe?.title ?? 'recipe'} from ${date.toLocaleDateString(undefined, {
                                 weekday: 'long',
                               })}`}
@@ -348,7 +348,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                       type="button"
                       data-testid="meal-plan-copy-day"
                       onClick={() => handleCopyDayForward(dateKey, i)}
-                      className="text-[10px] font-bold uppercase tracking-widest text-stone-400 hover:text-[var(--color-brand)] dark:hover:text-emerald-400 hover:underline min-h-11"
+                      className="text-[10px] font-bold uppercase tracking-widest text-ink-muted hover:text-[var(--color-brand)] dark:hover:text-emerald-400 hover:underline min-h-11"
                       aria-label={`Copy ${date.toLocaleDateString(undefined, { weekday: 'long' })}'s recipes to the next day`}
                     >
                       Copy → next day
@@ -372,7 +372,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                   />
                   <div className="max-h-56 overflow-y-auto space-y-0.5">
                     {pickerResults.length === 0 ? (
-                      <p className="py-4 text-sm text-stone-400 text-center font-serif italic">No recipes match.</p>
+                      <p className="py-4 text-sm text-ink-muted text-center font-serif italic">No recipes match.</p>
                     ) : (
                       pickerResults.map((r) => {
                         const already = dayEntries.some((e) => e.recipeId === r.id);

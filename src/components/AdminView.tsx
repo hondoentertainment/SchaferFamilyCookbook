@@ -946,7 +946,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                         setActiveSubtab(tabs[i - 1]);
                                     }
                                 }}
-                                className={`px-4 py-2 rounded-full text-[9px] md:label transition-all whitespace-nowrap min-h-[2.75rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50 ${activeSubtab === tab.id ? 'bg-[var(--color-brand)] text-white shadow-lg ring-2 ring-[var(--color-brand)] ring-offset-2 ring-offset-stone-50' : 'text-stone-400 hover:bg-white hover:text-stone-600'}`}
+                                className={`px-4 py-2 rounded-full text-[9px] md:label transition-all whitespace-nowrap min-h-[2.75rem] focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)] focus-visible:ring-offset-2 focus-visible:ring-offset-stone-50 ${activeSubtab === tab.id ? 'bg-[var(--color-brand)] text-white shadow-lg ring-2 ring-[var(--color-brand)] ring-offset-2 ring-offset-stone-50' : 'text-ink-muted hover:bg-white hover:text-stone-600'}`}
                             >
                                 {tab.label}
                             </button>
@@ -1095,7 +1095,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                             <button
                                                 type="button"
                                                 onClick={() => { setShowNotifyForm(false); setNotifyTitle(''); }}
-                                                className="px-4 py-2.5 rounded-full border border-stone-200 text-stone-400 label hover:bg-stone-50"
+                                                className="px-4 py-2.5 rounded-full border border-stone-200 text-ink-muted label hover:bg-stone-50"
                                             >
                                                 Cancel
                                             </button>
@@ -1139,7 +1139,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                     {!editingRecipe && (
                                         <div className="bg-stone-50 rounded-3xl border border-stone-100 p-6 max-h-[500px] overflow-hidden mb-8">
                                             <div className="flex items-center justify-between gap-3 mb-4 flex-wrap sticky top-0 bg-stone-50 py-2 z-10">
-                                                <h4 className="text-[10px] font-black uppercase text-stone-400">
+                                                <h4 className="text-[10px] font-black uppercase text-ink-muted">
                                                     Manage Recipes ({filteredRecipes.length}{recipeSearch ? ` of ${managedRecipes.length}` : ''})
                                                 </h4>
                                                 <div className="flex items-center gap-2 flex-wrap ml-auto">
@@ -1169,13 +1169,13 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                             onChange={e => setRecipeSearch(e.target.value)}
                                                             className="pl-8 pr-4 py-2 bg-white border border-stone-200 rounded-xl text-base outline-none focus:ring-2 focus:ring-[var(--color-brand)]/20 w-48"
                                                         />
-                                                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs">🔍</span>
+                                                        <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-ink-muted text-xs">🔍</span>
                                                     </div>
                                                 </div>
                                             </div>
                                             <div className="space-y-2 max-h-80 overflow-y-auto custom-scrollbar">
                                                 {filteredRecipes.length === 0 ? (
-                                                    <div className="text-center py-8 text-stone-400 space-y-3">
+                                                    <div className="text-center py-8 text-ink-muted space-y-3">
                                                         <span className="text-2xl block mb-2">🔍</span>
                                                         <span className="text-xs">No recipes match &quot;{recipeSearch}&quot;</span>
                                                         <button
@@ -1314,7 +1314,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                     </div>
                                                     <div className="text-right">
                                                         <p className="text-2xl font-serif text-[var(--color-brand)]">{imageStatusSummary.actualCoveragePercent}%</p>
-                                                        <p className="text-[9px] uppercase tracking-widest text-stone-400 font-black">Actual coverage</p>
+                                                        <p className="text-[9px] uppercase tracking-widest text-ink-muted font-black">Actual coverage</p>
                                                     </div>
                                                 </div>
                                                 <div className="grid grid-cols-2 md:grid-cols-5 gap-2 mb-4">
@@ -1423,7 +1423,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                     {editingRecipe && (
                                     <form noValidate onSubmit={handleRecipeSubmit} className="space-y-6 pt-8 border-t border-stone-50">
                                         <div className="space-y-2">
-                                            <label htmlFor="admin-recipe-image-upload" className="label text-stone-400 ml-2">Archival Image</label>
+                                            <label htmlFor="admin-recipe-image-upload" className="label text-ink-muted ml-2">Archival Image</label>
                                             <div className="mt-2 mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-sm text-amber-900">
                                                 <p className="font-bold">{getRecipeImageStatus(recipeForm as Recipe).label}</p>
                                                 <p className="text-xs mt-1">{getRecipeImageStatus(recipeForm as Recipe).needsCreatorActual ? 'Upload a creator-supplied actual photo here to replace the temporary generated image and mark it approved.' : 'This recipe already has an approved actual photo; uploading another image will record the replacement as the current approved actual.'}</p>
@@ -1447,14 +1447,14 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                             )}
                                             {!previewUrl && (
                                                 <div className="w-full h-48 rounded-[2rem] mb-4 border border-dashed border-stone-200 bg-stone-50 flex items-center justify-center">
-                                                    <p className="label text-stone-400">Recipe image to be added</p>
+                                                    <p className="label text-ink-muted">Recipe image to be added</p>
                                                 </div>
                                             )}
 
                                             <div className="relative group">
                                                 <label htmlFor="admin-recipe-image-upload" className="block cursor-pointer">
                                                     <input id="admin-recipe-image-upload" type="file" accept="image/*" onChange={e => { const f = e.target.files?.[0] || null; setRecipeFile(f); setImageSourceForCurrent(f ? 'upload' : null); }} className="absolute inset-0 opacity-0 cursor-pointer z-10 w-full h-full" aria-label="Upload recipe image" />
-                                                    <div className="w-full p-4 border-2 border-dashed border-stone-200 rounded-3xl flex items-center justify-center gap-3 text-stone-400 group-hover:border-[var(--color-brand)] transition-all bg-stone-50/30">
+                                                    <div className="w-full p-4 border-2 border-dashed border-stone-200 rounded-3xl flex items-center justify-center gap-3 text-ink-muted group-hover:border-[var(--color-brand)] transition-all bg-stone-50/30">
                                                         <span className="text-lg">📁</span>
                                                         <span className="label">
                                                             {recipeFile ? recipeFile.name : getRecipeImageStatus(recipeForm as Recipe).needsCreatorActual ? 'Upload Creator Actual Photo' : editingRecipe ? 'Change Heritage Photo' : 'Upload Heritage Photo'}
@@ -1472,13 +1472,13 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                             </div>
                                         </div>
                                         <div>
-                                            <label htmlFor="admin-recipe-title" className="label text-stone-400 ml-2 block mb-1">Recipe Title</label>
+                                            <label htmlFor="admin-recipe-title" className="label text-ink-muted ml-2 block mb-1">Recipe Title</label>
                                             <input id="admin-recipe-title" placeholder="Recipe Title" className="w-full p-4 border border-stone-200 rounded-2xl text-base outline-none focus:ring-2 focus:ring-[var(--color-brand)]/20" value={recipeForm.title} onChange={e => setRecipeForm({ ...recipeForm, title: e.target.value })} required />
                                         </div>
 
                                         {/* Contributor Selection */}
                                         <div className="space-y-2">
-                                            <label htmlFor="admin-recipe-contributor" className="label text-stone-400 ml-2">Contributed By</label>
+                                            <label htmlFor="admin-recipe-contributor" className="label text-ink-muted ml-2">Contributed By</label>
                                             <select
                                                 id="admin-recipe-contributor"
                                                 className="w-full p-4 border border-stone-200 rounded-2xl text-base bg-white focus:ring-2 focus:ring-[var(--color-brand)]/20"
@@ -1513,17 +1513,17 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                             </div>
                                         </div>
                                         <div>
-                                            <label htmlFor="admin-recipe-ingredients" className="label text-stone-400 ml-2 block mb-1">Ingredients (one per line)</label>
+                                            <label htmlFor="admin-recipe-ingredients" className="label text-ink-muted ml-2 block mb-1">Ingredients (one per line)</label>
                                             <textarea id="admin-recipe-ingredients" placeholder="Ingredients (one per line)" className="w-full h-32 p-4 border border-stone-200 rounded-2xl text-base bg-stone-50 focus:ring-2 focus:ring-[var(--color-brand)]/20" value={recipeForm.ingredients?.join('\n')} onChange={e => setRecipeForm({ ...recipeForm, ingredients: e.target.value.split('\n') })} required />
                                         </div>
                                         <div>
-                                            <label htmlFor="admin-recipe-instructions" className="label text-stone-400 ml-2 block mb-1">Instructions (one per line)</label>
+                                            <label htmlFor="admin-recipe-instructions" className="label text-ink-muted ml-2 block mb-1">Instructions (one per line)</label>
                                             <textarea id="admin-recipe-instructions" placeholder="Instructions (one per line)" className="w-full h-48 p-4 border border-stone-200 rounded-2xl text-base bg-stone-50 focus:ring-2 focus:ring-[var(--color-brand)]/20" value={recipeForm.instructions?.join('\n')} onChange={e => setRecipeForm({ ...recipeForm, instructions: e.target.value.split('\n') })} required />
                                         </div>
 
                                         {/* Heirloom Notes */}
                                         <div className="space-y-2">
-                                            <label htmlFor="admin-recipe-notes" className="label text-stone-400 ml-2">Heirloom Notes (optional)</label>
+                                            <label htmlFor="admin-recipe-notes" className="label text-ink-muted ml-2">Heirloom Notes (optional)</label>
                                             <textarea
                                                 id="admin-recipe-notes"
                                                 placeholder="Add any special memories, tips, or history about this recipe..."
@@ -1535,7 +1535,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
 
                                         {/* Tags */}
                                         <div className="space-y-2">
-                                            <label htmlFor="admin-recipe-tag-input" className="label text-stone-400 ml-2">Tags (optional)</label>
+                                            <label htmlFor="admin-recipe-tag-input" className="label text-ink-muted ml-2">Tags (optional)</label>
                                             <div className="flex gap-2">
                                                 <input
                                                     id="admin-recipe-tag-input"
@@ -1580,7 +1580,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
 
                                         {/* Featured toggle — surfaces the recipe in the Featured strip on the Recipes tab */}
                                         <div className="space-y-2">
-                                            <p className="label text-stone-400 ml-2 block">Visibility</p>
+                                            <p className="label text-ink-muted ml-2 block">Visibility</p>
                                             <label
                                                 htmlFor="admin-recipe-featured"
                                                 className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-amber-200 bg-amber-50/60 cursor-pointer hover:bg-amber-50 transition-colors min-h-[44px] dark:border-amber-900/40 dark:bg-amber-900/10"
@@ -1628,7 +1628,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                         <div className="relative group">
                                             <label htmlFor="admin-gallery-file" className="block cursor-pointer">
                                                 <input id="admin-gallery-file" type="file" accept="image/*,video/*" onChange={e => setGalleryFile(e.target.files?.[0] || null)} className="absolute inset-0 opacity-0 cursor-pointer z-10 w-full h-full" aria-label="Choose family photo or video to upload" />
-                                                <div className="w-full h-32 border-2 border-dashed border-stone-200 rounded-[2rem] flex flex-col items-center justify-center gap-2 text-stone-300 group-hover:border-[#A0522D] group-hover:text-[#A0522D] transition-all">
+                                                <div className="w-full h-32 border-2 border-dashed border-stone-200 rounded-[2rem] flex flex-col items-center justify-center gap-2 text-ink-muted group-hover:border-[#A0522D] group-hover:text-[#A0522D] transition-all">
                                                     <span className="text-3xl" aria-hidden="true">🏞️</span>
                                                     <span className="label">{galleryFile ? galleryFile.name : 'Choose Family Memory'}</span>
                                                 </div>
@@ -1805,7 +1805,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                             {item.type === 'video' ? (
                                                                 <div className="w-16 h-16 rounded-xl bg-stone-800 flex items-center justify-center text-white text-xl flex-shrink-0" aria-hidden="true">▶</div>
                                                             ) : (
-                                                                <div className="relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-stone-100 flex items-center justify-center text-stone-400" aria-hidden="true">
+                                                                <div className="relative w-16 h-16 rounded-xl overflow-hidden flex-shrink-0 bg-stone-100 flex items-center justify-center text-ink-muted" aria-hidden="true">
                                                                     <img
                                                                         src={item.url}
                                                                         alt=""
@@ -1820,7 +1820,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                                 </div>
                                                             )}
                                                             <div className="flex-1 min-w-0">
-                                                                <p className="text-sm font-medium text-stone-800 truncate">{item.caption || <span className="italic text-stone-400">No caption</span>}</p>
+                                                                <p className="text-sm font-medium text-stone-800 truncate">{item.caption || <span className="italic text-ink-muted">No caption</span>}</p>
                                                                 <p className="text-[10px] text-stone-500 uppercase tracking-widest mt-1">
                                                                     {createdLabel} · {item.contributor || 'Unknown'}
                                                                     {isGalleryItemPending(item) ? ' · Pending' : ''}
@@ -1898,7 +1898,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                         type="button"
                                                         onClick={() => setEditingGalleryItem(null)}
                                                         disabled={isSavingGalleryEdit}
-                                                        className="w-10 h-10 min-w-[2.5rem] min-h-[2.5rem] flex items-center justify-center rounded-full text-stone-400 hover:text-stone-800 hover:bg-stone-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)]"
+                                                        className="w-10 h-10 min-w-[2.5rem] min-h-[2.5rem] flex items-center justify-center rounded-full text-ink-muted hover:text-stone-800 hover:bg-stone-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-[var(--color-brand)]"
                                                         aria-label="Cancel edit"
                                                     >
                                                         ✕
@@ -1978,11 +1978,11 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                         } finally { setIsTriviaSubmitting(false); }
                                     }} className="space-y-4">
                                         <div>
-                                            <label htmlFor="admin-trivia-question" className="label text-stone-400 ml-2 block mb-1">Question</label>
+                                            <label htmlFor="admin-trivia-question" className="label text-ink-muted ml-2 block mb-1">Question</label>
                                             <input id="admin-trivia-question" placeholder="e.g. Who grew up on the Schafer farm?" className="w-full p-4 border border-stone-200 rounded-2xl text-base outline-none focus:ring-2 focus:ring-[var(--color-brand)]/20" value={triviaForm.question} onChange={e => setTriviaForm({ ...triviaForm, question: e.target.value })} aria-required="true" />
                                         </div>
                                         <div>
-                                            <span className="label text-stone-400 ml-2 block mb-2">Options (2–4)</span>
+                                            <span className="label text-ink-muted ml-2 block mb-2">Options (2–4)</span>
                                             <div className="grid grid-cols-2 gap-3">
                                             {triviaForm.options?.map((opt, i) => (
                                                 <div key={i}>
@@ -1993,7 +1993,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                             </div>
                                         </div>
                                         <div>
-                                            <label htmlFor="admin-trivia-answer" className="label text-stone-400 ml-2 block mb-1">Correct Answer</label>
+                                            <label htmlFor="admin-trivia-answer" className="label text-ink-muted ml-2 block mb-1">Correct Answer</label>
                                             <input id="admin-trivia-answer" placeholder="Correct Answer" className="w-full p-4 border border-stone-200 rounded-2xl text-base font-bold bg-stone-50 focus:ring-2 focus:ring-[var(--color-brand)]/20 outline-none" value={triviaForm.answer} onChange={e => setTriviaForm({ ...triviaForm, answer: e.target.value })} />
                                         </div>
                                         <div className="flex gap-4">
@@ -2022,7 +2022,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                     aria-label={`Edit question: ${t.question}`}
                                                 >
                                                     <span className="text-xs truncate font-bold text-[var(--color-brand)]">{t.question}</span>
-                                                    <span className="text-[9px] uppercase tracking-widest text-stone-400">Click to edit</span>
+                                                    <span className="text-[9px] uppercase tracking-widest text-ink-muted">Click to edit</span>
                                                 </div>
                                                 <button
                                                     onClick={async () => {
@@ -2032,7 +2032,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                             toast('Trivia deleted', 'success');
                                                         }
                                                     }}
-                                                    className="min-w-[2.75rem] min-h-[2.75rem] flex items-center justify-center text-stone-300 hover:text-red-500 transition-all ml-4 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
+                                                    className="min-w-[2.75rem] min-h-[2.75rem] flex items-center justify-center text-ink-muted hover:text-red-500 transition-all ml-4 rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-red-400"
                                                     aria-label={`Delete question: ${t.question}`}
                                                 >
                                                     ✕
@@ -2063,7 +2063,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                     <p className="text-xs text-stone-500 mb-4">Combine two contributor accounts by moving all recipes from one contributor to another.</p>
                                     <div className="flex flex-col md:flex-row gap-3 items-start md:items-end">
                                         <div className="flex-1 w-full">
-                                            <label htmlFor="admin-merge-from" className="text-[9px] font-black uppercase tracking-widest text-stone-400 mb-1 block">Merge From (will be removed)</label>
+                                            <label htmlFor="admin-merge-from" className="text-[9px] font-black uppercase tracking-widest text-ink-muted mb-1 block">Merge From (will be removed)</label>
                                             <input
                                                 id="admin-merge-from"
                                                 type="text"
@@ -2075,7 +2075,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                         </div>
                                         <span className="text-stone-300 text-xl hidden md:block">→</span>
                                         <div className="flex-1 w-full">
-                                            <label htmlFor="admin-merge-to" className="text-[9px] font-black uppercase tracking-widest text-stone-400 mb-1 block">Merge Into (will keep)</label>
+                                            <label htmlFor="admin-merge-to" className="text-[9px] font-black uppercase tracking-widest text-ink-muted mb-1 block">Merge Into (will keep)</label>
                                             <input
                                                 id="admin-merge-to"
                                                 type="text"
@@ -2171,7 +2171,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                                 toast('Contributor promoted', 'success');
                                                             }
                                                         }}
-                                                        className="text-[9px] uppercase tracking-widest text-stone-400 hover:text-[var(--color-brand)] hover:font-bold bg-transparent border-0 cursor-pointer p-0"
+                                                        className="text-[9px] uppercase tracking-widest text-ink-muted hover:text-[var(--color-brand)] hover:font-bold bg-transparent border-0 cursor-pointer p-0"
                                                     >
                                                         Grant Admin
                                                     </button>
@@ -2261,7 +2261,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                     </button>
                                 </div>
                                 {storyDraftSavedAt && !storyDraftAvailable && (
-                                    <span className="text-[10px] font-bold uppercase tracking-widest text-stone-400">
+                                    <span className="text-[10px] font-bold uppercase tracking-widest text-ink-muted">
                                         Draft saved {new Date(storyDraftSavedAt).toLocaleTimeString()}
                                     </span>
                                 )}
@@ -2269,11 +2269,11 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                         )}
 
                         {isLoadingStory ? (
-                            <div className="text-center py-12 text-stone-400 text-sm">Loading story content…</div>
+                            <div className="text-center py-12 text-ink-muted text-sm">Loading story content…</div>
                         ) : storyPreview ? (
                             <div data-testid="story-preview" className="space-y-8 max-w-2xl">
                                 {storySections.length === 0 ? (
-                                    <p className="text-sm text-stone-400 italic">No custom sections — the built-in story will be shown to visitors.</p>
+                                    <p className="text-sm text-ink-muted italic">No custom sections — the built-in story will be shown to visitors.</p>
                                 ) : (
                                     [...storySections].sort((a, b) => a.order - b.order).map((section) => (
                                         <article key={section.id} className="space-y-3">
@@ -2304,7 +2304,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                 {storySections.map((section, idx) => (
                                     <div key={section.id} className="p-6 bg-stone-50 rounded-[2rem] border border-stone-200 space-y-4">
                                         <div className="flex items-center justify-between gap-4">
-                                            <span className="label text-stone-400">Section {idx + 1}</span>
+                                            <span className="label text-ink-muted">Section {idx + 1}</span>
                                             <div className="flex gap-2">
                                                 <button
                                                     type="button"
@@ -2340,7 +2340,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                             </div>
                                         </div>
                                         <div>
-                                            <label htmlFor={`story-heading-${idx}`} className="text-[9px] font-black uppercase tracking-widest text-stone-400 mb-1 block">Heading</label>
+                                            <label htmlFor={`story-heading-${idx}`} className="text-[9px] font-black uppercase tracking-widest text-ink-muted mb-1 block">Heading</label>
                                             <input
                                                 id={`story-heading-${idx}`}
                                                 type="text"
@@ -2355,7 +2355,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                             />
                                         </div>
                                         <div>
-                                            <label htmlFor={`story-body-${idx}`} className="text-[9px] font-black uppercase tracking-widest text-stone-400 mb-1 block">Body</label>
+                                            <label htmlFor={`story-body-${idx}`} className="text-[9px] font-black uppercase tracking-widest text-ink-muted mb-1 block">Body</label>
                                             <textarea
                                                 id={`story-body-${idx}`}
                                                 value={section.body}
@@ -2465,24 +2465,24 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                             {!isConfigured ? (
                                 <p className="text-stone-500 text-sm italic">Analytics requires Firebase to be configured.</p>
                             ) : analyticsLoading ? (
-                                <p className="text-stone-400 text-sm animate-pulse">Loading analytics…</p>
+                                <p className="text-ink-muted text-sm animate-pulse">Loading analytics…</p>
                             ) : (
                                 <div className="space-y-10">
                                     {/* Summary stats row */}
                                     <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
                                         <div className="p-6 bg-stone-50 rounded-[2rem] border border-stone-100 space-y-1">
-                                            <p className="label text-stone-400">Cook Mode (7 days)</p>
+                                            <p className="label text-ink-muted">Cook Mode (7 days)</p>
                                             <p className="text-4xl font-serif font-bold text-[var(--color-brand)]">{cookModeCount}</p>
                                         </div>
                                         <div className="p-6 bg-stone-50 rounded-[2rem] border border-stone-100 space-y-1">
-                                            <p className="label text-stone-400">Trivia Completions</p>
+                                            <p className="label text-ink-muted">Trivia Completions</p>
                                             <p className="text-4xl font-serif font-bold text-[var(--color-brand)]">{triviaCount}</p>
                                             {triviaCount > 0 && (
                                                 <p className="text-xs text-stone-500">Avg score <strong>{avgScore}%</strong></p>
                                             )}
                                         </div>
                                         <div className="p-6 bg-stone-50 rounded-[2rem] border border-stone-100 space-y-1">
-                                            <p className="label text-stone-400">Total Shares</p>
+                                            <p className="label text-ink-muted">Total Shares</p>
                                             <p className="text-4xl font-serif font-bold text-[var(--color-brand)]">{shareCount}</p>
                                         </div>
                                     </div>
@@ -2491,7 +2491,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                     <div className="space-y-4">
                                         <h3 className="label text-[#A0522D]">Top 5 Most-Viewed Recipes</h3>
                                         {topRecipes.length === 0 ? (
-                                            <p className="text-stone-400 text-sm italic">No recipe view events recorded yet.</p>
+                                            <p className="text-ink-muted text-sm italic">No recipe view events recorded yet.</p>
                                         ) : (
                                             <div className="space-y-3">
                                                 {topRecipes.map(([title, count]) => (
@@ -2514,7 +2514,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                         )}
                                     </div>
 
-                                    <p className="text-[10px] text-stone-400 font-bold uppercase tracking-widest border-t border-stone-100 pt-4">
+                                    <p className="text-[10px] text-ink-muted font-bold uppercase tracking-widest border-t border-stone-100 pt-4">
                                         Loaded {analyticsEvents.length} event{analyticsEvents.length === 1 ? '' : 's'}
                                         {' '}&mdash;{' '}
                                         <button
@@ -2577,10 +2577,10 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                             </div>
                             <div className="overflow-y-auto p-6 space-y-3 flex-1">
                                 {isLoadingVersions && (
-                                    <div className="text-center py-8 text-stone-400 text-sm">Loading versions…</div>
+                                    <div className="text-center py-8 text-ink-muted text-sm">Loading versions…</div>
                                 )}
                                 {!isLoadingVersions && recipeVersions.length === 0 && (
-                                    <div className="text-center py-8 text-stone-400 space-y-2">
+                                    <div className="text-center py-8 text-ink-muted space-y-2">
                                         <span className="text-2xl block">🕐</span>
                                         <p className="text-sm">No version history yet. Versions are saved each time an admin edits this recipe.</p>
                                     </div>

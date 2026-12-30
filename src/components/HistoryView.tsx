@@ -172,7 +172,7 @@ export const HistoryView: React.FC = () => {
                     aria-label="Table of contents"
                     className="print-history-toc hidden lg:block lg:sticky lg:top-28 lg:self-start lg:w-56 shrink-0 order-2 lg:order-1"
                 >
-                    <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-stone-400 mb-4 print:mb-2">
+                    <h2 className="text-[10px] font-black uppercase tracking-[0.3em] text-ink-muted mb-4 print:mb-2">
                         In this story
                     </h2>
                     <ul className="space-y-1">

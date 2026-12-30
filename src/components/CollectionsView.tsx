@@ -186,8 +186,8 @@ export const CollectionsView: React.FC<CollectionsViewProps> = ({
                       <p className="text-xs text-stone-500 truncate">{col.description}</p>
                     )}
                   </div>
-                  <span className="text-xs text-stone-400 tabular-nums">{colRecipes.length} recipes</span>
-                  <span className={`text-stone-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}>
+                  <span className="text-xs text-ink-muted tabular-nums">{colRecipes.length} recipes</span>
+                  <span className={`text-ink-muted transition-transform ${isExpanded ? 'rotate-180' : ''}`}>
                     ▾
                   </span>
                 </button>
@@ -195,7 +195,7 @@ export const CollectionsView: React.FC<CollectionsViewProps> = ({
                 {isExpanded && (
                   <div className="px-4 pb-4 space-y-2 border-t border-stone-100 dark:border-[var(--border-color)] animate-fade-slide-in">
                     {colRecipes.length === 0 ? (
-                      <p className="py-4 text-sm text-stone-400 text-center font-serif italic">
+                      <p className="py-4 text-sm text-ink-muted text-center font-serif italic">
                         No recipes yet. Add recipes from the recipe detail view.
                       </p>
                     ) : (
@@ -211,7 +211,7 @@ export const CollectionsView: React.FC<CollectionsViewProps> = ({
                           <button
                             type="button"
                             onClick={() => handleRemoveRecipe(col.id, r.id)}
-                            className="text-stone-300 hover:text-red-500 text-xs min-w-[2rem] min-h-[2rem] flex items-center justify-center"
+                            className="text-ink-muted hover:text-red-500 text-xs min-w-[2rem] min-h-[2rem] flex items-center justify-center"
                             aria-label={`Remove ${r.title} from ${col.name}`}
                           >
                             ✕

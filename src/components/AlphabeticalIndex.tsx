@@ -190,7 +190,7 @@ export const AlphabeticalIndex: React.FC<AlphabeticalIndexProps> = ({ recipes, o
                                         <p className="text-xl font-serif italic text-[var(--color-brand)] dark:text-emerald-300 mb-1 truncate">{r.title}</p>
                                         <p className="text-[9px] uppercase tracking-widest text-stone-500 dark:text-stone-400">By {r.contributor} • {r.category}</p>
                                     </div>
-                                    <span className="text-[9px] font-black uppercase text-stone-300 dark:text-stone-600 group-hover:text-[var(--color-brand)] dark:group-hover:text-emerald-300 ml-4 shrink-0 transition-all">Open →</span>
+                                    <span className="text-[9px] font-black uppercase text-ink-muted group-hover:text-[var(--color-brand)] dark:group-hover:text-emerald-300 ml-4 shrink-0 transition-all">Open →</span>
                                 </button>
                             ))}
                         </div>
