@@ -5,12 +5,33 @@ export const MAX_GALLERY_FILE_BYTES = 25 * 1024 * 1024;
 
 export const MAX_GALLERY_CAPTION_LENGTH = 500;
 
+/**
+ * Explicit raster and video MIME allowlist matching `firebase/storage.rules`.
+ * Excludes active formats like `image/svg+xml`.
+ */
+export const ALLOWED_GALLERY_MIME_TYPES = [
+    'image/jpeg',
+    'image/png',
+    'image/webp',
+    'image/heic',
+    'image/heif',
+    'image/gif',
+    'video/mp4',
+    'video/quicktime',
+    'video/webm',
+] as const;
+
+const ALLOWED_GALLERY_MIME_SET: ReadonlySet<string> = new Set(ALLOWED_GALLERY_MIME_TYPES);
+
+/** Comma-separated `accept` attribute for gallery file inputs. */
+export const GALLERY_FILE_ACCEPT = ALLOWED_GALLERY_MIME_TYPES.join(',');
+
 export type GalleryFileValidation =
     | { ok: true }
     | { ok: false; message: string };
 
 export function isGalleryMediaType(mimeType: string): boolean {
-    return mimeType.startsWith('image/') || mimeType.startsWith('video/');
+    return ALLOWED_GALLERY_MIME_SET.has(mimeType.trim().toLowerCase());
 }
 
 export function galleryItemTypeFromFile(file: File): 'image' | 'video' {

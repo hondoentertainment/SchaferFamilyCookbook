@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
+    ALLOWED_GALLERY_MIME_TYPES,
     buildGalleryItem,
+    GALLERY_FILE_ACCEPT,
     galleryItemTypeFromFile,
     galleryStatusForUploader,
     isGalleryMediaType,
@@ -9,10 +11,28 @@ import {
 } from './galleryUpload';
 
 describe('galleryUpload', () => {
-    it('accepts image and video mime types', () => {
-        expect(isGalleryMediaType('image/jpeg')).toBe(true);
-        expect(isGalleryMediaType('video/mp4')).toBe(true);
+    it('accepts explicit raster image and video mime types', () => {
+        for (const mime of ALLOWED_GALLERY_MIME_TYPES) {
+            expect(isGalleryMediaType(mime)).toBe(true);
+        }
+        expect(isGalleryMediaType('IMAGE/JPEG')).toBe(true);
         expect(isGalleryMediaType('application/pdf')).toBe(false);
+        expect(isGalleryMediaType('image/svg+xml')).toBe(false);
+        expect(isGalleryMediaType('text/html')).toBe(false);
+    });
+
+    it('exposes explicit MIME types without wildcards or SVG in GALLERY_FILE_ACCEPT', () => {
+        expect(GALLERY_FILE_ACCEPT).toBe(ALLOWED_GALLERY_MIME_TYPES.join(','));
+        expect(GALLERY_FILE_ACCEPT).not.toContain('image/*');
+        expect(GALLERY_FILE_ACCEPT).not.toContain('svg');
+    });
+
+    it('rejects active SVG uploads in validateGalleryFile', () => {
+        const svg = new File(['<svg onload="alert(1)"></svg>'], 'marker-test.svg', {
+            type: 'image/svg+xml',
+        });
+        const result = validateGalleryFile(svg);
+        expect(result.ok).toBe(false);
     });
 
     it('rejects oversize files', () => {

@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
 import { Recipe, GalleryItem, Trivia, UserProfile, DBStats, ContributorProfile, StorySection, RecipeVersion } from '../types';
 import { isGalleryItemPending } from '../utils/galleryModeration';
+import { GALLERY_FILE_ACCEPT } from '../utils/galleryUpload';
 import * as geminiProxy from '../services/geminiProxy';
 import { CloudArchive } from '../services/db';
 import { storySectionsDiffer } from '../utils/storySections';
@@ -1627,7 +1628,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                     <form onSubmit={handleGallerySubmit} className="space-y-4">
                                         <div className="relative group">
                                             <label htmlFor="admin-gallery-file" className="block cursor-pointer">
-                                                <input id="admin-gallery-file" type="file" accept="image/*,video/*" onChange={e => setGalleryFile(e.target.files?.[0] || null)} className="absolute inset-0 opacity-0 cursor-pointer z-10 w-full h-full" aria-label="Choose family photo or video to upload" />
+                                                <input id="admin-gallery-file" type="file" accept={GALLERY_FILE_ACCEPT} onChange={e => setGalleryFile(e.target.files?.[0] || null)} className="absolute inset-0 opacity-0 cursor-pointer z-10 w-full h-full" aria-label="Choose family photo or video to upload" />
                                                 <div className="w-full h-32 border-2 border-dashed border-stone-200 rounded-[2rem] flex flex-col items-center justify-center gap-2 text-stone-300 group-hover:border-[#A0522D] group-hover:text-[#A0522D] transition-all">
                                                     <span className="text-3xl" aria-hidden="true">🏞️</span>
                                                     <span className="label">{galleryFile ? galleryFile.name : 'Choose Family Memory'}</span>
@@ -1654,7 +1655,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                     <input
                                                         id="admin-bulk-gallery-files"
                                                         type="file"
-                                                        accept="image/*,video/*"
+                                                        accept={GALLERY_FILE_ACCEPT}
                                                         multiple
                                                         onChange={e => setBulkFiles(e.target.files)}
                                                         className="absolute inset-0 opacity-0 cursor-pointer z-10 w-full h-full"

@@ -62,9 +62,13 @@ describe('firestore.rules (emulator)', () => {
         await assertSucceeds(setDoc(doc(adminFirestore(), 'recipes/new123'), { title: 'Soup' }));
     });
 
-    it('anonymous can upsert constrained userPrefs', async () => {
+    function userFirestore(uid = 'uid-scout') {
+        return env.authenticatedContext(uid).firestore();
+    }
+
+    it('unauthenticated cannot write userPrefs', async () => {
         const anon = env.unauthenticatedContext().firestore();
-        await assertSucceeds(
+        await assertFails(
             setDoc(doc(anon, 'userPrefs/scout'), {
                 favorites: ['r1'],
                 ratings: {},
@@ -73,10 +77,56 @@ describe('firestore.rules (emulator)', () => {
         );
     });
 
-    it('anonymous can write userPrefs with favorites, ratings, collections shape', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user cannot write another UID userPrefs doc', async () => {
+        const alice = userFirestore('uid-alice');
+        await assertFails(
+            setDoc(doc(alice, 'userPrefs/uid-bob'), {
+                favorites: ['r1'],
+                ratings: {},
+                updatedAt: serverTimestamp(),
+            }),
+        );
+    });
+
+    it('unauthenticated can read userPrefs for family-wide aggregates', async () => {
         await assertSucceeds(
-            setDoc(doc(anon, 'userPrefs/scout'), {
+            setDoc(doc(userFirestore('uid-scout'), 'userPrefs/uid-scout'), {
+                favorites: ['r1'],
+                ratings: { r1: 5 },
+                displayName: 'Scout',
+                updatedAt: serverTimestamp(),
+            }),
+        );
+        const anon = env.unauthenticatedContext().firestore();
+        await assertSucceeds(getDoc(doc(anon, 'userPrefs/uid-scout')));
+    });
+
+    it('admin can write any userPrefs doc for moderation', async () => {
+        await assertSucceeds(
+            setDoc(doc(adminFirestore(), 'userPrefs/uid-other'), {
+                favorites: [],
+                ratings: {},
+                displayName: 'Moderated',
+                updatedAt: serverTimestamp(),
+            }),
+        );
+    });
+
+    it('authenticated user can upsert own constrained userPrefs', async () => {
+        const db = userFirestore('uid-scout');
+        await assertSucceeds(
+            setDoc(doc(db, 'userPrefs/uid-scout'), {
+                favorites: ['r1'],
+                ratings: {},
+                updatedAt: serverTimestamp(),
+            }),
+        );
+    });
+
+    it('authenticated user can write own userPrefs with favorites, ratings, collections shape', async () => {
+        const db = userFirestore('uid-scout');
+        await assertSucceeds(
+            setDoc(doc(db, 'userPrefs/uid-scout'), {
                 favorites: ['r1'],
                 ratings: { r1: 5 },
                 collections: [
@@ -94,10 +144,10 @@ describe('firestore.rules (emulator)', () => {
         );
     });
 
-    it('anonymous can write userPrefs with meal plan shape', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user can write own userPrefs with meal plan shape', async () => {
+        const db = userFirestore('uid-scout');
         await assertSucceeds(
-            setDoc(doc(anon, 'userPrefs/scout'), {
+            setDoc(doc(db, 'userPrefs/uid-scout'), {
                 favorites: [],
                 ratings: {},
                 collections: [],
@@ -114,10 +164,10 @@ describe('firestore.rules (emulator)', () => {
         );
     });
 
-    it('anonymous can write userPrefs with grocery list shape', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user can write own userPrefs with grocery list shape', async () => {
+        const db = userFirestore('uid-scout');
         await assertSucceeds(
-            setDoc(doc(anon, 'userPrefs/scout'), {
+            setDoc(doc(db, 'userPrefs/uid-scout'), {
                 favorites: [],
                 ratings: {},
                 collections: [],
@@ -137,10 +187,10 @@ describe('firestore.rules (emulator)', () => {
         );
     });
 
-    it('anonymous can write userPrefs with notes and displayName shape', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user can write own userPrefs with notes and displayName shape', async () => {
+        const db = userFirestore('uid-scout');
         await assertSucceeds(
-            setDoc(doc(anon, 'userPrefs/scout'), {
+            setDoc(doc(db, 'userPrefs/uid-scout'), {
                 favorites: [],
                 ratings: { r1: 4 },
                 displayName: 'Scout',
@@ -158,40 +208,40 @@ describe('firestore.rules (emulator)', () => {
         );
     });
 
-    it('anonymous cannot write userPrefs with a non-string displayName', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user cannot write own userPrefs with a non-string displayName', async () => {
+        const db = userFirestore('uid-bad');
         await assertFails(
-            setDoc(doc(anon, 'userPrefs/bad'), {
+            setDoc(doc(db, 'userPrefs/uid-bad'), {
                 favorites: [],
                 displayName: 42,
             }),
         );
     });
 
-    it('anonymous cannot write userPrefs with an overlong displayName', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user cannot write own userPrefs with an overlong displayName', async () => {
+        const db = userFirestore('uid-bad');
         await assertFails(
-            setDoc(doc(anon, 'userPrefs/bad'), {
+            setDoc(doc(db, 'userPrefs/uid-bad'), {
                 favorites: [],
                 displayName: 'x'.repeat(81),
             }),
         );
     });
 
-    it('anonymous cannot write userPrefs with non-list notes', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user cannot write own userPrefs with non-list notes', async () => {
+        const db = userFirestore('uid-bad');
         await assertFails(
-            setDoc(doc(anon, 'userPrefs/bad'), {
+            setDoc(doc(db, 'userPrefs/uid-bad'), {
                 favorites: [],
                 notes: { n1: 'not a list' },
             }),
         );
     });
 
-    it('anonymous can write userPrefs with deletedNoteIds tombstones', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user can write own userPrefs with deletedNoteIds tombstones', async () => {
+        const db = userFirestore('uid-scout');
         await assertSucceeds(
-            setDoc(doc(anon, 'userPrefs/scout'), {
+            setDoc(doc(db, 'userPrefs/uid-scout'), {
                 favorites: [],
                 notes: [],
                 deletedNoteIds: ['n1', 'n2'],
@@ -200,18 +250,18 @@ describe('firestore.rules (emulator)', () => {
         );
     });
 
-    it('anonymous cannot write userPrefs with non-list deletedNoteIds', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user cannot write own userPrefs with non-list deletedNoteIds', async () => {
+        const db = userFirestore('uid-bad');
         await assertFails(
-            setDoc(doc(anon, 'userPrefs/bad'), {
+            setDoc(doc(db, 'userPrefs/uid-bad'), {
                 favorites: [],
                 deletedNoteIds: 'n1',
             }),
         );
     });
 
-    it('anonymous cannot write userPrefs with an oversized notes list', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user cannot write own userPrefs with an oversized notes list', async () => {
+        const db = userFirestore('uid-bad');
         const notes = Array.from({ length: 501 }, (_, i) => ({
             id: `n${i}`,
             recipeId: 'r1',
@@ -220,17 +270,17 @@ describe('firestore.rules (emulator)', () => {
             timestamp: '2026-07-01T00:00:00.000Z',
         }));
         await assertFails(
-            setDoc(doc(anon, 'userPrefs/bad'), {
+            setDoc(doc(db, 'userPrefs/uid-bad'), {
                 favorites: [],
                 notes,
             }),
         );
     });
 
-    it('anonymous cannot add unexpected keys to userPrefs', async () => {
-        const anon = env.unauthenticatedContext().firestore();
+    it('authenticated user cannot add unexpected keys to own userPrefs', async () => {
+        const db = userFirestore('uid-bad');
         await assertFails(
-            setDoc(doc(anon, 'userPrefs/bad'), {
+            setDoc(doc(db, 'userPrefs/uid-bad'), {
                 favorites: [],
                 evil: true,
             }),

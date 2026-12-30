@@ -124,16 +124,19 @@ export function useUserPrefsSync(
     const onSyncStatusRef = useRef(onSyncStatus);
     onSyncStatusRef.current = onSyncStatus;
 
-    const userId = deriveUserId(userName);
+    const legacyUserId = deriveUserId(userName);
+    const authUidRef = useRef<string | null>(null);
 
     // Hydrate on identity change.
     useEffect(() => {
         let cancelled = false;
-        if (!userId || !userName) {
+        if (!legacyUserId || !userName) {
+            authUidRef.current = null;
             onSyncStatusRef.current?.('local');
             return;
         }
         if (!isFirebaseProvider()) {
+            authUidRef.current = null;
             onSyncStatusRef.current?.('local');
             return;
         }
@@ -142,10 +145,51 @@ export function useUserPrefsSync(
 
         (async () => {
             try {
-                const prefs = await import('./userPrefsSync');
+                const [prefs, authMod] = await Promise.all([
+                    import('./userPrefsSync'),
+                    import('./firebaseCustodianAuth'),
+                ]);
                 if (!writerRef.current) writerRef.current = prefs.createDebouncedWriter(debounceMs);
-                const remote = await prefs.fetchRemotePrefs(userId);
+                const authUid = await authMod.ensureFirebaseAuth();
                 if (cancelled) return;
+                if (!authUid) {
+                    authUidRef.current = null;
+                    onSyncStatusRef.current?.('local');
+                    return;
+                }
+                authUidRef.current = authUid;
+
+                const uidRemote = await prefs.fetchRemotePrefs(authUid);
+                if (cancelled) return;
+
+                // One-time migration from legacy display-name slug doc (`userPrefs/{slug}`)
+                // into the authenticated `userPrefs/{uid}` document so returning family
+                // members do not lose favorites, ratings, or notes.
+                const migrationKey = `schafer_prefs_migrated_${authUid}_${legacyUserId}`;
+                let legacyRemote: UserPrefsPayload | null = null;
+                const alreadyMigrated = (() => {
+                    try {
+                        return localStorage.getItem(migrationKey) === '1';
+                    } catch {
+                        return true;
+                    }
+                })();
+                if (!alreadyMigrated && legacyUserId !== authUid) {
+                    legacyRemote = await prefs.fetchRemotePrefs(legacyUserId);
+                    if (cancelled) return;
+                    try {
+                        localStorage.setItem(migrationKey, '1');
+                    } catch {
+                        // Ignore storage quota errors.
+                    }
+                }
+
+                const remote =
+                    uidRemote && legacyRemote
+                        ? prefs.mergePrefs(legacyRemote, uidRemote)
+                        : uidRemote ?? legacyRemote;
+                const migratedFromLegacy = legacyRemote !== null;
+
                 if (!remote) {
                     const local = readLocalPrefs(userName);
                     if (
@@ -156,7 +200,7 @@ export function useUserPrefsSync(
                         (local.groceryList?.length ?? 0) > 0 ||
                         (local.notes?.length ?? 0) > 0
                     ) {
-                        writerRef.current?.schedule(userId, local);
+                        writerRef.current?.schedule(authUid, local);
                     }
                     onSyncStatusRef.current?.('synced');
                     return;
@@ -166,26 +210,27 @@ export function useUserPrefsSync(
                 applyMergedPrefsToLocal(userName, merged);
                 onHydratedRef.current?.();
                 onSyncStatusRef.current?.('synced');
-                const remoteFavSet = new Set(remote.favorites);
+                const baseline = uidRemote;
+                const remoteFavSet = new Set(baseline?.favorites ?? []);
                 const mergedAddedFavs = merged.favorites.some((f) => !remoteFavSet.has(f));
                 const mergedAddedRatings = Object.keys(merged.ratings).some(
-                    (k) => !(k in remote.ratings)
+                    (k) => !(k in (baseline?.ratings ?? {}))
                 );
-                const remoteColById = new Map(remote.collections.map((c) => [c.id, c]));
+                const remoteColById = new Map((baseline?.collections ?? []).map((c) => [c.id, c]));
                 const mergedAddedCollections =
-                    merged.collections.length > remote.collections.length ||
+                    merged.collections.length > (baseline?.collections.length ?? 0) ||
                     merged.collections.some((c) => {
                         const remoteCol = remoteColById.get(c.id);
                         if (!remoteCol) return true;
                         return c.recipeIds.some((id) => !remoteCol.recipeIds.includes(id));
                     });
-                const remoteMealPlan = remote.mealPlan ?? [];
+                const remoteMealPlan = baseline?.mealPlan ?? [];
                 const mergedMealPlan = merged.mealPlan ?? [];
                 const remoteMealIds = new Set(remoteMealPlan.map((entry) => entry.id));
                 const mergedAddedMealPlan =
                     mergedMealPlan.length > remoteMealPlan.length ||
                     mergedMealPlan.some((entry) => !remoteMealIds.has(entry.id));
-                const remoteGrocery = remote.groceryList ?? [];
+                const remoteGrocery = baseline?.groceryList ?? [];
                 const mergedGrocery = merged.groceryList ?? [];
                 const remoteGroceryIds = new Set(remoteGrocery.map((item) => item.id));
                 const mergedAddedGrocery =
@@ -195,16 +240,25 @@ export function useUserPrefsSync(
                         const remoteItem = remoteGrocery.find((r) => r.id === item.id);
                         return remoteItem && item.checked && !remoteItem.checked;
                     });
-                const remoteNotes = remote.notes ?? [];
+                const remoteNotes = baseline?.notes ?? [];
                 const mergedNotes = merged.notes ?? [];
                 const remoteNoteIds = new Set(remoteNotes.map((n) => n.id));
                 const mergedAddedNotes = mergedNotes.some((n) => !remoteNoteIds.has(n.id));
-                const remoteDeletedIds = new Set(remote.deletedNoteIds ?? []);
+                const remoteDeletedIds = new Set(baseline?.deletedNoteIds ?? []);
                 const mergedAddedTombstones = (merged.deletedNoteIds ?? []).some(
                     (id) => !remoteDeletedIds.has(id)
                 );
-                if (mergedAddedFavs || mergedAddedRatings || mergedAddedCollections || mergedAddedMealPlan || mergedAddedGrocery || mergedAddedNotes || mergedAddedTombstones) {
-                    writerRef.current?.schedule(userId, merged);
+                if (
+                    migratedFromLegacy ||
+                    mergedAddedFavs ||
+                    mergedAddedRatings ||
+                    mergedAddedCollections ||
+                    mergedAddedMealPlan ||
+                    mergedAddedGrocery ||
+                    mergedAddedNotes ||
+                    mergedAddedTombstones
+                ) {
+                    writerRef.current?.schedule(authUid, merged);
                 }
             } catch {
                 if (!cancelled) onSyncStatusRef.current?.('error');
@@ -214,22 +268,29 @@ export function useUserPrefsSync(
         return () => {
             cancelled = true;
         };
-    }, [userId, userName]);
+    }, [legacyUserId, userName]);
 
     // Push local changes up. The bus itself has no Firebase dependency.
     useEffect(() => {
-        if (!userId || !userName) return;
+        if (!legacyUserId || !userName) return;
         if (!isFirebaseProvider()) return;
         return subscribeToPrefsChanges(() => {
             const local = readLocalPrefs(userName);
-            if (writerRef.current) {
-                writerRef.current.schedule(userId, local);
+            const targetUid = authUidRef.current;
+            if (targetUid && writerRef.current) {
+                writerRef.current.schedule(targetUid, local);
                 return;
             }
-            void import('./userPrefsSync').then((prefs) => {
+            void Promise.all([
+                import('./userPrefsSync'),
+                import('./firebaseCustodianAuth'),
+            ]).then(async ([prefs, authMod]) => {
+                const uid = authUidRef.current ?? (await authMod.ensureFirebaseAuth());
+                if (!uid) return;
+                authUidRef.current = uid;
                 if (!writerRef.current) writerRef.current = prefs.createDebouncedWriter(debounceMs);
-                writerRef.current.schedule(userId, local);
+                writerRef.current.schedule(uid, local);
             });
         });
-    }, [userId, userName, debounceMs]);
+    }, [legacyUserId, userName, debounceMs]);
 }

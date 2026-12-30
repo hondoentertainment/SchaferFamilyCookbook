@@ -315,14 +315,15 @@ export function mergeMealPlan(
 }
 
 async function loadFirestore() {
-    const [{ CloudArchive }, firestore] = await Promise.all([
+    const [{ CloudArchive }, firestore, { ensureFirebaseAuth }] = await Promise.all([
         import('./db'),
         import('firebase/firestore'),
+        import('./firebaseCustodianAuth'),
     ]);
     try {
         const fb = CloudArchive.getFirebase();
         if (!fb || CloudArchive.getProvider() !== 'firebase') return null;
-        return { db: fb.db, firestore };
+        return { db: fb.db, firestore, ensureFirebaseAuth };
     } catch {
         return null;
     }
@@ -389,8 +390,10 @@ export async function writeRemotePrefs(
 ): Promise<boolean> {
     const loaded = await loadFirestore();
     if (!loaded || !userId) return false;
-    const { db, firestore } = loaded;
-    const ref = firestore.doc(db, 'userPrefs', userId);
+    const { db, firestore, ensureFirebaseAuth } = loaded;
+    const authUid = await ensureFirebaseAuth();
+    if (!authUid) return false;
+    const ref = firestore.doc(db, 'userPrefs', authUid);
     // Firestore rejects the ENTIRE write when any nested field is an explicit
     // `undefined` (e.g. a manual grocery item's recipeId, or a collection
     // without a description). JSON round-trip drops those keys.

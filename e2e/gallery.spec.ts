@@ -27,7 +27,10 @@ test.describe('Gallery', () => {
     await expect(page.getByRole('button', { name: 'Take a photo', exact: true })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Choose from library', exact: true })).toBeVisible();
     await expect(page.getByTestId('gallery-upload-camera')).toHaveAttribute('capture', 'environment');
-    await expect(page.getByTestId('gallery-upload-file')).toHaveAttribute('accept', 'image/*,video/*');
+    await expect(page.getByTestId('gallery-upload-file')).toHaveAttribute(
+      'accept',
+      'image/jpeg,image/png,image/webp,image/heic,image/heif,image/gif,video/mp4,video/quicktime,video/webm'
+    );
   });
 
   test('uploads a photo in local mode', async ({ page }) => {

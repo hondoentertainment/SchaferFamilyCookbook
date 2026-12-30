@@ -409,6 +409,51 @@ describe('userPrefsSync', () => {
             const ok = await writeRemotePrefs('grandma-joan', { favorites: [], ratings: {}, collections: [] });
             expect(ok).toBe(false);
         });
+
+        it('keys Firestore userPrefs writes by auth.currentUser.uid and stores displayName', async () => {
+            const firestore = await import('firebase/firestore');
+            const auth = await import('firebase/auth');
+            vi.mocked(auth.getAuth).mockReturnValueOnce({
+                currentUser: { uid: 'uid-grandma-42', isAnonymous: true },
+                authStateReady: vi.fn().mockResolvedValue(undefined),
+            } as unknown as ReturnType<typeof auth.getAuth>);
+            const docSpy = vi.mocked(firestore.doc);
+            const setDocSpy = vi.mocked(firestore.setDoc);
+            setDocSpy.mockResolvedValueOnce(undefined as unknown as void);
+
+            const ok = await writeRemotePrefs('grandma-joan', {
+                favorites: ['r1'],
+                ratings: {},
+                collections: [],
+                displayName: 'Grandma Joan',
+            });
+
+            expect(ok).toBe(true);
+            expect(docSpy).toHaveBeenCalledWith(expect.anything(), 'userPrefs', 'uid-grandma-42');
+            const [, payload] = setDocSpy.mock.calls[setDocSpy.mock.calls.length - 1];
+            expect((payload as { displayName?: string }).displayName).toBe('Grandma Joan');
+        });
+
+        it('returns false without writing when Firebase Auth cannot sign in', async () => {
+            const firestore = await import('firebase/firestore');
+            const auth = await import('firebase/auth');
+            vi.spyOn(console, 'warn').mockImplementation(() => {});
+            vi.mocked(auth.getAuth).mockReturnValueOnce({
+                currentUser: null,
+                authStateReady: vi.fn().mockResolvedValue(undefined),
+            } as unknown as ReturnType<typeof auth.getAuth>);
+            vi.mocked(auth.signInAnonymously).mockRejectedValueOnce(new Error('auth disabled'));
+            const setDocSpy = vi.mocked(firestore.setDoc);
+
+            const ok = await writeRemotePrefs('grandma-joan', {
+                favorites: ['r1'],
+                ratings: {},
+                collections: [],
+            });
+
+            expect(ok).toBe(false);
+            expect(setDocSpy).not.toHaveBeenCalled();
+        });
     });
 
     describe('createDebouncedWriter', () => {

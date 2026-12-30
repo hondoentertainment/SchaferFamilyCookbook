@@ -4,14 +4,18 @@ import { STORAGE_KEYS } from '../constants/storage';
 import type { RecipeNote, RecipeRating } from '../types';
 import type { UserPrefsPayload } from './userPrefsSync';
 
-const { scheduleMock, listeners, getProviderMock, fetchRemotePrefsMock } = vi.hoisted(() => ({
+const { scheduleMock, listeners, getProviderMock, fetchRemotePrefsMock, ensureFirebaseAuthMock } = vi.hoisted(() => ({
     scheduleMock: vi.fn(),
     listeners: [] as Array<() => void>,
     getProviderMock: vi.fn(() => 'firebase'),
     fetchRemotePrefsMock: vi.fn(),
+    ensureFirebaseAuthMock: vi.fn<() => Promise<string | null>>(() => Promise.resolve('uid-alice')),
 }));
 
 vi.mock('./db', () => ({ CloudArchive: { getProvider: getProviderMock } }));
+vi.mock('./firebaseCustodianAuth', () => ({
+    ensureFirebaseAuth: ensureFirebaseAuthMock,
+}));
 
 vi.mock('./prefsChangeBus', async (importOriginal) => {
     const actual = await importOriginal<typeof import('./prefsChangeBus')>();
@@ -83,6 +87,9 @@ describe('useUserPrefsSync', () => {
         vi.stubGlobal('localStorage', makeStorage());
         scheduleMock.mockReset();
         fetchRemotePrefsMock.mockReset();
+        fetchRemotePrefsMock.mockResolvedValue(null);
+        ensureFirebaseAuthMock.mockReset();
+        ensureFirebaseAuthMock.mockResolvedValue('uid-alice');
         getProviderMock.mockReturnValue('firebase');
         localStorage.setItem(STORAGE_KEYS.activeProvider, 'firebase');
         listeners.length = 0;
@@ -121,7 +128,7 @@ describe('useUserPrefsSync', () => {
 
         await waitFor(() => expect(scheduleMock).toHaveBeenCalledTimes(1));
         const [userId, payload] = scheduleMock.mock.calls[0] as [string, UserPrefsPayload];
-        expect(userId).toBe('alice');
+        expect(userId).toBe('uid-alice');
         expect(payload.favorites).toEqual(['r7']);
         expect(payload.displayName).toBe('Alice');
     });
@@ -221,8 +228,35 @@ describe('useUserPrefsSync', () => {
 
         await waitFor(() => expect(scheduleMock).toHaveBeenCalled());
         const [userId, payload] = scheduleMock.mock.calls.at(-1) as [string, UserPrefsPayload];
-        expect(userId).toBe('alice');
+        expect(userId).toBe('uid-alice');
         expect(payload.favorites).toEqual(['r3']);
+    });
+
+    it('migrates legacy display-name slug prefs once into the authenticated UID doc', async () => {
+        fetchRemotePrefsMock.mockImplementation(async (docId: string) => {
+            if (docId === 'uid-alice') return null;
+            if (docId === 'alice') {
+                return {
+                    ...emptyRemote(),
+                    favorites: ['r-legacy'],
+                    ratings: { 'r-legacy': 5 },
+                };
+            }
+            return null;
+        });
+
+        const onHydrated = vi.fn();
+        renderHook(() => useUserPrefsSync('Alice', { onHydrated }));
+
+        await waitFor(() => expect(onHydrated).toHaveBeenCalledTimes(1));
+        expect(JSON.parse(localStorage.getItem(STORAGE_KEYS.favorites)!)).toEqual(['r-legacy']);
+        await waitFor(() => expect(scheduleMock).toHaveBeenCalledTimes(1));
+        const [targetUid, payload] = scheduleMock.mock.calls[0] as [string, UserPrefsPayload];
+        expect(targetUid).toBe('uid-alice');
+        expect(payload.favorites).toEqual(['r-legacy']);
+        expect(payload.ratings).toEqual({ 'r-legacy': 5 });
+        expect(payload.displayName).toBe('Alice');
+        expect(localStorage.getItem('schafer_prefs_migrated_uid-alice_alice')).toBe('1');
     });
 
     it('does not subscribe to local changes when the provider is not firebase', () => {

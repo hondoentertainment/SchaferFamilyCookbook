@@ -62,25 +62,24 @@ service cloud.firestore {
     }
 
     /**
-     * Per-user preferences (favorites + ratings) keyed by display-name slug.
+     * Per-user preferences (favorites + ratings + collections + meal plan + grocery list + notes)
+     * keyed by Firebase Auth UID (`request.auth.uid`).
      *
-     * This app uses a custom name-based identity (see src/App.tsx / 'schafer_user');
-     * only custodians have Firebase Auth. For non-custodians we cannot match
-     * request.auth.uid to the slug, so writes are open within this collection.
-     * The data stored here is low-risk personalization (not secrets). Reads are
-     * allowed for everyone to unblock future social features (e.g. aggregate
-     * ratings). Custodians (admin) retain full control for moderation.
+     * Non-custodian visitors sign in via Firebase Anonymous Auth on startup;
+     * custodians may sign in with Google (`admin: true`). Writes are restricted
+     * to the owning UID (or an admin for moderation), while `displayName` stores
+     * the chosen family display name. Reads remain public so every client can
+     * aggregate family-wide ratings and recipe notes.
      *
      * Shape: { favorites: string[], ratings: map<recipeId, int 1-5>, collections: list, mealPlan: list, groceryList: list, notes: list, deletedNoteIds: string[], displayName: string, updatedAt: Timestamp }
-     *
-     * `notes` and `displayName` power shared family notes/ratings: every client
-     * reads all userPrefs docs to build a family-wide aggregate.
      */
     match /userPrefs/{userId} {
       allow read: if true;
       allow create, update: if
         isAdmin() ||
         (
+          request.auth != null &&
+          request.auth.uid == userId &&
           request.resource.data.keys().hasOnly(['favorites', 'ratings', 'collections', 'mealPlan', 'groceryList', 'notes', 'deletedNoteIds', 'displayName', 'updatedAt']) &&
           (
             !('favorites' in request.resource.data) ||
