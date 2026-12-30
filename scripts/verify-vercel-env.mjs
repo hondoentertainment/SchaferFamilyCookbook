@@ -37,7 +37,7 @@ const OPTIONAL_PUSH = [
 
 const OPTIONAL_APP_CHECK = ['VITE_FIREBASE_APP_CHECK_SITE_KEY'];
 
-const OPTIONAL_NOTIFY = ['VITE_NOTIFY_SECRET', 'NOTIFY_SECRET'];
+const OPTIONAL_NOTIFY = ['NOTIFY_SECRET'];
 
 /** Authorizes Vercel Cron → /api/recipe-of-the-week (weekly Recipe of the Week push). */
 const OPTIONAL_CRON = ['CRON_SECRET'];
@@ -124,8 +124,15 @@ if (missingAppCheck.length > 0) {
 
 const missingNotify = OPTIONAL_NOTIFY.filter((k) => !names.has(k));
 if (missingNotify.length > 0) {
-  console.log('\nℹ️  Push notify (optional — gallery approve + admin broadcast):');
+  console.log('\nℹ️  Push notify server-only ops secret (optional — browser admin uses Firebase ID tokens):');
   for (const k of missingNotify) console.log(`   - ${k}`);
+}
+
+const deprecatedSecrets = [...names].filter((n) => n === 'VITE_NOTIFY_SECRET');
+if (deprecatedSecrets.length > 0) {
+  console.log('\n⚠️  Deprecated client secret found (remove from Vercel and rotate NOTIFY_SECRET):');
+  for (const k of deprecatedSecrets) console.log(`   - ${k}`);
+  console.log('   Run: npx vercel env rm VITE_NOTIFY_SECRET production preview development');
 }
 
 const missingCron = OPTIONAL_CRON.filter((k) => !names.has(k));

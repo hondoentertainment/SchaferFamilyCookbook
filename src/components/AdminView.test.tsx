@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { AdminView } from './AdminView';
+import * as firebaseCustodianAuth from '../services/firebaseCustodianAuth';
 import {
     renderWithProviders,
     createMockRecipe,
@@ -458,6 +459,78 @@ describe('AdminView', () => {
                     undefined,
                 );
             });
+        });
+    });
+
+    describe('Notify Family form', () => {
+        it('sends Bearer Firebase ID token (not x-notify-secret) when custodian is signed in', async () => {
+            const getTokenSpy = vi
+                .spyOn(firebaseCustodianAuth, 'getCustodianIdToken')
+                .mockResolvedValue('admin-firebase-jwt');
+            const fetchSpy = vi.fn().mockResolvedValue({
+                ok: true,
+                status: 200,
+                json: async () => ({ sent: 3, failed: 0 }),
+            });
+            vi.stubGlobal('fetch', fetchSpy);
+
+            renderWithProviders(<AdminView {...defaultProps} />);
+            fireEvent.click(screen.getByRole('button', { name: /Notify Family/i }));
+            fireEvent.click(screen.getByRole('button', { name: /Send Notification/i }));
+
+            await waitFor(() => {
+                expect(fetchSpy).toHaveBeenCalledWith(
+                    '/api/notify',
+                    expect.objectContaining({
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            Authorization: 'Bearer admin-firebase-jwt',
+                        },
+                    }),
+                );
+            });
+            expect(screen.getByTestId('toast-stack')).toHaveTextContent(/Notification sent to 3 family members/i);
+            getTokenSpy.mockRestore();
+        });
+
+        it('shows an error toast and does not call /api/notify when custodian is not signed in', async () => {
+            const getTokenSpy = vi
+                .spyOn(firebaseCustodianAuth, 'getCustodianIdToken')
+                .mockResolvedValue(null);
+            const fetchSpy = vi.fn();
+            vi.stubGlobal('fetch', fetchSpy);
+
+            renderWithProviders(<AdminView {...defaultProps} />);
+            fireEvent.click(screen.getByRole('button', { name: /Notify Family/i }));
+            fireEvent.click(screen.getByRole('button', { name: /Send Notification/i }));
+
+            await waitFor(() => {
+                expect(screen.getByTestId('toast-stack')).toHaveTextContent(/Sign in with your custodian Google account/i);
+            });
+            expect(fetchSpy).not.toHaveBeenCalled();
+            getTokenSpy.mockRestore();
+        });
+
+        it('shows an error toast when /api/notify returns 401 for an expired token', async () => {
+            const getTokenSpy = vi
+                .spyOn(firebaseCustodianAuth, 'getCustodianIdToken')
+                .mockResolvedValue('expired-jwt');
+            const fetchSpy = vi.fn().mockResolvedValue({
+                ok: false,
+                status: 401,
+                json: async () => ({ error: 'Invalid or expired authentication token. Please sign in again.' }),
+            });
+            vi.stubGlobal('fetch', fetchSpy);
+
+            renderWithProviders(<AdminView {...defaultProps} />);
+            fireEvent.click(screen.getByRole('button', { name: /Notify Family/i }));
+            fireEvent.click(screen.getByRole('button', { name: /Send Notification/i }));
+
+            await waitFor(() => {
+                expect(screen.getByTestId('toast-stack')).toHaveTextContent(/Invalid or expired authentication token/i);
+            });
+            getTokenSpy.mockRestore();
         });
     });
 });

@@ -45,9 +45,9 @@ Several routes throttle by client IP (`x-forwarded-for` first hop, then socket a
 | `POST /api/gemini`                                             | **45 / 60s** (disable with **`GEMINI_RATE_LIMIT_DISABLED=1`**; override max with **`GEMINI_RATE_LIMIT`**) |
 | `GET` share landing **`/share/recipe/…`** and **`api/share`**  | **120 / 60s**                                                                                             |
 | `GET /api/og`                                                  | **90 / 60s**                                                                                              |
-| **`POST /api/notify`** (after **`x-notify-secret`** validates) | **24 / 60s** (**`429`**)                                                                                  |
+| **`POST /api/notify`** (after auth validates)                  | **24 / 60s** (**`429`**)                                                                                  |
 
-**`/api/notify`** multicasts Firebase Cloud Messaging notifications to tokens in Firestore (**`fcm_tokens`**). Set **`NOTIFY_SECRET`** in Vercel and send header **`x-notify-secret`** with that value plus JSON **`{ "title": "…", "body": "…" }`** (**`body`** optional). Requires **`FIREBASE_SERVICE_ACCOUNT`** (or **`GOOGLE_APPLICATION_CREDENTIALS`**).
+**`/api/notify`** multicasts Firebase Cloud Messaging notifications to tokens in Firestore (**`fcm_tokens`**). Browser admin callers authenticate with a Firebase custodian ID token (**`Authorization: Bearer <idToken>`** with custom claim **`admin: true`**). Ops/server-to-server callers may optionally set server-only **`NOTIFY_SECRET`** in Vercel and send header **`x-notify-secret`** plus JSON **`{ "title": "…", "body": "…" }`** (**`body`** optional). Requires **`FIREBASE_SERVICE_ACCOUNT`** (or **`GOOGLE_APPLICATION_CREDENTIALS`**).
 
 ### Tests and CI
 
@@ -100,7 +100,7 @@ After push to `main`: **`ci`** runs (lint, type-check, Vitest `test:run`, build)
    - `GEMINI_API_KEY` – required for AI features.
    - `GEMINI_RATE_LIMIT_DISABLED` – set to `1` to turn off per-IP rate limiting on `/api/gemini` (default: **45 requests / 60s** per IP; override max with `GEMINI_RATE_LIMIT`).
    - `FIREBASE_SERVICE_ACCOUNT` – JSON string for Firebase Admin and **`/api/notify`** (FCM multicast).
-   - **`NOTIFY_SECRET`** – shared secret for **`POST /api/notify`**; callers must send header **`x-notify-secret`** with this value (**Serverless API rate limits** describes throttling).
+   - **`NOTIFY_SECRET`** – optional server-only shared secret for ops/server-to-server calls to **`POST /api/notify`** via header **`x-notify-secret`** (browser admin UI uses Firebase custodian ID tokens; never expose this as `VITE_NOTIFY_SECRET`).
    - **`CRON_SECRET`** – authorizes Vercel Cron → **`GET /api/recipe-of-the-week`**. Generate and apply with **`npm run configure:cron -- --apply`** (do not commit the value).
    - `VITE_SENTRY_DSN` – optional client error reporting (production only). Apply with **`npm run configure:sentry -- --apply`**.
    - **`VITE_FIREBASE_*`** (six vars) + optional **`VITE_FCM_VAPID_KEY`** – push notifications; injected into `dist/firebase-messaging-sw.js` at build. See **`docs/FIREBASE_PUSH_NOTIFICATIONS.md`**.

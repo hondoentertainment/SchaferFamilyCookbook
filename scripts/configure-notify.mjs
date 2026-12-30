@@ -1,11 +1,15 @@
 #!/usr/bin/env node
 /**
- * Audit (and optionally bootstrap) gallery approve / admin push notify secrets.
+ * Audit (and optionally bootstrap) the optional server-only NOTIFY_SECRET
+ * for ops/server-to-server calls to /api/notify and /api/recipe-of-the-week.
+ *
+ * Browser admin calls authenticate with Firebase custodian ID tokens (`admin: true`)
+ * and must NEVER use a client-exposed VITE_NOTIFY_SECRET.
  *
  * Usage:
  *   npm run configure:notify
- *   npm run configure:notify -- --generate   # print a random secret to set on Vercel
- *   npm run configure:notify -- --apply        # generate + set both secrets on Vercel production
+ *   npm run configure:notify -- --generate   # print a random server-only secret to set on Vercel
+ *   npm run configure:notify -- --apply      # generate + set server-only NOTIFY_SECRET on Vercel production
  */
 import { randomBytes } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
@@ -40,8 +44,8 @@ function setVercelEnv(name, value) {
 }
 
 console.log('Push notify configuration\n');
+console.log('ℹ️  Browser admin calls authenticate via Firebase custodian ID tokens (admin: true).');
 
-const hasClient = !!process.env.VITE_NOTIFY_SECRET?.trim();
 const hasServer = !!process.env.NOTIFY_SECRET?.trim();
 
 const vercelList = listVercelEnv();
@@ -53,19 +57,20 @@ const vercelNames = vercelList
               .filter((name) => name && /^[A-Z0-9_]+$/.test(name)),
       )
     : null;
-const onVercel = vercelNames?.has('NOTIFY_SECRET') && vercelNames?.has('VITE_NOTIFY_SECRET');
+const onVercel = vercelNames?.has('NOTIFY_SECRET') ?? false;
+const deprecatedClientVarOnVercel = vercelNames?.has('VITE_NOTIFY_SECRET') ?? false;
 
-if (hasClient && hasServer) {
-    if (process.env.VITE_NOTIFY_SECRET.trim() === process.env.NOTIFY_SECRET.trim()) {
-        console.log('✅ NOTIFY_SECRET and VITE_NOTIFY_SECRET are set locally (matching values required)');
-    } else {
-        console.log('❌ NOTIFY_SECRET and VITE_NOTIFY_SECRET differ locally — they must be the same value');
-    }
+if (deprecatedClientVarOnVercel) {
+    console.log('⚠️  Deprecated VITE_NOTIFY_SECRET is still set on Vercel — remove it and rotate NOTIFY_SECRET:');
+    console.log('   npx vercel env rm VITE_NOTIFY_SECRET production preview development --yes');
+}
+
+if (hasServer) {
+    console.log('✅ Server-only NOTIFY_SECRET is set locally');
 } else if (onVercel) {
-    console.log('✅ NOTIFY_SECRET and VITE_NOTIFY_SECRET configured on Vercel (local copy optional for --apply)');
+    console.log('✅ Server-only NOTIFY_SECRET configured on Vercel (local copy optional)');
 } else {
-    if (!hasServer) console.log('❌ NOTIFY_SECRET missing on server (Vercel → api/notify)');
-    if (!hasClient) console.log('❌ VITE_NOTIFY_SECRET missing in client bundle');
+    console.log('ℹ️  Server-only NOTIFY_SECRET not set (optional — only needed for ops/CLI calls; browser admin uses Firebase ID tokens)');
 }
 
 const fcm = [
@@ -84,42 +89,27 @@ if (fcm.length === 0) {
 
 if (generate) {
     const secret = randomBytes(24).toString('base64url');
-    console.log('\n── Generated shared secret (set BOTH vars to this value) ──');
+    console.log('\n── Generated server-only NOTIFY_SECRET (do not prefix with VITE_) ──');
     console.log(secret);
     console.log('\nVercel CLI (production):');
-    console.log(`  npx vercel env add NOTIFY_SECRET production`);
-    console.log(`  npx vercel env add VITE_NOTIFY_SECRET production`);
+    console.log('  npx vercel env add NOTIFY_SECRET production');
     console.log('\nOr: npm run configure:notify -- --apply');
     console.log('\nThen redeploy production.');
 } else if (apply) {
-    const secret =
-        hasClient && hasServer && process.env.VITE_NOTIFY_SECRET.trim() === process.env.NOTIFY_SECRET.trim()
-            ? process.env.VITE_NOTIFY_SECRET.trim()
-            : randomBytes(24).toString('base64url');
-    console.log('\nApplying notify secrets to Vercel production…');
-    for (const name of ['NOTIFY_SECRET', 'VITE_NOTIFY_SECRET']) {
-        const add = setVercelEnv(name, secret);
-        if (add.status !== 0) {
-            console.error(`Failed to set ${name}:`, add.stderr || add.stdout);
-            process.exit(add.status);
-        }
+    const secret = hasServer ? process.env.NOTIFY_SECRET.trim() : randomBytes(24).toString('base64url');
+    console.log('\nApplying server-only NOTIFY_SECRET to Vercel production…');
+    const add = setVercelEnv('NOTIFY_SECRET', secret);
+    if (add.status !== 0) {
+        console.error('Failed to set NOTIFY_SECRET:', add.stderr || add.stdout);
+        process.exit(add.status);
     }
-    console.log('✅ NOTIFY_SECRET and VITE_NOTIFY_SECRET set (matching).');
+    if (deprecatedClientVarOnVercel) {
+        run('npx', ['vercel', 'env', 'rm', 'VITE_NOTIFY_SECRET', 'production', '--yes']);
+        console.log('🧹 Removed deprecated VITE_NOTIFY_SECRET from Vercel production.');
+    }
+    console.log('✅ Server-only NOTIFY_SECRET set on Vercel production.');
     console.log('Redeploy: npx vercel deploy --prod --yes');
     process.exit(0);
-} else if (!hasClient || !hasServer) {
-    if (!onVercel) {
-        console.log('\nGenerate a secret: npm run configure:notify -- --generate');
-        console.log('Auto-apply on Vercel: npm run configure:notify -- --apply');
-    }
 }
 
-if (vercelList && !onVercel) {
-    console.log('\nℹ️  Vercel env names missing notify vars — add after generating a secret.');
-}
-
-const ok =
-    (hasClient && hasServer && process.env.VITE_NOTIFY_SECRET.trim() === process.env.NOTIFY_SECRET.trim()) ||
-    onVercel;
-
-process.exit(ok ? 0 : 1);
+process.exit(deprecatedClientVarOnVercel ? 1 : 0);

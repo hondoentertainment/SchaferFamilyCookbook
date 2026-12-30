@@ -2,6 +2,12 @@ import { VercelRequest, VercelResponse } from '@vercel/node';
 import admin from 'firebase-admin';
 import { recipeOfTheWeek, isoWeekKey } from './lib/recipeOfTheWeek.js';
 import { loadRecipesSeed, type RecipeSeedLike } from './loadRecipesSeed.js';
+import {
+    extractBearerToken,
+    matchesSecretHeader,
+    timingSafeStringEqual,
+    verifyFirebaseAdminToken,
+} from './lib/adminAuth.js';
 
 // Initialize Firebase Admin SDK once (same pattern as api/notify.ts)
 if (!admin.apps.length) {
@@ -30,15 +36,32 @@ function getErrorMessage(err: unknown): string {
 /** FCM multicast is capped at 500 tokens per call. */
 const MULTICAST_CHUNK = 500;
 
-function isAuthorized(req: VercelRequest): boolean {
-    // Vercel Cron invokes with `Authorization: Bearer $CRON_SECRET`.
+async function authorizeRequest(
+    req: VercelRequest,
+): Promise<{ ok: true } | { ok: false; status: 401 | 403; error: string }> {
+    const bearerToken = extractBearerToken(req.headers.authorization);
+
+    // 1. Vercel Cron invokes with `Authorization: Bearer $CRON_SECRET`.
     const cronSecret = process.env.CRON_SECRET;
-    const authHeader = req.headers.authorization;
-    if (cronSecret && authHeader === `Bearer ${cronSecret}`) return true;
-    // Manual/ops invocation with the same shared secret /api/notify uses.
-    const notifySecret = process.env.NOTIFY_SECRET;
-    if (notifySecret && req.headers['x-notify-secret'] === notifySecret) return true;
-    return false;
+    if (cronSecret && bearerToken && timingSafeStringEqual(bearerToken, cronSecret)) {
+        return { ok: true };
+    }
+
+    // 2. Server-only ops invocation with `x-notify-secret`.
+    if (matchesSecretHeader(req.headers['x-notify-secret'], process.env.NOTIFY_SECRET)) {
+        return { ok: true };
+    }
+
+    // 3. Manual custodian invocation with a verified Firebase admin ID token.
+    if (bearerToken && admin.apps.length) {
+        const result = await verifyFirebaseAdminToken(bearerToken);
+        if (result.ok) return { ok: true };
+        if (result.status === 403) {
+            return { ok: false, status: 403, error: result.error };
+        }
+    }
+
+    return { ok: false, status: 401, error: 'Unauthorized' };
 }
 
 /** Live Firestore recipes when Admin is configured; bundled seed otherwise. */
@@ -79,8 +102,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(405).json({ error: 'Method Not Allowed' });
     }
 
-    if (!isAuthorized(req)) {
-        return res.status(401).json({ error: 'Unauthorized' });
+    const authResult = await authorizeRequest(req);
+    if (!authResult.ok) {
+        return res.status(authResult.status).json({ error: authResult.error });
     }
 
     const dryRun = req.query.dryRun === '1' || req.query.dryRun === 'true';

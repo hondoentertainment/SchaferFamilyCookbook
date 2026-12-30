@@ -39,6 +39,10 @@ describe('client env guard', () => {
         expect(example).not.toMatch(/AIza/);
         expect(example).not.toMatch(/^GEMINI_API_KEY=\S/m);
         expect(example).not.toMatch(/^VITE_GEMINI_API_KEY=/m);
+        expect(example).not.toMatch(/VITE_NOTIFY_SECRET/);
         expect(example).toMatch(/GEMINI_API_KEY/);
+
+        const prodExample = await readFile(path.join(root, '.env.production.example'), 'utf8');
+        expect(prodExample).not.toMatch(/VITE_NOTIFY_SECRET/);
     });
 });

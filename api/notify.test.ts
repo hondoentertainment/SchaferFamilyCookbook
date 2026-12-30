@@ -5,11 +5,13 @@ import { NOTIFY_PUSH_RATE_LIMIT, resetSlidingBucketsForTests } from './lib/rateL
 const { notifyAdminMocks } = vi.hoisted(() => {
   const sendEachForMulticast = vi.fn();
   const collectionGet = vi.fn();
+  const verifyIdToken = vi.fn();
 
   const notifyAdminMocks = {
     apps: [] as unknown[],
     sendEachForMulticast,
     collectionGet,
+    verifyIdToken,
   };
 
   return { notifyAdminMocks };
@@ -22,6 +24,9 @@ vi.mock('firebase-admin', () => ({
     },
     initializeApp: vi.fn(),
     credential: { cert: vi.fn() },
+    auth: vi.fn(() => ({
+      verifyIdToken: notifyAdminMocks.verifyIdToken,
+    })),
     firestore: vi.fn(() => ({
       collection: vi.fn(() => ({
         get: notifyAdminMocks.collectionGet,
@@ -82,7 +87,17 @@ describe('notify', () => {
     expect(r.status).toHaveBeenCalledWith(405);
   });
 
-  it('returns 401 when NOTIFY_SECRET missing', async () => {
+  it('returns 401 when neither Bearer token nor x-notify-secret is provided', async () => {
+    const handler = (await import('./notify')).default;
+    const r = res();
+    await handler(
+      postReq({ body: { title: 'Hi' } }),
+      r as unknown as VercelResponse
+    );
+    expect(r.status).toHaveBeenCalledWith(401);
+  });
+
+  it('returns 401 when NOTIFY_SECRET missing and no Bearer token is provided', async () => {
     vi.unstubAllEnvs();
     const handler = (await import('./notify')).default;
     const r = res();
@@ -93,17 +108,119 @@ describe('notify', () => {
     expect(r.status).toHaveBeenCalledWith(401);
   });
 
-  it('returns 401 when x-notify-secret does not match', async () => {
+  it('returns 401 when x-notify-secret does not match (different length or same length)', async () => {
     const handler = (await import('./notify')).default;
-    const r = res();
+    const r1 = res();
     await handler(
       postReq({
         headers: { 'x-notify-secret': 'wrong' },
         body: { title: 'Hi' },
       }),
+      r1 as unknown as VercelResponse
+    );
+    expect(r1.status).toHaveBeenCalledWith(401);
+
+    const r2 = res();
+    await handler(
+      postReq({
+        headers: { 'x-notify-secret': 'test-notify-secreX' },
+        body: { title: 'Hi' },
+      }),
+      r2 as unknown as VercelResponse
+    );
+    expect(r2.status).toHaveBeenCalledWith(401);
+  });
+
+  it('returns 401 when Authorization header is malformed', async () => {
+    notifyAdminMocks.apps = [{}];
+    const handler = (await import('./notify')).default;
+    const r = res();
+    await handler(
+      postReq({
+        headers: { authorization: 'Basic abc123' },
+        body: { title: 'Hi' },
+      }),
       r as unknown as VercelResponse
     );
     expect(r.status).toHaveBeenCalledWith(401);
+    expect(notifyAdminMocks.verifyIdToken).not.toHaveBeenCalled();
+  });
+
+  it('returns 500 when Bearer token is sent but Firebase Admin is not initialized', async () => {
+    notifyAdminMocks.apps = [];
+    const handler = (await import('./notify')).default;
+    const r = res();
+    await handler(
+      postReq({
+        headers: { authorization: 'Bearer some-id-token' },
+        body: { title: 'Hi' },
+      }),
+      r as unknown as VercelResponse
+    );
+    expect(r.status).toHaveBeenCalledWith(500);
+    expect(r.json.mock.calls[0][0]?.error).toMatch(/Firebase Admin not initialized/i);
+  });
+
+  it('returns 401 when Firebase ID token is invalid, expired, or revoked', async () => {
+    notifyAdminMocks.apps = [{}];
+    notifyAdminMocks.verifyIdToken.mockRejectedValueOnce(new Error('auth/id-token-expired'));
+    const handler = (await import('./notify')).default;
+    const r = res();
+    await handler(
+      postReq({
+        headers: { authorization: 'Bearer expired-token' },
+        body: { title: 'Hi' },
+      }),
+      r as unknown as VercelResponse
+    );
+    expect(notifyAdminMocks.verifyIdToken).toHaveBeenCalledWith('expired-token');
+    expect(r.status).toHaveBeenCalledWith(401);
+  });
+
+  it('returns 403 when Firebase ID token is valid but lacks admin:true claim', async () => {
+    notifyAdminMocks.apps = [{}];
+    notifyAdminMocks.verifyIdToken.mockResolvedValueOnce({ uid: 'u-regular', admin: false });
+    const handler = (await import('./notify')).default;
+    const r = res();
+    await handler(
+      postReq({
+        headers: { authorization: 'Bearer regular-user-token' },
+        body: { title: 'Hi' },
+      }),
+      r as unknown as VercelResponse
+    );
+    expect(notifyAdminMocks.verifyIdToken).toHaveBeenCalledWith('regular-user-token');
+    expect(r.status).toHaveBeenCalledWith(403);
+    expect(notifyAdminMocks.sendEachForMulticast).not.toHaveBeenCalled();
+  });
+
+  it('authorizes requests with a valid Firebase admin:true ID token (even when NOTIFY_SECRET is unset)', async () => {
+    vi.unstubAllEnvs();
+    notifyAdminMocks.apps = [{}];
+    notifyAdminMocks.verifyIdToken.mockResolvedValueOnce({ uid: 'u-admin', admin: true });
+    notifyAdminMocks.collectionGet.mockResolvedValue({
+      forEach: (fn: (d: { data: () => { token?: string } }) => void) => {
+        fn({ data: () => ({ token: 'tok-1' }) });
+      },
+    });
+    notifyAdminMocks.sendEachForMulticast.mockResolvedValue({
+      successCount: 1,
+      failureCount: 0,
+      responses: [{ success: true }],
+    });
+
+    const handler = (await import('./notify')).default;
+    const r = res();
+    await handler(
+      postReq({
+        headers: { authorization: 'Bearer valid-admin-token' },
+        body: { title: 'New Recipe', body: 'Fresh pie!' },
+      }),
+      r as unknown as VercelResponse
+    );
+    expect(notifyAdminMocks.verifyIdToken).toHaveBeenCalledWith('valid-admin-token');
+    expect(r.status).toHaveBeenCalledWith(200);
+    expect(r.json).toHaveBeenCalledWith({ sent: 1, failed: 0 });
   });
 
   it('returns 429 when IP exceeds notify rate limit after auth', async () => {
