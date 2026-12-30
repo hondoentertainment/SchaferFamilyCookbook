@@ -13,10 +13,49 @@ export type GeneratedRecipeImage = {
     imageSource: 'nano-banana';
 };
 
+async function getFirebaseAuthHeaders(): Promise<Record<string, string>> {
+    const headers: Record<string, string> = {};
+
+    try {
+        const { getAppCheckInstance } = await import('../utils/bootstrapAppCheck');
+        const appCheck = getAppCheckInstance();
+        if (appCheck) {
+            const { getToken } = await import('firebase/app-check');
+            const { token } = await getToken(appCheck, false);
+            if (token) {
+                headers['X-Firebase-AppCheck'] = token;
+            }
+        }
+    } catch {
+        // App Check not initialized or token unavailable; continue with Auth token if signed in.
+    }
+
+    try {
+        const { getApps } = await import('firebase/app');
+        const apps = getApps();
+        if (apps.length > 0) {
+            const { getAuth } = await import('firebase/auth');
+            const auth = getAuth(apps[0]);
+            const user = auth.currentUser;
+            if (user) {
+                const idToken = await user.getIdToken();
+                if (idToken) {
+                    headers.Authorization = `Bearer ${idToken}`;
+                }
+            }
+        }
+    } catch {
+        // Firebase Auth not initialized or user not signed in.
+    }
+
+    return headers;
+}
+
 async function post<T>(body: object): Promise<T> {
+    const authHeaders = await getFirebaseAuthHeaders();
     const res = await fetch(API_BASE, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...authHeaders },
         body: JSON.stringify(body),
     });
     if (!res.ok) {

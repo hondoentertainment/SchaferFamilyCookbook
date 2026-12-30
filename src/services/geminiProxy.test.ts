@@ -268,3 +268,90 @@ describe('generateImage', () => {
         expect(result.imageSource).toBe('something-else');
     });
 });
+
+// ---------------------------------------------------------------------------
+// Firebase App Check & Auth header attachment
+// ---------------------------------------------------------------------------
+
+describe('Firebase auth headers', () => {
+    it('attaches X-Firebase-AppCheck and Authorization Bearer headers when available', async () => {
+        vi.doMock('../utils/bootstrapAppCheck', () => ({
+            getAppCheckInstance: vi.fn(() => ({ app: {} })),
+        }));
+        vi.doMock('firebase/app-check', () => ({
+            getToken: vi.fn(async () => ({ token: 'app-check-tok-123' })),
+        }));
+        vi.doMock('firebase/app', () => ({
+            getApps: vi.fn(() => [{ name: '[DEFAULT]' }]),
+        }));
+        vi.doMock('firebase/auth', () => ({
+            getAuth: vi.fn(() => ({
+                currentUser: {
+                    getIdToken: vi.fn(async () => 'firebase-id-tok-456'),
+                },
+            })),
+        }));
+
+        try {
+            mockFetch.mockReturnValueOnce(makeOkResponse({ text: 'authed' }));
+            const result = await generateContent('hello');
+            expect(result).toBe('authed');
+
+            const [, options] = mockFetch.mock.calls[0] as [
+                string,
+                { method: string; headers: Record<string, string>; body: string },
+            ];
+            expect(options.headers).toEqual({
+                'Content-Type': 'application/json',
+                'X-Firebase-AppCheck': 'app-check-tok-123',
+                Authorization: 'Bearer firebase-id-tok-456',
+            });
+        } finally {
+            vi.doUnmock('../utils/bootstrapAppCheck');
+            vi.doUnmock('firebase/app-check');
+            vi.doUnmock('firebase/app');
+            vi.doUnmock('firebase/auth');
+        }
+    });
+
+    it('still sends Authorization header if App Check token retrieval fails', async () => {
+        vi.doMock('../utils/bootstrapAppCheck', () => ({
+            getAppCheckInstance: vi.fn(() => ({ app: {} })),
+        }));
+        vi.doMock('firebase/app-check', () => ({
+            getToken: vi.fn(async () => {
+                throw new Error('App Check throttled');
+            }),
+        }));
+        vi.doMock('firebase/app', () => ({
+            getApps: vi.fn(() => [{ name: '[DEFAULT]' }]),
+        }));
+        vi.doMock('firebase/auth', () => ({
+            getAuth: vi.fn(() => ({
+                currentUser: {
+                    getIdToken: vi.fn(async () => 'firebase-id-tok-789'),
+                },
+            })),
+        }));
+
+        try {
+            mockFetch.mockReturnValueOnce(makeOkResponse({ text: 'fallback-ok' }));
+            const result = await generateContent('hello');
+            expect(result).toBe('fallback-ok');
+
+            const [, options] = mockFetch.mock.calls[0] as [
+                string,
+                { method: string; headers: Record<string, string>; body: string },
+            ];
+            expect(options.headers).toEqual({
+                'Content-Type': 'application/json',
+                Authorization: 'Bearer firebase-id-tok-789',
+            });
+        } finally {
+            vi.doUnmock('../utils/bootstrapAppCheck');
+            vi.doUnmock('firebase/app-check');
+            vi.doUnmock('firebase/app');
+            vi.doUnmock('firebase/auth');
+        }
+    });
+});
