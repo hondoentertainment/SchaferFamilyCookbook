@@ -50,7 +50,7 @@ for (const recipe of recipes) {
   recipe.image = `/recipe-images/${imageFile}`;
   recipe.imageSource = 'nano-banana';
   recipe.generatedImageFallback = true;
-  recipe.generatedImagePrompt = promptInfo.prompt;
+  delete recipe.generatedImagePrompt;
   applied += 1;
   console.log(`${String(applied).padStart(2, '0')}. ${recipe.title} -> ${recipe.image}`);
 }

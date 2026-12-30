@@ -40,7 +40,6 @@ const generatedDefaultImagesById = new Map(
                 image: recipe.image,
                 imageSource: recipe.imageSource,
                 generatedImageFallback: recipe.generatedImageFallback,
-                generatedImagePrompt: recipe.generatedImagePrompt,
             },
         ]),
 );
@@ -54,7 +53,6 @@ const generatedDefaultImagesByTitle = new Map(
                 image: recipe.image,
                 imageSource: recipe.imageSource,
                 generatedImageFallback: recipe.generatedImageFallback,
-                generatedImagePrompt: recipe.generatedImagePrompt,
             },
         ]),
 );
@@ -70,6 +68,13 @@ function findGeneratedDefaultImage(recipe: Recipe) {
     );
 }
 
+function stripLegacyGeneratedImagePrompt(recipe: Recipe): Recipe {
+    if (!('generatedImagePrompt' in recipe)) return recipe;
+    const rest = { ...recipe };
+    delete rest.generatedImagePrompt;
+    return rest;
+}
+
 function shouldUseGeneratedDefaultImage(recipe: Recipe): boolean {
     if (isUploadedImageSource(recipe.imageSource)) return false;
     const generatedDefault = findGeneratedDefaultImage(recipe);
@@ -77,14 +82,13 @@ function shouldUseGeneratedDefaultImage(recipe: Recipe): boolean {
     if (recipe.image !== generatedDefault.image) return true;
     return (
         recipe.imageSource !== generatedDefault.imageSource ||
-        recipe.generatedImageFallback !== generatedDefault.generatedImageFallback ||
-        recipe.generatedImagePrompt !== generatedDefault.generatedImagePrompt
+        recipe.generatedImageFallback !== generatedDefault.generatedImageFallback
     );
 }
 
 export function normalizeRecipeImages(recipes: Recipe[]): Recipe[] {
     return recipes.map((recipe) => {
-        const normalizedRecipe = normalizeRecipe(recipe);
+        const normalizedRecipe = stripLegacyGeneratedImagePrompt(normalizeRecipe(recipe));
         if (!shouldUseGeneratedDefaultImage(normalizedRecipe)) {
             return normalizedRecipe;
         }
@@ -95,7 +99,6 @@ export function normalizeRecipeImages(recipes: Recipe[]): Recipe[] {
             image: generatedDefault.image,
             imageSource: generatedDefault.imageSource,
             generatedImageFallback: generatedDefault.generatedImageFallback,
-            generatedImagePrompt: generatedDefault.generatedImagePrompt,
         };
     });
 }

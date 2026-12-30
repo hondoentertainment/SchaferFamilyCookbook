@@ -153,4 +153,15 @@ describe('src/data/recipes.json — schema integrity', () => {
             expect(typeof (recipe as Recipe).featured).toBe('boolean');
         }
     });
+
+    it('no bundled seed recipe includes generatedImagePrompt', () => {
+        // Offline prompt provenance lives in scripts/realistic-recipe-image-prompts.json
+        // so unused prompt strings are never bundled into the client JS payload.
+        for (const recipe of recipes) {
+            expect(
+                'generatedImagePrompt' in recipe,
+                `Recipe "${recipe.title}" (${recipe.id}) should not include generatedImagePrompt in src/data/recipes.json`,
+            ).toBe(false);
+        }
+    });
 });
