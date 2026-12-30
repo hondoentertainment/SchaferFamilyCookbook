@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { CloudArchive } from './db';
+import { normalizeRecipe } from '../constants/taxonomy';
 import { createMockRecipe, createMockTrivia, createMockGalleryItem, setupLocalStorage } from '../test/utils';
 
 describe('CloudArchive', () => {
@@ -90,6 +91,7 @@ describe('CloudArchive', () => {
                 category: 'Dip/Sauce',
                 image: 'https://image.pollinations.ai/prompt/old',
                 imageSource: 'pollinations',
+                generatedImagePrompt: 'Legacy prompt that should be stripped during migration',
                 ingredients: ['Apples', 'Cream cheese', 'Brown sugar'],
                 instructions: ['Mix the dip until smooth and serve with sliced apples.'],
             });
@@ -99,12 +101,68 @@ describe('CloudArchive', () => {
             expect(recipes[0].image).toBe('/recipe-images/749d8765.webp');
             expect(recipes[0].imageSource).toBe('nano-banana');
             expect(recipes[0].generatedImageFallback).toBe(true);
-            expect(recipes[0].generatedImagePrompt).toContain('Realistic appetizing food photography of Festive Apple Dip');
+            expect(recipes[0].generatedImagePrompt).toBeUndefined();
+            expect('generatedImagePrompt' in recipes[0]).toBe(false);
 
             const stored = JSON.parse(localStorage.getItem('schafer_db_recipes') || '[]');
             expect(stored[0].image).toBe(recipes[0].image);
             expect(stored[0].imageSource).toBe('nano-banana');
             expect(stored[0].generatedImageFallback).toBe(true);
+            expect('generatedImagePrompt' in stored[0]).toBe(false);
+        });
+
+        it('should strip legacy generatedImagePrompt from stored recipes and persist smaller payload', async () => {
+            const legacyGeneratedRecipe = {
+                ...normalizeRecipe(
+                    createMockRecipe({
+                        id: '749d8765',
+                        title: 'Festive Apple Dip',
+                        contributor: 'Wren',
+                        category: 'Dip/Sauce',
+                        image: '/recipe-images/749d8765.webp',
+                        imageSource: 'nano-banana',
+                        generatedImageFallback: true,
+                        ingredients: ['Apples', 'Cream cheese', 'Brown sugar'],
+                        instructions: ['Mix the dip until smooth and serve with sliced apples.'],
+                    }),
+                ),
+                generatedImagePrompt: 'Realistic appetizing food photography of Festive Apple Dip...',
+            };
+            const legacyUploadedRecipe = {
+                ...normalizeRecipe(
+                    createMockRecipe({
+                        id: 'recipe-uploaded-legacy-prompt',
+                        title: 'Grandma Pie',
+                        image: 'https://firebasestorage.googleapis.com/v0/b/demo/o/recipes%2Fpie.jpg',
+                        imageSource: 'upload',
+                    }),
+                ),
+                generatedImagePrompt: 'Stale prompt left over before photo upload',
+            };
+            const initialRaw = JSON.stringify([legacyGeneratedRecipe, legacyUploadedRecipe]);
+            localStorage.setItem('schafer_db_recipes', initialRaw);
+
+            const recipes = await CloudArchive.getRecipes();
+            expect(recipes).toHaveLength(2);
+            expect(recipes[0].image).toBe('/recipe-images/749d8765.webp');
+            expect(recipes[0].imageSource).toBe('nano-banana');
+            expect(recipes[0].generatedImageFallback).toBe(true);
+            expect('generatedImagePrompt' in recipes[0]).toBe(false);
+
+            expect(recipes[1].image).toBe(legacyUploadedRecipe.image);
+            expect(recipes[1].imageSource).toBe('upload');
+            expect('generatedImagePrompt' in recipes[1]).toBe(false);
+
+            const updatedRaw = localStorage.getItem('schafer_db_recipes') || '[]';
+            expect(updatedRaw.length).toBeLessThan(initialRaw.length);
+            const stored = JSON.parse(updatedRaw);
+            expect('generatedImagePrompt' in stored[0]).toBe(false);
+            expect('generatedImagePrompt' in stored[1]).toBe(false);
+            expect(stored[0].image).toBe('/recipe-images/749d8765.webp');
+            expect(stored[0].imageSource).toBe('nano-banana');
+            expect(stored[0].generatedImageFallback).toBe(true);
+            expect(stored[1].image).toBe(legacyUploadedRecipe.image);
+            expect(stored[1].imageSource).toBe('upload');
         });
 
         it('should preserve local recipe-derived generated image assets', async () => {

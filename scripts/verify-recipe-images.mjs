@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env node
+#!/usr/bin/env node
 import { readFileSync, writeFileSync, existsSync, mkdirSync } from 'fs';
 import { resolve, dirname } from 'path';
 import { fileURLToPath } from 'url';
@@ -7,9 +7,14 @@ import sharp from 'sharp';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const root = resolve(__dirname, '..');
 const recipesPath = resolve(root, 'src/data/recipes.json');
+const promptManifestPath = resolve(root, 'scripts/realistic-recipe-image-prompts.json');
 const auditCsvPath = resolve(root, 'images_audit.csv');
 
 const recipes = JSON.parse(readFileSync(recipesPath, 'utf8'));
+const promptManifest = existsSync(promptManifestPath)
+  ? JSON.parse(readFileSync(promptManifestPath, 'utf8'))
+  : [];
+const promptManifestById = new Map(promptManifest.map((item) => [item.id, item]));
 const usageCounts = new Map();
 for (const recipe of recipes) {
   const image = String(recipe.image || '').trim();
@@ -64,8 +69,9 @@ for (const recipe of recipes) {
     if (recipe.imageApprovalStatus && recipe.imageApprovalStatus !== 'generated-fallback') {
       failures.push(`${recipe.title}: generated fallback has inconsistent imageApprovalStatus (${recipe.imageApprovalStatus})`);
     }
-    if (!recipe.generatedImagePrompt?.trim()) {
-      warnings.push(`${recipe.title}: generated fallback is missing generatedImagePrompt provenance`);
+    const promptEntry = promptManifestById.get(recipe.id);
+    if (!promptEntry?.prompt?.trim()) {
+      warnings.push(`${recipe.title}: generated fallback is missing prompt provenance in scripts/realistic-recipe-image-prompts.json`);
     }
   } else if (recipe.imageSource === 'upload') {
     if (recipe.imageApprovalStatus === 'pending-review') {

@@ -15,7 +15,11 @@ export interface Recipe {
   imageSource?: 'upload' | 'nano-banana' | 'pollinations' | 'local-generated';
   /** True when the committed image is a temporary generated food photo pending a creator-uploaded actual. */
   generatedImageFallback?: boolean;
-  /** Prompt used to create the temporary generated food photo, retained for traceability. */
+  /**
+   * @deprecated Retained only for compatibility with legacy Firestore documents;
+   * stripped during runtime normalization. Offline prompt provenance lives in
+   * `scripts/realistic-recipe-image-prompts.json`.
+   */
   generatedImagePrompt?: string;
   /** Creator/custodian workflow state for replacing generated placeholders with actual family photos. */
   imageApprovalStatus?: 'generated-fallback' | 'pending-review' | 'approved' | 'needs-actual';
