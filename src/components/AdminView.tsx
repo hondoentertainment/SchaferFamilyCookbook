@@ -14,6 +14,7 @@ import { useFocusTrap } from '../utils/focusTrap';
 import { getRecipeImageStatus, markRecipeImageAsApprovedActual, summarizeRecipeImageStatuses } from '../utils/imageProvenance';
 import { STORAGE_KEYS } from '../constants/storage';
 import { notifyGalleryApproved } from '../services/galleryApproveNotify';
+import { getCustodianIdToken } from '../services/firebaseCustodianAuth';
 
 /** Pre-filled section scaffolding offered when the Family Story editor is empty. */
 const STORY_STARTER_TEMPLATE: ReadonlyArray<{ heading: string; body: string }> = [
@@ -1049,19 +1050,22 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                 if (!notifyTitle.trim() || isSendingNotify) return;
                                                 setIsSendingNotify(true);
                                                 try {
-                                                    const secret = import.meta.env.VITE_NOTIFY_SECRET as string | undefined;
+                                                    const idToken = await getCustodianIdToken();
+                                                    if (!idToken) {
+                                                        throw new Error('Sign in with your custodian Google account to send notifications.');
+                                                    }
                                                     const resp = await fetch('/api/notify', {
                                                         method: 'POST',
                                                         headers: {
                                                             'Content-Type': 'application/json',
-                                                            ...(secret ? { 'x-notify-secret': secret } : {}),
+                                                            Authorization: `Bearer ${idToken}`,
                                                         },
                                                         body: JSON.stringify({
                                                             title: notifyTitle.trim(),
                                                             body: 'A new recipe has been added to the Schafer Family Cookbook.',
                                                         }),
                                                     });
-                                                    const json = await resp.json() as { sent?: number; failed?: number; error?: string };
+                                                    const json = await resp.json().catch(() => ({})) as { sent?: number; failed?: number; error?: string };
                                                     if (!resp.ok) throw new Error(json.error || `HTTP ${resp.status}`);
                                                     toast(`Notification sent to ${json.sent ?? 0} family member${json.sent === 1 ? '' : 's'}`, 'success');
                                                     setShowNotifyForm(false);

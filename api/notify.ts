@@ -2,6 +2,11 @@ import { VercelRequest, VercelResponse } from '@vercel/node';
 import admin from 'firebase-admin';
 import { getClientIp, NOTIFY_PUSH_RATE_LIMIT, slidingWindowAllow } from './lib/rateLimit.js';
 import { contributorNameMatches, normalizeContributorKey } from './lib/contributorAliases.js';
+import {
+    extractBearerToken,
+    matchesSecretHeader,
+    verifyFirebaseAdminToken,
+} from './lib/adminAuth.js';
 
 // Initialize Firebase Admin SDK once
 if (!admin.apps.length) {
@@ -33,11 +38,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(405).json({ error: 'Method Not Allowed' });
     }
 
-    // 1. Verify admin secret
-    const notifySecret = process.env.NOTIFY_SECRET;
-    const callerSecret = req.headers['x-notify-secret'];
-    if (!notifySecret || callerSecret !== notifySecret) {
-        return res.status(401).json({ error: 'Unauthorized' });
+    // 1. Verify Firebase admin ID token (browser custodians) or server-only NOTIFY_SECRET (ops/S2S)
+    const hasServerSecret = matchesSecretHeader(
+        req.headers['x-notify-secret'],
+        process.env.NOTIFY_SECRET,
+    );
+    if (!hasServerSecret) {
+        const bearerToken = extractBearerToken(req.headers.authorization);
+        if (!bearerToken) {
+            return res.status(401).json({ error: 'Unauthorized' });
+        }
+        const authResult = await verifyFirebaseAdminToken(bearerToken);
+        if (!authResult.ok) {
+            return res.status(authResult.status).json({ error: authResult.error });
+        }
     }
 
     const notifyIp = getClientIp(req);

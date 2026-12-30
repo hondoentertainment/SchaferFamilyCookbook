@@ -48,3 +48,11 @@ export async function signOutFirebaseCustodian(): Promise<void> {
         await signOut(auth);
     }
 }
+
+/** Return the signed-in Firebase custodian's ID token, or null if not signed in / Firebase unconfigured. */
+export async function getCustodianIdToken(forceRefresh = false): Promise<string | null> {
+    const auth = getAuthSafe();
+    const user = auth?.currentUser;
+    if (!user) return null;
+    return user.getIdToken(forceRefresh);
+}

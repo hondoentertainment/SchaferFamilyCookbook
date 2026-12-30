@@ -3,11 +3,13 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 
 const { rotwMocks } = vi.hoisted(() => {
   const sendEachForMulticast = vi.fn();
+  const verifyIdToken = vi.fn();
   const collections = new Map<string, { get: ReturnType<typeof vi.fn> }>();
 
   const rotwMocks = {
     apps: [] as unknown[],
     sendEachForMulticast,
+    verifyIdToken,
     collections,
     collectionFor(name: string) {
       if (!collections.has(name)) collections.set(name, { get: vi.fn() });
@@ -25,6 +27,9 @@ vi.mock('firebase-admin', () => ({
     },
     initializeApp: vi.fn(),
     credential: { cert: vi.fn() },
+    auth: vi.fn(() => ({
+      verifyIdToken: rotwMocks.verifyIdToken,
+    })),
     firestore: vi.fn(() => ({
       collection: vi.fn((name: string) => ({
         get: rotwMocks.collectionFor(name).get,
@@ -95,7 +100,8 @@ describe('recipe-of-the-week', () => {
     expect(r.status).toHaveBeenCalledWith(405);
   });
 
-  it('rejects requests without a valid secret', async () => {
+  it('rejects requests without a valid secret or admin token', async () => {
+    rotwMocks.verifyIdToken.mockRejectedValue(new Error('invalid token'));
     const handler = (await import('./recipe-of-the-week')).default;
     const r = res();
     await handler(getReq(), r as never);
@@ -104,6 +110,16 @@ describe('recipe-of-the-week', () => {
     const r2 = res();
     await handler(getReq({ headers: { authorization: 'Bearer wrong' } }), r2 as never);
     expect(r2.status).toHaveBeenCalledWith(401);
+
+    // Same length as test-cron-secret but different last character
+    const r3 = res();
+    await handler(getReq({ headers: { authorization: 'Bearer test-cron-secreX' } }), r3 as never);
+    expect(r3.status).toHaveBeenCalledWith(401);
+
+    // Same length as test-notify-secret but different last character
+    const r4 = res();
+    await handler(getReq({ headers: { 'x-notify-secret': 'test-notify-secreX' } }), r4 as never);
+    expect(r4.status).toHaveBeenCalledWith(401);
   });
 
   it('accepts the Vercel cron bearer secret', async () => {
@@ -117,11 +133,26 @@ describe('recipe-of-the-week', () => {
     expect(rotwMocks.sendEachForMulticast).toHaveBeenCalledTimes(1);
   });
 
-  it('accepts the x-notify-secret header for manual runs', async () => {
+  it('accepts the server-only x-notify-secret header for manual ops runs', async () => {
     const handler = (await import('./recipe-of-the-week')).default;
     const r = res();
     await handler(getReq({ headers: { 'x-notify-secret': 'test-notify-secret' } }), r as never);
     expect(r.status).toHaveBeenCalledWith(200);
+  });
+
+  it('accepts a verified Firebase admin ID token and rejects non-admin tokens with 403', async () => {
+    const handler = (await import('./recipe-of-the-week')).default;
+
+    rotwMocks.verifyIdToken.mockResolvedValueOnce({ uid: 'admin-1', admin: true });
+    const rAdmin = res();
+    await handler(getReq({ headers: { authorization: 'Bearer valid-admin-id-token' } }), rAdmin as never);
+    expect(rotwMocks.verifyIdToken).toHaveBeenCalledWith('valid-admin-id-token');
+    expect(rAdmin.status).toHaveBeenCalledWith(200);
+
+    rotwMocks.verifyIdToken.mockResolvedValueOnce({ uid: 'user-1', admin: false });
+    const rUser = res();
+    await handler(getReq({ headers: { authorization: 'Bearer regular-user-id-token' } }), rUser as never);
+    expect(rUser.status).toHaveBeenCalledWith(403);
   });
 
   it('dryRun returns the deterministic pick without sending', async () => {

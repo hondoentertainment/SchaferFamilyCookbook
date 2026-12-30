@@ -3,6 +3,7 @@ import {
     subscribeFirebaseCustodian,
     signInCustodianWithGoogle,
     signOutFirebaseCustodian,
+    getCustodianIdToken,
     type CustodianAuthState,
 } from './firebaseCustodianAuth';
 import { CloudArchive } from './db';
@@ -32,6 +33,7 @@ function makeUser(opts: {
     email?: string;
     claims?: Record<string, unknown>;
     rejectToken?: boolean;
+    idToken?: string;
 }): any {
     return {
         email: opts.email ?? 'user@example.com',
@@ -39,6 +41,9 @@ function makeUser(opts: {
         getIdTokenResult: opts.rejectToken
             ? vi.fn().mockRejectedValue(new Error('token error'))
             : vi.fn().mockResolvedValue({ claims: opts.claims ?? {} }),
+        getIdToken: opts.rejectToken
+            ? vi.fn().mockRejectedValue(new Error('token error'))
+            : vi.fn().mockResolvedValue(opts.idToken ?? 'mock-id-token'),
     };
 }
 
@@ -339,6 +344,37 @@ describe('firebaseCustodianAuth', () => {
             vi.mocked(signOut).mockRejectedValueOnce(new Error('network error'));
 
             await expect(signOutFirebaseCustodian()).rejects.toThrow('network error');
+        });
+    });
+
+    // -------------------------------------------------------------------------
+    // getCustodianIdToken
+    // -------------------------------------------------------------------------
+
+    describe('getCustodianIdToken', () => {
+        it('returns null when Firebase is not configured', async () => {
+            await expect(getCustodianIdToken()).resolves.toBeNull();
+        });
+
+        it('returns null when there is no signed-in user', async () => {
+            enableFirebase();
+            const { getAuth } = await import('firebase/auth');
+            vi.mocked(getAuth).mockReturnValue({ currentUser: null } as any);
+
+            await expect(getCustodianIdToken()).resolves.toBeNull();
+        });
+
+        it('returns the current user ID token when signed in', async () => {
+            enableFirebase();
+            const { getAuth } = await import('firebase/auth');
+            const user = makeUser({ idToken: 'custodian-jwt-123' });
+            vi.mocked(getAuth).mockReturnValue({ currentUser: user } as any);
+
+            await expect(getCustodianIdToken()).resolves.toBe('custodian-jwt-123');
+            expect(user.getIdToken).toHaveBeenCalledWith(false);
+
+            await expect(getCustodianIdToken(true)).resolves.toBe('custodian-jwt-123');
+            expect(user.getIdToken).toHaveBeenCalledWith(true);
         });
     });
 });

@@ -34,8 +34,6 @@ interface ImportMetaEnv {
     readonly VITE_FIREBASE_APP_CHECK_SITE_KEY?: string;
     /** Set to `true` once Firebase Storage is enabled for gallery uploads. */
     readonly VITE_GALLERY_UPLOADS_ENABLED?: string;
-    /** Must match NOTIFY_SECRET on Vercel for /api/notify from admin UI. */
-    readonly VITE_NOTIFY_SECRET?: string;
 }
 
 interface ImportMeta {

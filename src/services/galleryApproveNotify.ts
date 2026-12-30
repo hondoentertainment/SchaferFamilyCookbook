@@ -1,13 +1,20 @@
 import { normalizeContributorName } from '../constants/taxonomy';
 import type { GalleryItem } from '../types';
+import { getCustodianIdToken } from './firebaseCustodianAuth';
 
 /**
  * Notify the uploader (when they have push enabled) that their gallery photo was approved.
- * No-op when VITE_NOTIFY_SECRET is unset or FCM is not configured.
+ * No-op when no custodian is signed in with Firebase Auth or FCM is not configured.
  */
 export async function notifyGalleryApproved(item: GalleryItem): Promise<void> {
-    const secret = import.meta.env.VITE_NOTIFY_SECRET as string | undefined;
-    if (!secret?.trim()) return;
+    let idToken: string | null;
+    try {
+        idToken = await getCustodianIdToken();
+    } catch (err) {
+        console.warn('Gallery approve notify auth error:', err);
+        return;
+    }
+    if (!idToken) return;
 
     const contributor = normalizeContributorName(item.contributor);
     const caption = item.caption?.trim() || 'Your memory';
@@ -17,7 +24,7 @@ export async function notifyGalleryApproved(item: GalleryItem): Promise<void> {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
-                'x-notify-secret': secret,
+                Authorization: `Bearer ${idToken}`,
             },
             body: JSON.stringify({
                 title: 'Your photo is live!',

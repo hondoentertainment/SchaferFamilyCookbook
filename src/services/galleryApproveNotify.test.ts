@@ -1,6 +1,11 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach } from 'vitest';
 import type { GalleryItem } from '../types';
 import { notifyGalleryApproved } from './galleryApproveNotify';
+import { getCustodianIdToken } from './firebaseCustodianAuth';
+
+vi.mock('./firebaseCustodianAuth', () => ({
+    getCustodianIdToken: vi.fn(),
+}));
 
 const mockFetch = vi.fn();
 
@@ -18,30 +23,39 @@ describe('notifyGalleryApproved', () => {
         vi.stubGlobal('fetch', mockFetch);
         mockFetch.mockReset();
         mockFetch.mockResolvedValue({ ok: true, status: 200 });
+        vi.mocked(getCustodianIdToken).mockReset();
     });
 
-    afterEach(() => {
-        vi.unstubAllEnvs();
-    });
-
-    it('no-ops when VITE_NOTIFY_SECRET is unset', async () => {
-        vi.stubEnv('VITE_NOTIFY_SECRET', '');
+    it('no-ops when no custodian is signed in (null ID token)', async () => {
+        vi.mocked(getCustodianIdToken).mockResolvedValue(null);
         await notifyGalleryApproved(sampleItem);
         expect(mockFetch).not.toHaveBeenCalled();
     });
 
-    it('POSTs to /api/notify with title, body, and contributor', async () => {
-        vi.stubEnv('VITE_NOTIFY_SECRET', 'test-secret');
+    it('no-ops and warns when fetching custodian ID token throws', async () => {
+        vi.mocked(getCustodianIdToken).mockRejectedValue(new Error('auth error'));
+        const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        await notifyGalleryApproved(sampleItem);
+
+        expect(mockFetch).not.toHaveBeenCalled();
+        expect(warn).toHaveBeenCalledWith('Gallery approve notify auth error:', expect.any(Error));
+        warn.mockRestore();
+    });
+
+    it('POSTs to /api/notify with Bearer Firebase ID token and no x-notify-secret header', async () => {
+        vi.mocked(getCustodianIdToken).mockResolvedValue('firebase-admin-id-token');
         await notifyGalleryApproved(sampleItem);
 
         expect(mockFetch).toHaveBeenCalledOnce();
         const [url, init] = mockFetch.mock.calls[0] as [string, { method?: string; headers?: Record<string, string>; body?: string }];
         expect(url).toBe('/api/notify');
         expect(init.method).toBe('POST');
-        expect(init.headers).toMatchObject({
+        expect(init.headers).toEqual({
             'Content-Type': 'application/json',
-            'x-notify-secret': 'test-secret',
+            Authorization: 'Bearer firebase-admin-id-token',
         });
+        expect(init.headers?.['x-notify-secret']).toBeUndefined();
         const body = JSON.parse(String(init.body));
         expect(body.title).toBe('Your photo is live!');
         expect(body.body).toContain('Family picnic');
@@ -49,7 +63,7 @@ describe('notifyGalleryApproved', () => {
     });
 
     it('uses fallback caption when item caption is empty', async () => {
-        vi.stubEnv('VITE_NOTIFY_SECRET', 'test-secret');
+        vi.mocked(getCustodianIdToken).mockResolvedValue('firebase-admin-id-token');
         await notifyGalleryApproved({ ...sampleItem, caption: '   ' });
 
         const body = JSON.parse(String(mockFetch.mock.calls[0]![1]!.body));
@@ -57,7 +71,7 @@ describe('notifyGalleryApproved', () => {
     });
 
     it('logs warning when notify returns non-OK status', async () => {
-        vi.stubEnv('VITE_NOTIFY_SECRET', 'test-secret');
+        vi.mocked(getCustodianIdToken).mockResolvedValue('firebase-admin-id-token');
         mockFetch.mockResolvedValue({ ok: false, status: 500 });
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
@@ -68,7 +82,7 @@ describe('notifyGalleryApproved', () => {
     });
 
     it('logs warning when fetch throws', async () => {
-        vi.stubEnv('VITE_NOTIFY_SECRET', 'test-secret');
+        vi.mocked(getCustodianIdToken).mockResolvedValue('firebase-admin-id-token');
         mockFetch.mockRejectedValue(new Error('network'));
         const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
 
