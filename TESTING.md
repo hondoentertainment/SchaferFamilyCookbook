@@ -44,7 +44,7 @@ This plan describes the checks that should pass before merging or deploying. It 
 1. Install dependencies with `npm ci` (or `npm install` during normal local development).
 2. Install Playwright browsers when needed: `npx playwright install`.
 3. For emulator-backed E2E, start Firestore and Storage emulators or use the GitHub Actions workflow. CI starts them automatically.
-4. For **Firestore rules tests** locally, install **Java 21+** (Firestore emulator requirement) plus Firebase CLI (`npx firebase-tools` is enough), then run the **`emulators:exec`** command in the Commands table below.
+4. For **Firestore rules tests** locally, install **Java 25+** (Firestore emulator requirement for `firebase-tools@16.0.1`) plus Firebase CLI (`npx firebase-tools@16.0.1` is enough), then run the **`emulators:exec`** command in the Commands table below.
 
 Playwright starts its own preview server unless `PLAYWRIGHT_BASE_URL` is set:
 
@@ -181,7 +181,7 @@ Mobile projects (`mobile-chromium` / Pixel 7, `mobile-webkit` / iPhone 14) are n
 
 **`firestore-rules` job:**
 
-1. `npm ci`, Java 21, global `firebase-tools`.
+1. `npm ci`, Java 25, global `firebase-tools@16.0.1`.
 2. `firebase emulators:exec --only firestore --project demo-schafer "npm run test:rules"`.
 
 The **Smoke production** workflow (`smoke-prod.yml`) executes after the **CI** workflow completes successfully on a **push** to **`main`**: `npm ci`, then **`npm run smoke:prod`** (Vercel + GitHub Pages, **`GET /api/ping`**, share HTML, OG PNG — see **`scripts/smoke-prod.mjs`**).
