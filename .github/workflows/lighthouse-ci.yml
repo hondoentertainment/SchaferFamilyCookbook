@@ -16,12 +16,13 @@ on:
         default: 'https://schafer-family-cookbook.vercel.app/'
         type: string
 
+permissions: {}
+
 jobs:
   lighthouse:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      actions: write
     steps:
       - uses: actions/checkout@v7
 
