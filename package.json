@@ -62,7 +62,6 @@
   "dependencies": {
     "@google/genai": "^3.8.0",
     "@sentry/react": "^11.27.0",
-    "busboy": "^1.6.0",
     "firebase": "^13.4.0",
     "firebase-admin": "^13.10.0",
     "qrcode": "^1.5.4",
@@ -73,8 +72,6 @@
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",
-    "@eslint/compat": "^2.1.1",
-    "@eslint/eslintrc": "^3.3.7",
     "@eslint/js": "^10.0.1",
     "@firebase/rules-unit-testing": "^6.0.0",
     "@playwright/test": "^1.65.2",
@@ -93,7 +90,6 @@
     "@vitest/coverage-v8": "^5.1.2",
     "@vitest/ui": "^5.1.2",
     "eslint": "^10.16.0",
-    "eslint-config-prettier": "^10.2.0",
     "eslint-plugin-jsx-a11y": "^6.10.2",
     "eslint-plugin-react": "^7.37.5",
     "eslint-plugin-react-hooks": "^7.1.1",
