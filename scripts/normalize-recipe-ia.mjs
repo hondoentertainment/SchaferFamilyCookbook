@@ -1,29 +1,15 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  CONTRIBUTOR_LABEL_TAGS,
+  normalizeContributorName,
+  normalizeKey,
+} from '../shared/contributorAliases.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(__dirname, '..');
 const recipesPath = path.join(root, 'src', 'data', 'recipes.json');
-
-const contributorAliases = new Map([
-  ['dawn schafer tessmer', 'Dawn'],
-  ['dawn (schafer) tessmer', 'Dawn'],
-  ['dawn', 'Dawn'],
-  ['harriet oehler schafer', 'Harriet'],
-  ['harriet (oehler) schafer', 'Harriet'],
-  ['harriet', 'Harriet'],
-  ['jana schafer', 'Jana'],
-  ['robin henderson', 'Robin'],
-  ['wren', 'Wren'],
-  ['wren feyereisen', 'Wren'],
-]);
-
-const contributorLabelsAsTags = new Map([
-  ['family favorite', 'family-favorite'],
-  ['heritage recipe', 'heritage'],
-  ['regional specialty', 'regional'],
-]);
 
 const categoryAliases = new Map([
   ['breakfast', 'Breakfast'],
@@ -44,7 +30,6 @@ const categoryAliases = new Map([
   ['snack', 'Snack'],
 ]);
 
-const normalizeKey = (value = '') => String(value).trim().toLowerCase().replace(/\s+/g, ' ');
 const normalizeTag = (value = '') =>
   normalizeKey(value)
     .replace(/&/g, 'and')
@@ -55,15 +40,9 @@ function normalizeCategory(value) {
   return categoryAliases.get(normalizeKey(value)) || 'Main';
 }
 
-function normalizeContributor(value) {
-  const key = normalizeKey(value || 'Family');
-  if (contributorLabelsAsTags.has(key)) return 'Family';
-  return contributorAliases.get(key) || String(value || 'Family').trim();
-}
-
 function deriveTags(recipe) {
   const tags = new Set((recipe.tags || []).map(normalizeTag).filter(Boolean));
-  const contributorTag = contributorLabelsAsTags.get(normalizeKey(recipe.contributor));
+  const contributorTag = CONTRIBUTOR_LABEL_TAGS[normalizeKey(recipe.contributor)];
   if (contributorTag) tags.add(contributorTag);
   if (recipe.category === 'Dessert') tags.add('dessert');
   if (recipe.category === 'Breakfast') tags.add('breakfast');
@@ -107,7 +86,7 @@ function normalizeRecipe(recipe) {
   const normalized = {
     ...recipe,
     category: normalizeCategory(recipe.category),
-    contributor: normalizeContributor(recipe.contributor),
+    contributor: normalizeContributorName(recipe.contributor),
   };
   normalized.tags = deriveTags(normalized);
   normalized.occasions = normalized.occasions?.length ? normalized.occasions : deriveOccasions(normalized);

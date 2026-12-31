@@ -230,4 +230,33 @@ describe('notify', () => {
     expect(msg.tokens).toEqual(['tok-wren']);
     expect(r.json).toHaveBeenCalledWith({ sent: 1, failed: 0 });
   });
+
+  it('matches aliases case-insensitively and excludes tokens with missing userName when filtering for Family', async () => {
+    notifyAdminMocks.apps = [{}];
+    notifyAdminMocks.collectionGet.mockResolvedValue({
+      forEach: (fn: (d: { data: () => { token?: string; userName?: string } }) => void) => {
+        fn({ data: () => ({ token: 'tok-dawn', userName: 'dawn (schafer) tessmer' }) });
+        fn({ data: () => ({ token: 'tok-family-label', userName: 'Family Favorite' }) });
+        fn({ data: () => ({ token: 'tok-blank', userName: '   ' }) });
+        fn({ data: () => ({ token: 'tok-missing' }) });
+      },
+    });
+    notifyAdminMocks.sendEachForMulticast.mockResolvedValue({
+      successCount: 2,
+      failureCount: 0,
+      responses: [{ success: true }, { success: true }],
+    });
+    const handler = (await import('./notify')).default;
+    const r = res();
+    await handler(
+      postReq({
+        headers: { 'x-notify-secret': 'test-notify-secret' },
+        body: { title: 'Update', userNames: ['DAWN SCHAFER TESSMER', 'Family'] },
+      }),
+      r as unknown as VercelResponse
+    );
+    const msg = notifyAdminMocks.sendEachForMulticast.mock.calls[0][0];
+    expect(msg.tokens).toEqual(['tok-dawn', 'tok-family-label']);
+    expect(r.json).toHaveBeenCalledWith({ sent: 2, failed: 0 });
+  });
 });
