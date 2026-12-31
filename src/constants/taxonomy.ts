@@ -1,3 +1,18 @@
+import {
+    CONTRIBUTOR_ALIASES,
+    CONTRIBUTOR_LABEL_TAGS,
+    CONTRIBUTOR_LABELS_AS_TAGS,
+    normalizeContributorName,
+    normalizeKey,
+} from '../../shared/contributorAliases.mjs';
+
+export {
+    CONTRIBUTOR_ALIASES,
+    CONTRIBUTOR_LABELS_AS_TAGS,
+    normalizeContributorName,
+    normalizeKey,
+};
+
 export const RECIPE_CATEGORIES = [
     'Breakfast',
     'Main',
@@ -22,25 +37,6 @@ export const CATEGORY_META: Record<RecipeCategory | 'Generic', { label: string; 
     Snack: { label: 'Snack', icon: 'Snack', browsePriority: 8 },
     Generic: { label: 'Recipe', icon: 'Recipe', browsePriority: 99 },
 };
-
-export const CONTRIBUTOR_ALIASES: Record<string, string> = {
-    'dawn schafer tessmer': 'Dawn',
-    'dawn (schafer) tessmer': 'Dawn',
-    dawn: 'Dawn',
-    'harriet oehler schafer': 'Harriet',
-    'harriet (oehler) schafer': 'Harriet',
-    harriet: 'Harriet',
-    'jana schafer': 'Jana',
-    'robin henderson': 'Robin',
-    wren: 'Wren',
-    'wren feyereisen': 'Wren',
-};
-
-export const CONTRIBUTOR_LABELS_AS_TAGS = new Set([
-    'family favorite',
-    'heritage recipe',
-    'regional specialty',
-]);
 
 export const TAG_LABELS: Record<string, string> = {
     baking: 'Baking',
@@ -76,10 +72,6 @@ const CATEGORY_ALIASES: Record<string, RecipeCategory> = {
     snack: 'Snack',
 };
 
-export function normalizeKey(value: string): string {
-    return value.trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
 export function normalizeTag(value: string): string {
     return normalizeKey(value)
         .replace(/&/g, 'and')
@@ -95,13 +87,6 @@ export function getTagLabel(tag: string): string {
 export function normalizeCategory(value?: string): RecipeCategory {
     if (!value) return 'Main';
     return CATEGORY_ALIASES[normalizeKey(value)] ?? 'Main';
-}
-
-export function normalizeContributorName(value?: string): string {
-    const name = value?.trim() || 'Family';
-    const key = normalizeKey(name);
-    if (CONTRIBUTOR_LABELS_AS_TAGS.has(key)) return 'Family';
-    return CONTRIBUTOR_ALIASES[key] ?? name;
 }
 
 /** Stable key for matching contributor names across aliases (e.g. Wren / Wren Feyereisen). */
@@ -134,11 +119,9 @@ export function deriveRecipeTags(recipe: Pick<RecipeFacetInput, 'title' | 'categ
         if (normalized) tags.add(normalized);
     });
 
-    const contributorKey = normalizeKey(recipe.contributor);
-    if (CONTRIBUTOR_LABELS_AS_TAGS.has(contributorKey)) {
-        if (contributorKey === 'family favorite') tags.add('family-favorite');
-        if (contributorKey === 'heritage recipe') tags.add('heritage');
-        if (contributorKey === 'regional specialty') tags.add('regional');
+    const contributorTag = CONTRIBUTOR_LABEL_TAGS[normalizeKey(recipe.contributor)];
+    if (contributorTag) {
+        tags.add(contributorTag);
     }
 
     const category = normalizeCategory(recipe.category);

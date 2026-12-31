@@ -14,34 +14,12 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import admin from 'firebase-admin';
 import { loadLocalOpsEnv } from './load-local-env.mjs';
+import { normalizeContributorName, normalizeKey } from '../shared/contributorAliases.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 loadLocalOpsEnv(root);
 
 const dryRun = process.argv.includes('--dry-run');
-
-const ALIASES = {
-    'dawn schafer tessmer': 'Dawn',
-    'dawn (schafer) tessmer': 'Dawn',
-    dawn: 'Dawn',
-    'harriet oehler schafer': 'Harriet',
-    'harriet (oehler) schafer': 'Harriet',
-    harriet: 'Harriet',
-    'jana schafer': 'Jana',
-    'robin henderson': 'Robin',
-    wren: 'Wren',
-    'wren feyereisen': 'Wren',
-};
-
-function normalizeKey(value = '') {
-    return String(value).trim().toLowerCase().replace(/\s+/g, ' ');
-}
-
-function normalizeContributor(value) {
-    const name = String(value || '').trim();
-    if (!name) return name;
-    return ALIASES[normalizeKey(name)] ?? name;
-}
 
 function initAdmin() {
     const raw = process.env.FIREBASE_SERVICE_ACCOUNT?.trim();
@@ -70,7 +48,7 @@ async function normalizeCollection(db, collectionName, field) {
         const item = itemDoc.data();
         const current = item[field];
         if (typeof current !== 'string' || !current.trim()) continue;
-        const next = normalizeContributor(current);
+        const next = normalizeContributorName(current);
         if (next === current) continue;
         console.log(`  ${collectionName}/${itemDoc.id}: "${current}" → "${next}"`);
         if (!dryRun) {
@@ -88,7 +66,8 @@ async function dedupeContributors(db) {
     for (const itemDoc of snapshot.docs) {
         const item = itemDoc.data();
         const current = typeof item.name === 'string' ? item.name : '';
-        const canonical = normalizeContributor(current);
+        if (!current.trim()) continue;
+        const canonical = normalizeContributorName(current);
         const key = normalizeKey(canonical);
         if (!key) continue;
         if (byCanonical.has(key)) {
