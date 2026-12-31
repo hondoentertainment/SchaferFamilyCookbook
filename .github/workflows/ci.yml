@@ -98,7 +98,7 @@ jobs:
       - name: Install Firebase CLI
         run: |
           for attempt in 1 2 3; do
-            npm install -g firebase-tools && exit 0
+            npm install -g firebase-tools@15 && exit 0
             echo "::warning::firebase-tools install failed (attempt $attempt); retrying"
             sleep $((attempt * 15))
           done
@@ -176,7 +176,7 @@ jobs:
       - name: Install Firebase CLI
         run: |
           for attempt in 1 2 3; do
-            npm install -g firebase-tools && exit 0
+            npm install -g firebase-tools@15 && exit 0
             echo "::warning::firebase-tools install failed (attempt $attempt); retrying"
             sleep $((attempt * 15))
           done
