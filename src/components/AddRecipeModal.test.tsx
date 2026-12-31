@@ -362,6 +362,54 @@ describe('AddRecipeModal', () => {
         expect(screen.getByTestId('add-recipe-scan-photo')).toBeDisabled();
     });
 
+    // --- Image upload & visual sourcing ---
+
+    it('rejects recipe image uploads over 10 MB with an error toast and clears the input', async () => {
+        renderWithProviders(<AddRecipeModal {...defaultProps} />);
+        const imageInput = screen.getByLabelText(/upload recipe image/i) as HTMLInputElement;
+        const hugeFile = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'huge.png', { type: 'image/png' });
+
+        fireEvent.change(imageInput, { target: { files: [hugeFile] } });
+
+        await waitFor(() => {
+            expect(screen.getByTestId('toast-stack')).toHaveTextContent('Image must be under 10 MB.');
+        });
+        expect(imageInput.value).toBe('');
+    });
+
+    it('handles malformed base64 from generateImage without throwing and revokes previous blob URLs on success', async () => {
+        (geminiProxy.generateImage as ReturnType<typeof vi.fn>)
+            .mockResolvedValueOnce({
+                imageBase64: '%%%invalid-base64%%%',
+                mimeType: 'image/png',
+                imageSource: 'nano-banana',
+            })
+            .mockResolvedValueOnce({
+                imageBase64: btoa('valid-image-bytes'),
+                mimeType: 'image/png',
+                imageSource: 'nano-banana',
+            });
+
+        renderWithProviders(<AddRecipeModal {...defaultProps} />);
+        fireEvent.change(screen.getByLabelText(/recipe title/i), { target: { value: 'Grandma Pie' } });
+
+        // First upload a valid photo so a blob: preview URL exists
+        const initialFile = new File([new Uint8Array(16)], 'initial.png', { type: 'image/png' });
+        fireEvent.change(screen.getByLabelText(/upload recipe image/i), { target: { files: [initialFile] } });
+
+        // Trigger malformed base64 response
+        fireEvent.click(screen.getByRole('button', { name: /generate photo \(imagen\)/i }));
+        await waitFor(() => {
+            expect(screen.getByTestId('toast-stack')).toHaveTextContent(/failed to process the generated image/i);
+        });
+
+        // Trigger valid base64 response and verify previous blob URL is revoked
+        fireEvent.click(screen.getByRole('button', { name: /generate photo \(imagen\)/i }));
+        await waitFor(() => {
+            expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock-url');
+        });
+    });
+
     // --- Accessibility ---
 
     it('all primary inputs have associated labels', () => {
