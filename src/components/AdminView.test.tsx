@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { screen, fireEvent, within, waitFor } from '@testing-library/react';
 import { AdminView } from './AdminView';
+import * as geminiProxy from '../services/geminiProxy';
 import {
     renderWithProviders,
     createMockRecipe,
@@ -458,6 +459,59 @@ describe('AdminView', () => {
                     undefined,
                 );
             });
+        });
+    });
+
+    describe('Shared image upload & AI visual sourcing safeguards', () => {
+        it('rejects recipe image uploads over 10 MB with an error toast and clears the input', async () => {
+            const editingRecipe = createMockRecipe({ id: 'r1', title: 'Apple Pie' });
+            renderWithProviders(<AdminView {...defaultProps} editingRecipe={editingRecipe} />);
+
+            const imageInput = screen.getByLabelText(/upload recipe image/i) as HTMLInputElement;
+            const hugeFile = new File([new Uint8Array(10 * 1024 * 1024 + 1)], 'huge.png', { type: 'image/png' });
+
+            fireEvent.change(imageInput, { target: { files: [hugeFile] } });
+
+            await waitFor(() => {
+                expect(screen.getByTestId('toast-stack')).toHaveTextContent('Image must be under 10 MB.');
+            });
+            expect(imageInput.value).toBe('');
+        });
+
+        it('handles malformed base64 in handleVisualSourcing without throwing and revokes previous blob URLs', async () => {
+            const generateSpy = vi
+                .spyOn(geminiProxy, 'generateImage')
+                .mockResolvedValueOnce({
+                    imageBase64: '%%%invalid-base64%%%',
+                    mimeType: 'image/png',
+                    imageSource: 'nano-banana',
+                })
+                .mockResolvedValueOnce({
+                    imageBase64: btoa('valid-image-bytes'),
+                    mimeType: 'image/png',
+                    imageSource: 'nano-banana',
+                });
+
+            const editingRecipe = createMockRecipe({ id: 'r1', title: 'Apple Pie' });
+            renderWithProviders(<AdminView {...defaultProps} editingRecipe={editingRecipe} />);
+
+            // Upload an initial file so previewUrl is a blob: URL
+            const initialFile = new File([new Uint8Array(16)], 'initial.png', { type: 'image/png' });
+            fireEvent.change(screen.getByLabelText(/upload recipe image/i), { target: { files: [initialFile] } });
+
+            // Malformed base64 triggers error toast without unhandled throw
+            fireEvent.click(screen.getByRole('button', { name: /generate photo \(imagen\)/i }));
+            await waitFor(() => {
+                expect(screen.getByTestId('toast-stack')).toHaveTextContent(/failed to process the generated image/i);
+            });
+
+            // Valid base64 revokes previous blob preview URL
+            fireEvent.click(screen.getByRole('button', { name: /generate photo \(imagen\)/i }));
+            await waitFor(() => {
+                expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:mock');
+            });
+
+            generateSpy.mockRestore();
         });
     });
 });

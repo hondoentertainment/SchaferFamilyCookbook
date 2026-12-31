@@ -5,7 +5,7 @@ import { isGalleryItemPending } from '../utils/galleryModeration';
 import * as geminiProxy from '../services/geminiProxy';
 import { CloudArchive } from '../services/db';
 import { storySectionsDiffer } from '../utils/storySections';
-import { CATEGORY_IMAGES, RECIPE_CATEGORIES, normalizeRecipe } from '../constants';
+import { CATEGORY_IMAGES, normalizeRecipe } from '../constants';
 import { AvatarPicker } from './AvatarPicker';
 import { useUI } from '../context/UIContext';
 import { avatarOnError } from '../utils/avatarFallback';
@@ -14,6 +14,17 @@ import { useFocusTrap } from '../utils/focusTrap';
 import { getRecipeImageStatus, markRecipeImageAsApprovedActual, summarizeRecipeImageStatuses } from '../utils/imageProvenance';
 import { STORAGE_KEYS } from '../constants/storage';
 import { notifyGalleryApproved } from '../services/galleryApproveNotify';
+import { useRecipeAIImport } from '../hooks/useRecipeAIImport';
+import {
+    base64ToFile,
+    formatCooldown,
+    getAIErrorMessage,
+    getDefaultImageForCategory,
+    getFileExtension,
+    isNotConfiguredError,
+    isQuotaError,
+} from '../utils/recipeAIHelpers';
+import { RecipeEditorFormFields } from './RecipeEditorFormFields';
 
 /** Pre-filled section scaffolding offered when the Family Story editor is empty. */
 const STORY_STARTER_TEMPLATE: ReadonlyArray<{ heading: string; body: string }> = [
@@ -59,7 +70,6 @@ interface AdminViewProps {
 
 export const AdminView: React.FC<AdminViewProps> = (props) => {
     const { toast, confirm } = useUI();
-    const AI_COOLDOWN_MS = 5 * 60 * 1000;
     const { editingRecipe, clearEditing, recipes, trivia, contributors, currentUser, gallery = [], onAddRecipe, onAddGallery, onAddTrivia, onDeleteTrivia, onDeleteRecipe, onDeleteGalleryItem, onUpdateGalleryItem, onUpdateContributor, onEditRecipe, defaultRecipeIds = [], firebaseCustodian } = props;
     const [recipeForm, setRecipeForm] = useState<Partial<Recipe>>({ title: '', category: 'Main', ingredients: [], instructions: [], tags: [] });
     const [tagInput, setTagInput] = useState('');
@@ -71,9 +81,28 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     const [galleryFile, setGalleryFile] = useState<File | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const [rawText, setRawText] = useState('');
-    const [isMagicLoading, setIsMagicLoading] = useState(false);
-    const [isGeneratingImage, setIsGeneratingImage] = useState(false);
+    const {
+        rawText,
+        setRawText,
+        isMagicLoading,
+        isGeneratingImage,
+        setIsGeneratingImage,
+        aiCooldownSecondsLeft,
+        isAICooldownActive,
+        handleAIError,
+        handleMagicImport,
+        handleVisualSourcing,
+    } = useRecipeAIImport({
+        recipeForm,
+        setRecipeForm,
+        setRecipeFile,
+        setImageSourceForCurrent,
+        setPreviewUrl,
+        toast,
+        adminHint: true,
+        visualSourcingErrorFallback: 'Failed to generate image: ${message}. Try uploading a heritage photo instead.',
+    });
+
     const [newAdminName, setNewAdminName] = useState('');
     const [pickerTarget, setPickerTarget] = useState<{ name: string, avatar: string, id: string, role: 'admin' | 'user' } | null>(null);
     const [activeSubtab, setActiveSubtab] = useState<'permissions' | 'records' | 'gallery' | 'trivia' | 'directory' | 'story' | 'analytics'>('records');
@@ -87,8 +116,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     const [successMessage, setSuccessMessage] = useState('');
     const [bulkFiles, setBulkFiles] = useState<FileList | null>(null);
     const [uploadProgress, setUploadProgress] = useState<{ current: number; total: number; errors: string[] }>({ current: 0, total: 0, errors: [] });
-    const [aiCooldownUntil, setAiCooldownUntil] = useState<number>(0);
-    const [aiCooldownSecondsLeft, setAiCooldownSecondsLeft] = useState(0);
     const [isTriviaSubmitting, setIsTriviaSubmitting] = useState(false);
     const [isPromotingAdmin, setIsPromotingAdmin] = useState(false);
     const [custodianBusy, setCustodianBusy] = useState(false);
@@ -367,55 +394,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
         return () => URL.revokeObjectURL(url);
     }, [recipeFile, editingRecipe]);
 
-    useEffect(() => {
-        if (!aiCooldownUntil) {
-            setAiCooldownSecondsLeft(0);
-            return;
-        }
-
-        const tick = () => {
-            const remaining = Math.max(0, Math.ceil((aiCooldownUntil - Date.now()) / 1000));
-            setAiCooldownSecondsLeft(remaining);
-            if (remaining === 0) setAiCooldownUntil(0);
-        };
-
-        tick();
-        const timer = window.setInterval(tick, 1000);
-        return () => window.clearInterval(timer);
-    }, [aiCooldownUntil]);
-
-    const getAIErrorMessage = (err: unknown, fallback: string): string => {
-        const msg = (err as Error)?.message || '';
-        const lower = msg.toLowerCase();
-        if (msg.includes('429') || lower.includes('quota') || lower.includes('rate limit')) {
-            return 'AI quota is currently exhausted. Quick generation is temporarily unavailable. Please try again later, add a manual photo, or upgrade Gemini API billing limits.';
-        }
-        if (msg.includes('500') || msg.includes('not configured')) return 'AI features are not available. Make sure GEMINI_API_KEY is set on the server (Vercel). Try uploading a photo manually instead.';
-        if (msg.includes('fetch') || msg.includes('network')) return 'Could not reach the AI service. Check your connection and try again.';
-        return fallback.replace('${message}', msg || 'unknown error');
-    };
-
-    const isQuotaError = (err: unknown): boolean => {
-        const msg = ((err as Error)?.message || '').toLowerCase();
-        return msg.includes('429') || msg.includes('quota') || msg.includes('rate limit');
-    };
-
-    const formatCooldown = (seconds: number): string => {
-        const mins = Math.floor(seconds / 60);
-        const secs = seconds % 60;
-        return `${mins}:${String(secs).padStart(2, '0')}`;
-    };
-
-    const handleAIError = (err: unknown, fallback: string) => {
-        if (isQuotaError(err)) {
-            setAiCooldownUntil(Date.now() + AI_COOLDOWN_MS);
-        }
-        toast(getAIErrorMessage(err, fallback), 'error');
-    };
-
-    const getDefaultImageForCategory = (category?: string) =>
-        CATEGORY_IMAGES[category || 'Main'] || CATEGORY_IMAGES.Generic;
-
     const useDefaultImageForForm = () => {
         const defaultImage = getDefaultImageForCategory(recipeForm.category);
         setRecipeFile(null);
@@ -442,45 +420,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
         setTimeout(() => setSuccessMessage(''), 4000);
     };
 
-    const isAICooldownActive = aiCooldownSecondsLeft > 0;
-
-    const base64ToFile = (base64: string, filename: string, mimeType: string = 'image/png'): File => {
-        const byteCharacters = atob(base64);
-        const byteArrays: Uint8Array[] = [];
-        for (let offset = 0; offset < byteCharacters.length; offset += 512) {
-            const slice = byteCharacters.slice(offset, offset + 512);
-            const byteNumbers = new Array(slice.length);
-            for (let i = 0; i < slice.length; i++) byteNumbers[i] = slice.charCodeAt(i);
-            byteArrays.push(new Uint8Array(byteNumbers));
-        }
-        const blobs: ArrayBuffer[] = byteArrays.map((ua) => {
-            const ab = new ArrayBuffer(ua.byteLength);
-            new Uint8Array(ab).set(ua);
-            return ab;
-        });
-        return new File([new Blob(blobs, { type: mimeType })], filename, { type: mimeType });
-    };
-
-    const getFileExtension = (mimeType: string = 'image/png') => {
-        if (mimeType === 'image/jpeg') return 'jpg';
-        if (mimeType === 'image/webp') return 'webp';
-        return 'png';
-    };
-
-    const handleMagicImport = async () => {
-        if (!rawText.trim()) return;
-        setIsMagicLoading(true);
-        try {
-            const parsed = await geminiProxy.magicImport(rawText);
-            setRecipeForm(prev => ({ ...prev, ...parsed }));
-            setRawText('');
-            toast('Magic import successful!', 'success');
-        } catch (e: unknown) {
-            console.error(e);
-            handleAIError(e, 'AI Analysis failed: ${message}');
-        } finally { setIsMagicLoading(false); }
-    };
-
     const handleUrlImport = async () => {
         if (!importUrl.trim()) return;
         setIsUrlImporting(true);
@@ -493,21 +432,6 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
             console.error(e);
             handleAIError(e, 'URL import failed: ${message}');
         } finally { setIsUrlImporting(false); }
-    };
-
-    const handleVisualSourcing = async () => {
-        if (!recipeForm.title) return;
-        setIsGeneratingImage(true);
-        try {
-            const { imageBase64, mimeType, imageSource } = await geminiProxy.generateImage(recipeForm);
-            const file = base64ToFile(imageBase64, `recipe-${Date.now()}.${getFileExtension(mimeType)}`, mimeType);
-            setRecipeFile(file);
-            setImageSourceForCurrent(imageSource);
-            setPreviewUrl(URL.createObjectURL(file));
-        } catch (e: unknown) {
-            console.error(e);
-            handleAIError(e, 'Failed to generate image: ${message}. Try uploading a heritage photo instead.');
-        } finally { setIsGeneratingImage(false); }
     };
 
     const handleQuickSource = async (recipe: Recipe) => {
@@ -575,12 +499,9 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                     toast(`Stopped early after ${successCount} images because Gemini quota is exhausted. Resume later to continue.`, 'error');
                     break;
                 }
-                if (failCount === 1) {
-                    const friendly = getAIErrorMessage(e, '${message}');
-                    if (friendly.includes('GEMINI_API_KEY')) {
-                        toast(friendly, 'error');
-                        break;
-                    }
+                if (failCount === 1 && isNotConfiguredError(e)) {
+                    toast(getAIErrorMessage(e, '${message}', { adminHint: true }), 'error');
+                    break;
                 }
             }
             setBulkProgress({ current: i + 1, total: targetRecipes.length });
@@ -1422,187 +1343,67 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
 
                                     {editingRecipe && (
                                     <form noValidate onSubmit={handleRecipeSubmit} className="space-y-6 pt-8 border-t border-stone-50">
-                                        <div className="space-y-2">
-                                            <label htmlFor="admin-recipe-image-upload" className="label text-stone-400 ml-2">Archival Image</label>
-                                            <div className="mt-2 mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-sm text-amber-900">
-                                                <p className="font-bold">{getRecipeImageStatus(recipeForm as Recipe).label}</p>
-                                                <p className="text-xs mt-1">{getRecipeImageStatus(recipeForm as Recipe).needsCreatorActual ? 'Upload a creator-supplied actual photo here to replace the temporary generated image and mark it approved.' : 'This recipe already has an approved actual photo; uploading another image will record the replacement as the current approved actual.'}</p>
-                                            </div>
-
-                                            {previewUrl && (
-                                                <div className="relative w-full h-48 rounded-[2rem] overflow-hidden mb-4 border border-stone-100 shadow-inner group">
-                                                    <img
-                                                        src={previewUrl}
-                                                        className="w-full h-full object-cover"
-                                                        alt="Preview"
-                                                        decoding="async"
-                                                        onError={(e) => {
-                                                            (e.target as HTMLImageElement).src = CATEGORY_IMAGES[recipeForm.category || 'Main'] || CATEGORY_IMAGES.Generic;
-                                                        }}
-                                                    />
-                                                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                                                        <p className="label text-white">Current Heritage Photo</p>
-                                                    </div>
+                                        <RecipeEditorFormFields
+                                            idPrefix="admin-recipe"
+                                            recipeForm={recipeForm}
+                                            setRecipeForm={setRecipeForm}
+                                            tagInput={tagInput}
+                                            setTagInput={setTagInput}
+                                            recipeFile={recipeFile}
+                                            previewUrl={previewUrl}
+                                            onSelectImageFile={(f) => {
+                                                setRecipeFile(f);
+                                                setImageSourceForCurrent(f ? 'upload' : null);
+                                            }}
+                                            onGenerateImage={handleVisualSourcing}
+                                            onUseDefaultImage={useDefaultImageForForm}
+                                            isGeneratingImage={isGeneratingImage}
+                                            isAICooldownActive={isAICooldownActive}
+                                            aiCooldownSecondsLeft={aiCooldownSecondsLeft}
+                                            contributors={contributors}
+                                            currentUser={currentUser}
+                                            previewHoverLabel="Current Heritage Photo"
+                                            generatingImageLabel="Generating with Imagen..."
+                                            uploadPromptLabel={
+                                                getRecipeImageStatus(recipeForm as Recipe).needsCreatorActual
+                                                    ? 'Upload Creator Actual Photo'
+                                                    : editingRecipe
+                                                      ? 'Change Heritage Photo'
+                                                      : 'Upload Heritage Photo'
+                                            }
+                                            imageBannerSlot={
+                                                <div className="mt-2 mb-4 p-3 rounded-2xl bg-amber-50 border border-amber-100 text-sm text-amber-900">
+                                                    <p className="font-bold">{getRecipeImageStatus(recipeForm as Recipe).label}</p>
+                                                    <p className="text-xs mt-1">{getRecipeImageStatus(recipeForm as Recipe).needsCreatorActual ? 'Upload a creator-supplied actual photo here to replace the temporary generated image and mark it approved.' : 'This recipe already has an approved actual photo; uploading another image will record the replacement as the current approved actual.'}</p>
                                                 </div>
-                                            )}
-                                            {!previewUrl && (
-                                                <div className="w-full h-48 rounded-[2rem] mb-4 border border-dashed border-stone-200 bg-stone-50 flex items-center justify-center">
-                                                    <p className="label text-stone-400">Recipe image to be added</p>
-                                                </div>
-                                            )}
-
-                                            <div className="relative group">
-                                                <label htmlFor="admin-recipe-image-upload" className="block cursor-pointer">
-                                                    <input id="admin-recipe-image-upload" type="file" accept="image/*" onChange={e => { const f = e.target.files?.[0] || null; setRecipeFile(f); setImageSourceForCurrent(f ? 'upload' : null); }} className="absolute inset-0 opacity-0 cursor-pointer z-10 w-full h-full" aria-label="Upload recipe image" />
-                                                    <div className="w-full p-4 border-2 border-dashed border-stone-200 rounded-3xl flex items-center justify-center gap-3 text-stone-400 group-hover:border-[var(--color-brand)] transition-all bg-stone-50/30">
-                                                        <span className="text-lg">📁</span>
-                                                        <span className="label">
-                                                            {recipeFile ? recipeFile.name : getRecipeImageStatus(recipeForm as Recipe).needsCreatorActual ? 'Upload Creator Actual Photo' : editingRecipe ? 'Change Heritage Photo' : 'Upload Heritage Photo'}
+                                            }
+                                            afterTagsSlot={
+                                                <div className="space-y-2">
+                                                    <p className="label text-stone-400 ml-2 block">Visibility</p>
+                                                    <label
+                                                        htmlFor="admin-recipe-featured"
+                                                        className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-amber-200 bg-amber-50/60 cursor-pointer hover:bg-amber-50 transition-colors min-h-[44px] dark:border-amber-900/40 dark:bg-amber-900/10"
+                                                    >
+                                                        <span className="flex items-center gap-3">
+                                                            <span aria-hidden="true" className="text-xl leading-none">★</span>
+                                                            <span className="flex flex-col">
+                                                                <span className="text-sm font-bold text-[var(--color-brand)] dark:text-emerald-100">Feature on Home/Recipes</span>
+                                                                <span className="text-[11px] text-stone-500 dark:text-stone-400">Highlight this recipe in the Featured strip at the top of the Recipes tab.</span>
+                                                            </span>
                                                         </span>
-                                                    </div>
-                                                </label>
-                                            </div>
-                                            <div className="grid grid-cols-1 md:grid-cols-2 gap-2 mt-2">
-                                                <button type="button" onClick={handleVisualSourcing} disabled={isGeneratingImage || !recipeForm.title || isAICooldownActive} className="w-full py-3 bg-[#A0522D]/10 text-[#A0522D] rounded-2xl label border border-[#A0522D]/20 hover:bg-[#A0522D]/20 transition-all disabled:opacity-50">
-                                                    {isAICooldownActive ? `Cooldown ${formatCooldown(aiCooldownSecondsLeft)}` : isGeneratingImage ? 'Generating with Imagen...' : '✨ Generate Photo (Imagen)'}
-                                                </button>
-                                                <button type="button" onClick={useDefaultImageForForm} className="w-full py-3 bg-stone-100 text-stone-700 rounded-2xl label border border-stone-200 hover:bg-stone-200 transition-all">
-                                                    🖼️ Use Default Image
-                                                </button>
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label htmlFor="admin-recipe-title" className="label text-stone-400 ml-2 block mb-1">Recipe Title</label>
-                                            <input id="admin-recipe-title" placeholder="Recipe Title" className="w-full p-4 border border-stone-200 rounded-2xl text-base outline-none focus:ring-2 focus:ring-[var(--color-brand)]/20" value={recipeForm.title} onChange={e => setRecipeForm({ ...recipeForm, title: e.target.value })} required />
-                                        </div>
-
-                                        {/* Contributor Selection */}
-                                        <div className="space-y-2">
-                                            <label htmlFor="admin-recipe-contributor" className="label text-stone-400 ml-2">Contributed By</label>
-                                            <select
-                                                id="admin-recipe-contributor"
-                                                className="w-full p-4 border border-stone-200 rounded-2xl text-base bg-white focus:ring-2 focus:ring-[var(--color-brand)]/20"
-                                                value={recipeForm.contributor || currentUser?.name || ''}
-                                                onChange={e => setRecipeForm({ ...recipeForm, contributor: e.target.value })}
-                                            >
-                                                <option value={currentUser?.name || 'Me'}>{currentUser?.name || 'Me'} (you)</option>
-                                                {contributors.filter(c => c.name !== currentUser?.name).map(c => (
-                                                    <option key={c.id} value={c.name}>{c.name}</option>
-                                                ))}
-                                            </select>
-                                        </div>
-
-                                        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                                            <div>
-                                                <label htmlFor="admin-recipe-category" className="sr-only">Recipe Category</label>
-                                                <select id="admin-recipe-category" className="p-4 border border-stone-200 rounded-2xl text-base bg-white focus:ring-2 focus:ring-[var(--color-brand)]/20 w-full" value={recipeForm.category} onChange={e => setRecipeForm({ ...recipeForm, category: e.target.value as Recipe['category'] })}>
-                                                    {RECIPE_CATEGORIES.map(c => <option key={c}>{c}</option>)}
-                                                </select>
-                                            </div>
-                                            <div>
-                                                <label htmlFor="admin-recipe-preptime" className="sr-only">Prep time</label>
-                                                <input id="admin-recipe-preptime" placeholder="Prep Time (e.g. 15 min)" aria-label="Prep time" className="p-4 border border-stone-200 rounded-2xl text-base focus:ring-2 focus:ring-[var(--color-brand)]/20 w-full" value={recipeForm.prepTime || ''} onChange={e => setRecipeForm({ ...recipeForm, prepTime: e.target.value })} />
-                                            </div>
-                                            <div>
-                                                <label htmlFor="admin-recipe-cooktime" className="sr-only">Cook Time</label>
-                                                <input id="admin-recipe-cooktime" placeholder="Cook Time (e.g. 30 min)" className="p-4 border border-stone-200 rounded-2xl text-base focus:ring-2 focus:ring-[var(--color-brand)]/20 w-full" value={recipeForm.cookTime || ''} onChange={e => setRecipeForm({ ...recipeForm, cookTime: e.target.value })} />
-                                            </div>
-                                            <div>
-                                                <label htmlFor="admin-recipe-calories" className="sr-only">Estimated calories</label>
-                                                <input id="admin-recipe-calories" type="number" placeholder="Est. Calories" aria-label="Estimated calories" className="p-4 border border-stone-200 rounded-2xl text-base focus:ring-2 focus:ring-[var(--color-brand)]/20 w-full" value={recipeForm.calories || ''} onChange={e => setRecipeForm({ ...recipeForm, calories: parseInt(e.target.value) || 0 })} />
-                                            </div>
-                                        </div>
-                                        <div>
-                                            <label htmlFor="admin-recipe-ingredients" className="label text-stone-400 ml-2 block mb-1">Ingredients (one per line)</label>
-                                            <textarea id="admin-recipe-ingredients" placeholder="Ingredients (one per line)" className="w-full h-32 p-4 border border-stone-200 rounded-2xl text-base bg-stone-50 focus:ring-2 focus:ring-[var(--color-brand)]/20" value={recipeForm.ingredients?.join('\n')} onChange={e => setRecipeForm({ ...recipeForm, ingredients: e.target.value.split('\n') })} required />
-                                        </div>
-                                        <div>
-                                            <label htmlFor="admin-recipe-instructions" className="label text-stone-400 ml-2 block mb-1">Instructions (one per line)</label>
-                                            <textarea id="admin-recipe-instructions" placeholder="Instructions (one per line)" className="w-full h-48 p-4 border border-stone-200 rounded-2xl text-base bg-stone-50 focus:ring-2 focus:ring-[var(--color-brand)]/20" value={recipeForm.instructions?.join('\n')} onChange={e => setRecipeForm({ ...recipeForm, instructions: e.target.value.split('\n') })} required />
-                                        </div>
-
-                                        {/* Heirloom Notes */}
-                                        <div className="space-y-2">
-                                            <label htmlFor="admin-recipe-notes" className="label text-stone-400 ml-2">Heirloom Notes (optional)</label>
-                                            <textarea
-                                                id="admin-recipe-notes"
-                                                placeholder="Add any special memories, tips, or history about this recipe..."
-                                                className="w-full h-24 p-4 border border-[var(--color-brand)]/20 rounded-2xl text-base bg-[var(--color-brand)]/5 focus:ring-2 focus:ring-[var(--color-brand)]/20 italic"
-                                                value={recipeForm.notes || ''}
-                                                onChange={e => setRecipeForm({ ...recipeForm, notes: e.target.value })}
-                                            />
-                                        </div>
-
-                                        {/* Tags */}
-                                        <div className="space-y-2">
-                                            <label htmlFor="admin-recipe-tag-input" className="label text-stone-400 ml-2">Tags (optional)</label>
-                                            <div className="flex gap-2">
-                                                <input
-                                                    id="admin-recipe-tag-input"
-                                                    type="text"
-                                                    placeholder="Add tag (e.g. vegetarian) and press Enter"
-                                                    className="flex-1 p-4 border border-stone-200 rounded-2xl text-base bg-stone-50 focus:ring-2 focus:ring-[var(--color-brand)]/20"
-                                                    value={tagInput}
-                                                    onChange={e => setTagInput(e.target.value)}
-                                                    onKeyDown={e => {
-                                                        if (e.key !== 'Enter') return;
-                                                        e.preventDefault();
-                                                        const trimmed = tagInput.trim().toLowerCase();
-                                                        if (!trimmed) return;
-                                                        const current = recipeForm.tags ?? [];
-                                                        if (current.includes(trimmed) || current.length >= 10) return;
-                                                        setRecipeForm({ ...recipeForm, tags: [...current, trimmed] });
-                                                        setTagInput('');
-                                                    }}
-                                                />
-                                            </div>
-                                            {(recipeForm.tags ?? []).length > 0 && (
-                                                <div className="flex flex-wrap gap-2 mt-2">
-                                                    {(recipeForm.tags ?? []).map(tag => (
-                                                        <span
-                                                            key={tag}
-                                                            className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200"
-                                                        >
-                                                            {tag}
-                                                            <button
-                                                                type="button"
-                                                                onClick={() => setRecipeForm({ ...recipeForm, tags: (recipeForm.tags ?? []).filter(t => t !== tag) })}
-                                                                className="ml-0.5 text-emerald-500 hover:text-emerald-800 focus:outline-none"
-                                                                aria-label={`Remove tag ${tag}`}
-                                                            >
-                                                                ✕
-                                                            </button>
-                                                        </span>
-                                                    ))}
+                                                        <input
+                                                            id="admin-recipe-featured"
+                                                            type="checkbox"
+                                                            role="switch"
+                                                            aria-label="Feature on Home and Recipes"
+                                                            className="h-5 w-5 accent-amber-600 cursor-pointer flex-shrink-0"
+                                                            checked={recipeForm.featured === true}
+                                                            onChange={e => setRecipeForm({ ...recipeForm, featured: e.target.checked })}
+                                                        />
+                                                    </label>
                                                 </div>
-                                            )}
-                                        </div>
-
-                                        {/* Featured toggle — surfaces the recipe in the Featured strip on the Recipes tab */}
-                                        <div className="space-y-2">
-                                            <p className="label text-stone-400 ml-2 block">Visibility</p>
-                                            <label
-                                                htmlFor="admin-recipe-featured"
-                                                className="flex items-center justify-between gap-4 p-4 rounded-2xl border border-amber-200 bg-amber-50/60 cursor-pointer hover:bg-amber-50 transition-colors min-h-[44px] dark:border-amber-900/40 dark:bg-amber-900/10"
-                                            >
-                                                <span className="flex items-center gap-3">
-                                                    <span aria-hidden="true" className="text-xl leading-none">★</span>
-                                                    <span className="flex flex-col">
-                                                        <span className="text-sm font-bold text-[var(--color-brand)] dark:text-emerald-100">Feature on Home/Recipes</span>
-                                                        <span className="text-[11px] text-stone-500 dark:text-stone-400">Highlight this recipe in the Featured strip at the top of the Recipes tab.</span>
-                                                    </span>
-                                                </span>
-                                                <input
-                                                    id="admin-recipe-featured"
-                                                    type="checkbox"
-                                                    role="switch"
-                                                    aria-label="Feature on Home and Recipes"
-                                                    className="h-5 w-5 accent-amber-600 cursor-pointer flex-shrink-0"
-                                                    checked={recipeForm.featured === true}
-                                                    onChange={e => setRecipeForm({ ...recipeForm, featured: e.target.checked })}
-                                                />
-                                            </label>
-                                        </div>
+                                            }
+                                        />
 
                                         <div className="flex gap-4">
                                             <button type="submit" disabled={isSubmitting} aria-busy={isSubmitting} className="btn btn-primary flex-1">
