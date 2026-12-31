@@ -3,7 +3,7 @@
  * Override URL: `LHCI_URL=https://example.com/ npx @lhci/cli autorun`
  */
 const url = (process.env.LHCI_URL || 'https://schafer-family-cookbook.vercel.app/').trim();
-const preset = process.env.LHCI_PRESET === 'desktop' ? 'desktop' : 'perf';
+const preset = process.env.LIGHTHOUSE_PRESET === 'desktop' ? 'desktop' : 'perf';
 
 const chromeFlags = '--headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage';
 const blockedUrlPatterns = [
@@ -23,7 +23,7 @@ module.exports = {
         chromeFlags,
         blockedUrlPatterns,
         maxWaitForLoad: 45000,
-        // `perf` is Lighthouse's mobile preset. Set LHCI_PRESET=desktop for desktop.
+        // `perf` is Lighthouse's mobile preset. Set LIGHTHOUSE_PRESET=desktop for desktop.
         preset,
       },
     },

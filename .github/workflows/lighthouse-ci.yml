@@ -2,7 +2,7 @@
 # Weekly on Monday (12:00 UTC) and on demand:
 #   gh workflow run "Lighthouse CI"
 #   gh workflow run "Lighthouse CI" -f url='https://schafer-family-cookbook.vercel.app/'
-# Local: npm run lighthouse:ci   (mobile preset; LHCI_PRESET=desktop for desktop; LHCI_URL=… to override the URL)
+# Local: npm run lighthouse:ci   (mobile preset; LIGHTHOUSE_PRESET=desktop for desktop; LHCI_URL=… to override the URL)
 name: Lighthouse CI
 
 on:
@@ -36,7 +36,7 @@ jobs:
       - name: Run Lighthouse (mobile)
         env:
           LHCI_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.url || 'https://schafer-family-cookbook.vercel.app/' }}
-          LHCI_PRESET: mobile
+          LIGHTHOUSE_PRESET: mobile
           LHCI_OUTPUT_DIR: .lighthouseci/mobile
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: npx --yes @lhci/cli@0.14.0 autorun
@@ -44,7 +44,7 @@ jobs:
       - name: Run Lighthouse (desktop)
         env:
           LHCI_URL: ${{ github.event_name == 'workflow_dispatch' && inputs.url || 'https://schafer-family-cookbook.vercel.app/' }}
-          LHCI_PRESET: desktop
+          LIGHTHOUSE_PRESET: desktop
           LHCI_OUTPUT_DIR: .lighthouseci/desktop
           CHROME_PATH: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: npx --yes @lhci/cli@0.14.0 autorun
