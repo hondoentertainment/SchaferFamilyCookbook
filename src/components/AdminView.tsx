@@ -482,7 +482,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
     };
 
     const handleUrlImport = async () => {
-        if (!importUrl.trim()) return;
+        if (!importUrl.trim() || isUrlImporting) return;
         setIsUrlImporting(true);
         try {
             const parsed = await geminiProxy.importFromUrl(importUrl.trim());
@@ -491,7 +491,16 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
             toast('Recipe imported from URL!', 'success');
         } catch (e: unknown) {
             console.error(e);
-            handleAIError(e, 'URL import failed: ${message}');
+            if (isQuotaError(e)) {
+                setAiCooldownUntil(Date.now() + AI_COOLDOWN_MS);
+                toast('AI quota is currently exhausted for unstructured pages. Try pasting the recipe text manually instead.', 'error');
+            } else {
+                const rawMsg = (e as Error)?.message?.trim() || 'Could not import that URL.';
+                const guidance = rawMsg.toLowerCase().includes('paste') || rawMsg.toLowerCase().includes('pasting')
+                    ? ''
+                    : ' Try pasting the recipe text manually instead.';
+                toast(`URL import failed: ${rawMsg}${guidance}`, 'error');
+            }
         } finally { setIsUrlImporting(false); }
     };
 
@@ -1410,7 +1419,7 @@ export const AdminView: React.FC<AdminViewProps> = (props) => {
                                                     <button
                                                         type="button"
                                                         onClick={handleUrlImport}
-                                                        disabled={!importUrl.trim() || isUrlImporting || isAICooldownActive}
+                                                        disabled={!importUrl.trim() || isUrlImporting}
                                                         className="px-4 py-2 bg-[#A0522D] text-white rounded-2xl label shadow-md disabled:opacity-50 whitespace-nowrap"
                                                     >
                                                         {isUrlImporting ? 'Importing…' : 'Import from URL'}

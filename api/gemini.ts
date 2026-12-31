@@ -9,6 +9,13 @@ import {
     TEXT_MODEL,
     RECIPE_IMAGE_MODEL,
 } from './lib/recipeImagePrompts.js';
+import {
+    fetchRecipeHtml,
+    extractRecipeFromJsonLd,
+    extractReadableText,
+    UrlImportValidationError,
+    UrlImportFetchError,
+} from './lib/recipeUrlImport.js';
 
 // Server-only. A VITE_ prefixed key would be compiled into the browser bundle.
 const API_KEY = process.env.GEMINI_API_KEY;
@@ -65,13 +72,50 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         }
     }
 
-    if (!API_KEY) {
-        return res.status(500).json({ error: 'GEMINI_API_KEY not configured on server' });
-    }
-
     try {
         const body = (req.body ?? {}) as Record<string, unknown>;
         const action = typeof body.action === 'string' ? body.action : '';
+
+        if (action === 'importUrl') {
+            const url = typeof body.url === 'string' ? body.url.trim() : '';
+            if (!url) {
+                return res.status(400).json({ error: 'Missing url' });
+            }
+
+            const html = await fetchRecipeHtml(url);
+            const structuredRecipe = extractRecipeFromJsonLd(html);
+            if (structuredRecipe) {
+                return res.status(200).json({ json: JSON.stringify(structuredRecipe) });
+            }
+
+            const readableText = extractReadableText(html);
+            if (!readableText) {
+                return res.status(422).json({
+                    error: 'Could not extract readable recipe text from that page. Try pasting the recipe text manually instead.',
+                });
+            }
+
+            if (!API_KEY) {
+                return res.status(500).json({ error: 'GEMINI_API_KEY not configured on server' });
+            }
+
+            const ai = new GoogleGenAI({ apiKey: API_KEY });
+            const response = await ai.models.generateContent({
+                model: TEXT_MODEL,
+                contents: [{ role: 'user', parts: [{ text: `Recipe webpage text: ${readableText}` }] }],
+                config: {
+                    systemInstruction: RECIPE_EXTRACTION_INSTRUCTION,
+                    responseMimeType: 'application/json',
+                    responseSchema: RECIPE_EXTRACTION_SCHEMA,
+                },
+            });
+            const result = typeof response.text === 'string' ? response.text : '{}';
+            return res.status(200).json({ json: result });
+        }
+
+        if (!API_KEY) {
+            return res.status(500).json({ error: 'GEMINI_API_KEY not configured on server' });
+        }
 
         const ai = new GoogleGenAI({ apiKey: API_KEY });
 
@@ -188,6 +232,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
         return res.status(400).json({ error: `Unknown action: ${action}` });
     } catch (err: unknown) {
+        if (err instanceof UrlImportValidationError) {
+            return res.status(err.statusCode).json({ error: err.message });
+        }
+        if (err instanceof UrlImportFetchError) {
+            return res.status(err.statusCode).json({ error: err.message });
+        }
         console.error('Gemini API error:', err);
         const message = getErrorMessage(err);
         if (isQuotaError(message)) {

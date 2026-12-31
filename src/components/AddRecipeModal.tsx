@@ -20,7 +20,9 @@ export const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ onAddRecipe, onC
     const [imageSourceForCurrent, setImageSourceForCurrent] = useState<'upload' | 'nano-banana' | null>(null);
     const [previewUrl, setPreviewUrl] = useState<string | null>(null);
     const [rawText, setRawText] = useState('');
+    const [importUrl, setImportUrl] = useState('');
     const [isMagicLoading, setIsMagicLoading] = useState(false);
+    const [isUrlImporting, setIsUrlImporting] = useState(false);
     const [isScanLoading, setIsScanLoading] = useState(false);
     const [isGeneratingImage, setIsGeneratingImage] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
@@ -135,6 +137,28 @@ export const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ onAddRecipe, onC
         } catch (e: unknown) {
             handleAIError(e, 'AI Analysis failed: ${message}');
         } finally { setIsMagicLoading(false); }
+    };
+
+    const handleUrlImport = async () => {
+        if (!importUrl.trim() || isUrlImporting) return;
+        setIsUrlImporting(true);
+        try {
+            const parsed = await geminiProxy.importFromUrl(importUrl.trim());
+            setRecipeForm(prev => ({ ...prev, ...parsed }));
+            setImportUrl('');
+            toast('Recipe imported from URL! Review the fields below before saving.', 'success');
+        } catch (e: unknown) {
+            if (isQuotaError(e)) {
+                setAiCooldownUntil(Date.now() + AI_COOLDOWN_MS);
+                toast('AI quota is currently exhausted for unstructured pages. Try pasting the recipe text manually instead.', 'error');
+            } else {
+                const rawMsg = (e as Error)?.message?.trim() || 'Could not import that URL.';
+                const guidance = rawMsg.toLowerCase().includes('paste') || rawMsg.toLowerCase().includes('pasting')
+                    ? ''
+                    : ' Try pasting the recipe text manually instead.';
+                toast(`URL import failed: ${rawMsg}${guidance}`, 'error');
+            }
+        } finally { setIsUrlImporting(false); }
     };
 
     const readFileAsBase64 = (file: File): Promise<{ base64: string; mimeType: string }> =>
@@ -284,6 +308,36 @@ export const AddRecipeModal: React.FC<AddRecipeModalProps> = ({ onAddRecipe, onC
                                 🖼️ Use Default Image
                             </button>
                         </div>
+                    </div>
+                    <div>
+                        <label htmlFor="add-recipe-url-import" className="label text-stone-400 ml-2 block mb-1">Import from a recipe URL</label>
+                        <div className="flex flex-col sm:flex-row gap-2">
+                            <input
+                                id="add-recipe-url-import"
+                                type="url"
+                                placeholder="https://example.com/recipe…"
+                                className="flex-1 p-4 border border-stone-200 rounded-2xl text-base bg-stone-50 outline-none focus:ring-2 focus:ring-[var(--color-brand)]/20"
+                                value={importUrl}
+                                onChange={(e) => setImportUrl(e.target.value)}
+                                onKeyDown={(e) => {
+                                    if (e.key === 'Enter') {
+                                        e.preventDefault();
+                                        if (importUrl.trim() && !isUrlImporting) {
+                                            void handleUrlImport();
+                                        }
+                                    }
+                                }}
+                            />
+                            <button
+                                type="button"
+                                onClick={handleUrlImport}
+                                disabled={isUrlImporting || !importUrl.trim()}
+                                className="px-5 py-3 bg-[#A0522D] text-white rounded-2xl label shadow-md hover:opacity-95 transition-all disabled:opacity-50 whitespace-nowrap"
+                            >
+                                {isUrlImporting ? 'Importing…' : '🔗 Import from URL'}
+                            </button>
+                        </div>
+                        <p className="text-[10px] text-stone-400 ml-2 mt-1">Paste a recipe webpage link to pull ingredients and steps automatically.</p>
                     </div>
                     <div>
                         <span className="label text-stone-400 ml-2 block mb-1">Scan a recipe card</span>
