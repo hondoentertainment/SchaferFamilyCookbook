@@ -8,6 +8,7 @@ import {
     createMockContributor,
     createMockGalleryItem,
 } from '../test/utils';
+import * as geminiProxy from '../services/geminiProxy';
 
 describe('AdminView', () => {
     const mockOnAddRecipe = vi.fn();
@@ -458,6 +459,53 @@ describe('AdminView', () => {
                     undefined,
                 );
             });
+        });
+    });
+
+    describe('Admin URL import (#admin-url-import)', () => {
+        it('calls importFromUrl, clears the URL input, and shows a success toast', async () => {
+            const importSpy = vi.spyOn(geminiProxy, 'importFromUrl').mockResolvedValueOnce({
+                title: 'Imported Roast Chicken',
+                category: 'Main',
+                prepTime: '20 min',
+                cookTime: '1 hr 15 min',
+                calories: 480,
+                ingredients: ['1 whole chicken', '2 tbsp olive oil'],
+                instructions: ['Preheat oven to 425F', 'Roast until golden'],
+            });
+
+            renderWithProviders(<AdminView {...defaultProps} editingRecipe={null} />);
+
+            const urlInput = screen.getByLabelText(/paste recipe url to import/i) as HTMLInputElement;
+            fireEvent.change(urlInput, { target: { value: 'https://example.com/roast-chicken' } });
+            fireEvent.click(screen.getByRole('button', { name: /import from url/i }));
+
+            await waitFor(() => {
+                expect(screen.getByTestId('toast-stack')).toHaveTextContent(/Recipe imported from URL!/i);
+            });
+            expect(importSpy).toHaveBeenCalledWith('https://example.com/roast-chicken');
+            expect(urlInput.value).toBe('');
+            importSpy.mockRestore();
+        });
+
+        it('shows an actionable error toast when admin URL import fails', async () => {
+            const importSpy = vi.spyOn(geminiProxy, 'importFromUrl').mockRejectedValueOnce(
+                new Error('This website blocked automated access (HTTP 403). Try copying and pasting the recipe text manually instead.')
+            );
+
+            renderWithProviders(<AdminView {...defaultProps} editingRecipe={null} />);
+
+            fireEvent.change(screen.getByLabelText(/paste recipe url to import/i), {
+                target: { value: 'https://paywalled.example.com/recipe' },
+            });
+            fireEvent.click(screen.getByRole('button', { name: /import from url/i }));
+
+            await waitFor(() => {
+                const toastStack = screen.getByTestId('toast-stack');
+                expect(toastStack).toHaveTextContent(/blocked automated access/i);
+                expect(toastStack).toHaveTextContent(/pasting the recipe text manually/i);
+            });
+            importSpy.mockRestore();
         });
     });
 });

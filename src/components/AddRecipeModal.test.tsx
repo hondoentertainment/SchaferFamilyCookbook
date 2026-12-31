@@ -9,6 +9,7 @@ vi.mock('../services/geminiProxy', () => ({
     generateImage: vi.fn(),
     generateContent: vi.fn(),
     importFromPhoto: vi.fn(),
+    importFromUrl: vi.fn(),
 }));
 
 import * as geminiProxy from '../services/geminiProxy';
@@ -360,6 +361,84 @@ describe('AddRecipeModal', () => {
             expect(cooldownBtns.length).toBeGreaterThanOrEqual(1);
         });
         expect(screen.getByTestId('add-recipe-scan-photo')).toBeDisabled();
+    });
+
+    // --- URL Import ---
+
+    it('renders the Import from URL input and button', () => {
+        renderWithProviders(<AddRecipeModal {...defaultProps} />);
+        expect(screen.getByLabelText(/import from a recipe url/i)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /import from url/i })).toBeDisabled();
+    });
+
+    it('enables Import from URL button when a URL is entered and shows loading state', async () => {
+        let resolve!: (v: Record<string, unknown>) => void;
+        (geminiProxy.importFromUrl as ReturnType<typeof vi.fn>).mockReturnValueOnce(
+            new Promise<Record<string, unknown>>((r) => { resolve = r; })
+        );
+
+        renderWithProviders(<AddRecipeModal {...defaultProps} />);
+        const urlInput = screen.getByLabelText(/import from a recipe url/i);
+        fireEvent.change(urlInput, { target: { value: 'https://example.com/blueberry-muffins' } });
+        const importBtn = screen.getByRole('button', { name: /import from url/i });
+        expect(importBtn).toBeEnabled();
+
+        fireEvent.click(importBtn);
+
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /importing/i })).toBeDisabled();
+        });
+
+        resolve({ title: 'Blueberry Muffins' });
+        await waitFor(() => {
+            expect(screen.getByRole('button', { name: /import from url/i })).toBeInTheDocument();
+        });
+    });
+
+    it('populates form fields and clears the URL input after successful URL import', async () => {
+        (geminiProxy.importFromUrl as ReturnType<typeof vi.fn>).mockResolvedValueOnce({
+            title: 'Classic Banana Bread',
+            category: 'Bread',
+            prepTime: '15 min',
+            cookTime: '1 hr',
+            calories: 240,
+            ingredients: ['3 ripe bananas', '2 cups flour'],
+            instructions: ['Mash bananas', 'Fold in flour', 'Bake at 350F'],
+        });
+
+        renderWithProviders(<AddRecipeModal {...defaultProps} />);
+        const urlInput = screen.getByLabelText(/import from a recipe url/i) as HTMLInputElement;
+        fireEvent.change(urlInput, { target: { value: '  https://example.com/banana-bread  ' } });
+        fireEvent.click(screen.getByRole('button', { name: /import from url/i }));
+
+        await waitFor(() => {
+            expect((screen.getByLabelText(/recipe title/i) as HTMLInputElement).value).toBe('Classic Banana Bread');
+        });
+        expect(geminiProxy.importFromUrl).toHaveBeenCalledWith('https://example.com/banana-bread');
+        expect((screen.getByLabelText(/category/i) as HTMLSelectElement).value).toBe('Bread');
+        expect((screen.getByLabelText(/prep time/i) as HTMLInputElement).value).toBe('15 min');
+        expect((screen.getByLabelText(/cook time/i) as HTMLInputElement).value).toBe('1 hr');
+        expect((screen.getByLabelText(/ingredients/i) as HTMLTextAreaElement).value).toBe('3 ripe bananas\n2 cups flour');
+        expect((screen.getByLabelText(/instructions/i) as HTMLTextAreaElement).value).toBe('Mash bananas\nFold in flour\nBake at 350F');
+        expect(urlInput.value).toBe('');
+    });
+
+    it('shows an actionable error toast guiding manual paste when URL import fails', async () => {
+        (geminiProxy.importFromUrl as ReturnType<typeof vi.fn>).mockRejectedValueOnce(
+            new Error('Local and internal network addresses cannot be imported.')
+        );
+
+        renderWithProviders(<AddRecipeModal {...defaultProps} />);
+        fireEvent.change(screen.getByLabelText(/import from a recipe url/i), {
+            target: { value: 'http://localhost:8080/secret' },
+        });
+        fireEvent.click(screen.getByRole('button', { name: /import from url/i }));
+
+        await waitFor(() => {
+            const toastStack = screen.getByTestId('toast-stack');
+            expect(toastStack).toHaveTextContent(/Local and internal network addresses cannot be imported/i);
+            expect(toastStack).toHaveTextContent(/pasting the recipe text manually/i);
+        });
     });
 
     // --- Accessibility ---
