@@ -1,3 +1,4 @@
+import { v1 } from '@google-cloud/firestore';
 import * as admin from 'firebase-admin';
 import { onSchedule } from 'firebase-functions/v2/scheduler';
 
@@ -5,7 +6,7 @@ admin.initializeApp();
 
 // Runs every Sunday at 2:00 AM UTC
 export const weeklyFirestoreBackup = onSchedule('every sunday 02:00', async () => {
-  const client = new (require('@google-cloud/firestore').v1.FirestoreAdminClient)();
+  const client = new v1.FirestoreAdminClient();
   const projectId = process.env.GCLOUD_PROJECT ?? admin.app().options.projectId!;
   const databaseName = client.databasePath(projectId, '(default)');
 
