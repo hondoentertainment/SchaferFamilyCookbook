@@ -57,6 +57,7 @@ npm run test:run         # sync seed + Vitest once (no coverage)
 npm run test:e2e:desktop # Playwright Chromium; preview on port 4287
 npm run smoke:prod       # Live HTTP checks (ping, share, OG on Vercel)
 npm run lint / npm run type-check
+npm --prefix functions ci && npm --prefix functions run build
 ```
 
 Before larger changes, prefer `npm run ci` locally. For navigation/login/admin/profile/collection flows, also run `npm run test:e2e:desktop`.
