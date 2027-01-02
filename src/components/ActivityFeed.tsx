@@ -22,7 +22,7 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ maxItems = 15 }) => 
 
   return (
     <ul className="space-y-2" aria-label="Family activity feed">
-      {feed.map((event) => (
+      {feed.map(event => (
         <li
           key={event.id}
           className="flex items-start gap-3 p-3 rounded-xl hover:bg-stone-50 dark:hover:bg-[var(--bg-tertiary)] transition-colors"
@@ -30,7 +30,9 @@ export const ActivityFeed: React.FC<ActivityFeedProps> = ({ maxItems = 15 }) => 
           <span className="text-lg mt-0.5 shrink-0">{getActivityIcon(event.type)}</span>
           <div className="flex-1 min-w-0">
             <p className="text-sm text-stone-700 dark:text-stone-300">
-              <span className="font-bold text-[var(--color-brand)] dark:text-emerald-400">{event.userName}</span>{' '}
+              <span className="font-bold text-[var(--color-brand)] dark:text-emerald-400">
+                {event.userName}
+              </span>{' '}
               {event.detail}
             </p>
             <time className="text-[10px] text-stone-400">{formatTimeAgo(event.timestamp)}</time>

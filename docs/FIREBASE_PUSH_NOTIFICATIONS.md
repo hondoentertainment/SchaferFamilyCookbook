@@ -36,14 +36,14 @@ environments that need push). These come from
 **Firebase Console → Project settings → General → Your apps → SDK setup and
 configuration** (use the `npm` snippet view).
 
-| Variable                              | Firebase config field | Example                              |
-| ------------------------------------- | --------------------- | ------------------------------------ |
-| `VITE_FIREBASE_API_KEY`               | `apiKey`              | `AIzaSyA…`                           |
-| `VITE_FIREBASE_AUTH_DOMAIN`           | `authDomain`          | `schafer-cookbook.firebaseapp.com`   |
-| `VITE_FIREBASE_PROJECT_ID`            | `projectId`           | `schafer-cookbook`                   |
-| `VITE_FIREBASE_STORAGE_BUCKET`        | `storageBucket`       | `schafer-cookbook.appspot.com`       |
-| `VITE_FIREBASE_MESSAGING_SENDER_ID`   | `messagingSenderId`   | `123456789012`                       |
-| `VITE_FIREBASE_APP_ID`                | `appId`               | `1:123456789012:web:abcdef0123…`     |
+| Variable                            | Firebase config field | Example                            |
+| ----------------------------------- | --------------------- | ---------------------------------- |
+| `VITE_FIREBASE_API_KEY`             | `apiKey`              | `AIzaSyA…`                         |
+| `VITE_FIREBASE_AUTH_DOMAIN`         | `authDomain`          | `schafer-cookbook.firebaseapp.com` |
+| `VITE_FIREBASE_PROJECT_ID`          | `projectId`           | `schafer-cookbook`                 |
+| `VITE_FIREBASE_STORAGE_BUCKET`      | `storageBucket`       | `schafer-cookbook.appspot.com`     |
+| `VITE_FIREBASE_MESSAGING_SENDER_ID` | `messagingSenderId`   | `123456789012`                     |
+| `VITE_FIREBASE_APP_ID`              | `appId`               | `1:123456789012:web:abcdef0123…`   |
 
 ### Optional: VAPID web push key
 
@@ -51,9 +51,9 @@ configuration** (use the `npm` snippet view).
 to `getToken({ vapidKey })`. Generate one in **Firebase Console → Project
 settings → Cloud Messaging → Web Push certificates → Generate key pair**.
 
-| Variable               | Purpose                                                  |
-| ---------------------- | -------------------------------------------------------- |
-| `VITE_FCM_VAPID_KEY`   | Web Push certificate; required for token issuance.       |
+| Variable             | Purpose                                            |
+| -------------------- | -------------------------------------------------- |
+| `VITE_FCM_VAPID_KEY` | Web Push certificate; required for token issuance. |
 
 Without `VITE_FCM_VAPID_KEY` the call to `getToken(...)` fails and no token
 is returned, so subscribers won't be persisted to Firestore.
@@ -96,7 +96,7 @@ npm run build
 
 1. Deploy with all env vars populated.
 2. Open the site, sign in, go to **Profile → Notifications**, and click
-   *Enable push notifications*.
+   _Enable push notifications_.
 3. Grant the browser permission. The flow calls
    `subscribeToPushNotifications(...)` which:
    - Asks for `Notification.requestPermission()`.
@@ -135,7 +135,7 @@ If notifications don't appear:
   This exits 1 when any of the six required vars is empty. Run it after
   `vite build` (or before, on a throwaway out dir) as a guard step.
 - The injector reports `Could not find the @inject-firebase-config
-  placeholder` — someone edited `public/firebase-messaging-sw.js` without
+placeholder` — someone edited `public/firebase-messaging-sw.js` without
   preserving the marker comment + `const FIREBASE_CONFIG = null;` line.
   Restore the template structure (see the source file's header comment).
 

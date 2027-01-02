@@ -5,19 +5,19 @@
  */
 export const PUBLIC_SITE_NAME = 'Schafer Family Cookbook';
 export const PUBLIC_SITE_DESCRIPTION =
-    'A digital archive of heirloom recipes, family photos, and culinary history.';
+  'A digital archive of heirloom recipes, family photos, and culinary history.';
 export const PUBLIC_SITE_ORIGIN = 'https://schafer-family-cookbook.vercel.app';
 export const PUBLIC_SITE_LOGO_PATH = '/icons/icon-512.svg';
 
 export const PUBLIC_CATEGORIES = [
-    'Breakfast',
-    'Main',
-    'Dessert',
-    'Side',
-    'Appetizer',
-    'Bread',
-    'Dip/Sauce',
-    'Snack',
+  'Breakfast',
+  'Main',
+  'Dessert',
+  'Side',
+  'Appetizer',
+  'Bread',
+  'Dip/Sauce',
+  'Snack',
 ] as const;
 
 export type PublicCategory = (typeof PUBLIC_CATEGORIES)[number];

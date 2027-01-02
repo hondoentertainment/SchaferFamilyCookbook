@@ -16,7 +16,10 @@ test.describe('Home dashboard', () => {
   test('shows greeting, stats, and quick actions', async ({ page }) => {
     await expect(page.locator('#main-content-home')).toBeVisible();
     await expect(
-      page.locator('#main-content-home').getByRole('heading', { level: 1 }).filter({ hasText: /Good (morning|afternoon|evening)|Late night/i }),
+      page
+        .locator('#main-content-home')
+        .getByRole('heading', { level: 1 })
+        .filter({ hasText: /Good (morning|afternoon|evening)|Late night/i })
     ).toBeVisible();
     await expect(page.getByRole('button', { name: 'Browse all recipes' })).toBeVisible();
     await expect(page.getByRole('button', { name: 'Plan & shop' })).toBeVisible();
@@ -26,8 +29,13 @@ test.describe('Home dashboard', () => {
   });
 
   test('empty tonight card opens the meal plan', async ({ page }) => {
-    await page.getByTestId('home-tonight-empty').getByRole('button', { name: 'Plan this week' }).click();
-    await expect(page.getByRole('heading', { name: /Meal Plan/i }).first()).toBeVisible({ timeout: 5000 });
+    await page
+      .getByTestId('home-tonight-empty')
+      .getByRole('button', { name: 'Plan this week' })
+      .click();
+    await expect(page.getByRole('heading', { name: /Meal Plan/i }).first()).toBeVisible({
+      timeout: 5000,
+    });
   });
 
   test('Browse all recipes shortcut opens Recipes tab', async ({ page }) => {
@@ -40,7 +48,9 @@ test.describe('Home dashboard', () => {
 
   test('Plan & shop shortcut opens Grocery List', async ({ page }) => {
     await page.getByRole('button', { name: 'Plan & shop' }).click();
-    await expect(page.getByRole('heading', { name: /Grocery List/i })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /Grocery List/i })).toBeVisible({
+      timeout: 5000,
+    });
   });
 
   test('trivia teaser navigates to Trivia when questions exist', async ({ page }) => {
@@ -48,7 +58,11 @@ test.describe('Home dashboard', () => {
     if (await triviaCard.isVisible().catch(() => false)) {
       await triviaCard.click();
       await expect(
-        page.getByRole('heading', { name: /Test your legacy knowledge|The Quiz Archive is Empty|Trivia/i }).first()
+        page
+          .getByRole('heading', {
+            name: /Test your legacy knowledge|The Quiz Archive is Empty|Trivia/i,
+          })
+          .first()
       ).toBeVisible({ timeout: 5000 });
     }
   });
@@ -63,9 +77,13 @@ test.describe('Home dashboard', () => {
     const recipeLabel = await openWeek.getAttribute('aria-label');
     await openWeek.click();
     await expect(recipeDetailsDialog(page)).toBeVisible({ timeout: 5000 });
-    await expect(recipeDetailsDialog(page).getByRole('navigation', { name: 'Breadcrumb' })).toContainText('Home');
+    await expect(
+      recipeDetailsDialog(page).getByRole('navigation', { name: 'Breadcrumb' })
+    ).toContainText('Home');
     if (recipeLabel) {
-      await expect(recipeDetailsDialog(page)).toContainText(recipeLabel.replace(/^Open recipe:\s*/i, ''));
+      await expect(recipeDetailsDialog(page)).toContainText(
+        recipeLabel.replace(/^Open recipe:\s*/i, '')
+      );
     }
   });
 });
@@ -82,7 +100,9 @@ test.describe('Section sub-navigation', () => {
     await page.getByRole('button', { name: 'Browse all recipes' }).click();
     await expect(page.getByRole('region', { name: /Recipe browsing navigation/i })).toBeVisible();
     await page.getByRole('button', { name: 'Collections', exact: true }).click();
-    await expect(page.getByRole('heading', { name: /Collections/i }).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /Collections/i }).first()).toBeVisible({
+      timeout: 5000,
+    });
   });
 
   test('Family sub-nav switches between Gallery and Trivia', async ({ page }) => {
@@ -91,7 +111,11 @@ test.describe('Section sub-navigation', () => {
     const familySubNav = page.getByRole('region', { name: /Family hub navigation/i });
     await familySubNav.getByRole('button', { name: /^Trivia\b/ }).click();
     await expect(
-      page.getByRole('heading', { name: /Test your legacy knowledge|The Quiz Archive is Empty|Trivia/i }).first()
+      page
+        .getByRole('heading', {
+          name: /Test your legacy knowledge|The Quiz Archive is Empty|Trivia/i,
+        })
+        .first()
     ).toBeVisible({ timeout: 5000 });
   });
 
@@ -99,7 +123,9 @@ test.describe('Section sub-navigation', () => {
     await page.getByRole('button', { name: 'Plan & shop' }).click();
     await expect(page.getByRole('heading', { name: /Grocery List/i })).toBeVisible();
     await page.getByRole('button', { name: 'Meal Plan', exact: true }).click();
-    await expect(page.getByRole('heading', { name: /Meal Plan/i }).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /Meal Plan/i }).first()).toBeVisible({
+      timeout: 5000,
+    });
   });
 });
 
@@ -122,7 +148,9 @@ test.describe('Home deep links', () => {
     });
     expect(recipeId).toBeTruthy();
 
-    await recipeDetailsDialog(page).getByRole('button', { name: /Close recipe/i }).click();
+    await recipeDetailsDialog(page)
+      .getByRole('button', { name: /Close recipe/i })
+      .click();
     await page.getByRole('button', { name: 'Home', exact: true }).click();
     await expect(page.locator('#main-content-home')).toBeVisible();
 
@@ -130,18 +158,20 @@ test.describe('Home deep links', () => {
     const openWeek = page.getByRole('button', { name: /Open recipe:/i }).first();
     if (await openWeek.isVisible().catch(() => false)) {
       await openWeek.click();
-      await expect(recipeDetailsDialog(page).getByRole('navigation', { name: 'Breadcrumb' })).toContainText(
-        'Home',
-      );
-      await recipeDetailsDialog(page).getByRole('button', { name: /Close recipe/i }).click();
+      await expect(
+        recipeDetailsDialog(page).getByRole('navigation', { name: 'Breadcrumb' })
+      ).toContainText('Home');
+      await recipeDetailsDialog(page)
+        .getByRole('button', { name: /Close recipe/i })
+        .click();
     }
 
     await page.goto('/#recipe/' + encodeURIComponent(recipeId!));
     await page.reload();
     await expect(recipeDetailsDialog(page)).toBeVisible({ timeout: 10000 });
     // Hash deep links land on the Recipes tab context
-    await expect(recipeDetailsDialog(page).getByRole('navigation', { name: 'Breadcrumb' })).toContainText(
-      'Recipes',
-    );
+    await expect(
+      recipeDetailsDialog(page).getByRole('navigation', { name: 'Breadcrumb' })
+    ).toContainText('Recipes');
   });
 });

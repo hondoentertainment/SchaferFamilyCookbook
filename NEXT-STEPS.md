@@ -6,7 +6,7 @@ _Last updated: 2026-09-06 (audit — code complete; remaining items are Kyle sec
 
 Product items from FEATURE-ROADMAP “Immediate Next Steps” and FEATURE-PLAN-NEXT-2-WEEKS (meal plan polish, Story CMS polish, fuzzy search, Lighthouse CI workflow) are **already shipped in code**. Prod is live at https://schafer-family-cookbook.vercel.app (`GET /api/ping` → 200 `ok`).
 
-What was still *unchecked* in this file (2026-07-19) is **not unfinished app work**. It is ops secrets and one live walkthrough that only Kyle can finish. This pass:
+What was still _unchecked_ in this file (2026-07-19) is **not unfinished app work**. It is ops secrets and one live walkthrough that only Kyle can finish. This pass:
 
 - Added `npm run configure:cron` so `CRON_SECRET` has the same generate/apply path as notify
 - Wired cron / Sentry / FCM / App Check into `next-steps`, `finalize`, `bootstrap:credentials`, and `verify:vercel-env`

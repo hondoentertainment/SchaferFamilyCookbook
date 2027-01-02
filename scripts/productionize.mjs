@@ -29,47 +29,47 @@ const lighthouse = all || args.has('--lighthouse');
 const blocked = [];
 
 function run(label, script, scriptArgs = [], { allowFail = false } = {}) {
-    console.log(`\n━━━ ${label} ━━━`);
-    const r = spawnSync(process.execPath, [join(root, 'scripts', script), ...scriptArgs], {
-        stdio: 'inherit',
-        shell: false,
-        cwd: root,
-    });
-    const code = r.status ?? 1;
-    if (code !== 0) {
-        if (allowFail) blocked.push(label);
-        else {
-            console.error(`\n✖ ${label} failed (exit ${code})`);
-            process.exit(code);
-        }
+  console.log(`\n━━━ ${label} ━━━`);
+  const r = spawnSync(process.execPath, [join(root, 'scripts', script), ...scriptArgs], {
+    stdio: 'inherit',
+    shell: false,
+    cwd: root,
+  });
+  const code = r.status ?? 1;
+  if (code !== 0) {
+    if (allowFail) blocked.push(label);
+    else {
+      console.error(`\n✖ ${label} failed (exit ${code})`);
+      process.exit(code);
     }
-    return code;
+  }
+  return code;
 }
 
 function npmRun(label, script, { allowFail = false } = {}) {
-    console.log(`\n━━━ ${label} ━━━`);
-    const r = spawnSync('npm', ['run', script], { stdio: 'inherit', shell: true, cwd: root });
-    const code = r.status ?? 1;
-    if (code !== 0) {
-        if (allowFail) blocked.push(label);
-        else {
-            console.error(`\n✖ ${label} failed (exit ${code})`);
-            process.exit(code);
-        }
+  console.log(`\n━━━ ${label} ━━━`);
+  const r = spawnSync('npm', ['run', script], { stdio: 'inherit', shell: true, cwd: root });
+  const code = r.status ?? 1;
+  if (code !== 0) {
+    if (allowFail) blocked.push(label);
+    else {
+      console.error(`\n✖ ${label} failed (exit ${code})`);
+      process.exit(code);
     }
-    return code;
+  }
+  return code;
 }
 
 function shell(label, command, { allowFail = false } = {}) {
-    console.log(`\n━━━ ${label} ━━━`);
-    const r = spawnSync(command, { stdio: 'inherit', shell: true, cwd: root });
-    const code = r.status ?? 1;
-    if (code !== 0 && !allowFail) {
-        console.error(`\n✖ ${label} failed (exit ${code})`);
-        process.exit(code);
-    }
-    if (code !== 0) blocked.push(label);
-    return code;
+  console.log(`\n━━━ ${label} ━━━`);
+  const r = spawnSync(command, { stdio: 'inherit', shell: true, cwd: root });
+  const code = r.status ?? 1;
+  if (code !== 0 && !allowFail) {
+    console.error(`\n✖ ${label} failed (exit ${code})`);
+    process.exit(code);
+  }
+  if (code !== 0) blocked.push(label);
+  return code;
 }
 
 console.log('Productionize — full readiness pass\n');
@@ -81,46 +81,52 @@ run('FCM', 'configure-fcm.mjs', [], { allowFail: true });
 run('App Check', 'configure-app-check.mjs', [], { allowFail: true });
 
 if (apply) {
-    run('Apply notify secrets', 'configure-notify.mjs', ['--apply'], { allowFail: true });
-    run('Apply Sentry DSN', 'configure-sentry.mjs', ['--apply'], { allowFail: true });
-    run('Apply FCM vars', 'configure-fcm.mjs', ['--apply'], { allowFail: true });
-    run('Apply App Check', 'configure-app-check.mjs', ['--apply'], { allowFail: true });
+  run('Apply notify secrets', 'configure-notify.mjs', ['--apply'], { allowFail: true });
+  run('Apply Sentry DSN', 'configure-sentry.mjs', ['--apply'], { allowFail: true });
+  run('Apply FCM vars', 'configure-fcm.mjs', ['--apply'], { allowFail: true });
+  run('Apply App Check', 'configure-app-check.mjs', ['--apply'], { allowFail: true });
 }
 
 if (migrate) {
-    run('Contributor migration dry-run', 'normalize-contributor-names-firestore.mjs', ['--dry-run'], {
-        allowFail: true,
-    });
-    if (migrateLive && process.env.FIREBASE_SERVICE_ACCOUNT?.trim()) {
-        run('Contributor migration (live)', 'normalize-contributor-names-firestore.mjs', []);
-    } else if (migrateLive) {
-        blocked.push('Contributor migration (live) — FIREBASE_SERVICE_ACCOUNT missing');
-    }
+  run('Contributor migration dry-run', 'normalize-contributor-names-firestore.mjs', ['--dry-run'], {
+    allowFail: true,
+  });
+  if (migrateLive && process.env.FIREBASE_SERVICE_ACCOUNT?.trim()) {
+    run('Contributor migration (live)', 'normalize-contributor-names-firestore.mjs', []);
+  } else if (migrateLive) {
+    blocked.push('Contributor migration (live) — FIREBASE_SERVICE_ACCOUNT missing');
+  }
 }
 
 if (deploy) {
-    shell('Vercel production deploy', 'npx vercel deploy --prod --yes', { allowFail: true });
+  shell('Vercel production deploy', 'npx vercel deploy --prod --yes', { allowFail: true });
 }
 
 npmRun('Production smoke test', 'smoke:prod');
 
 if (lighthouse) {
-    npmRun('Lighthouse CI', 'lighthouse:ci', { allowFail: true });
+  npmRun('Lighthouse CI', 'lighthouse:ci', { allowFail: true });
 }
 
 console.log('\n━━━ Summary ━━━');
 if (blocked.length === 0) {
-    console.log('✔ All automated productionize steps completed.');
+  console.log('✔ All automated productionize steps completed.');
 } else {
-    console.log('⚠️  Items needing credentials or manual action:');
-    for (const item of blocked) console.log(`   - ${item}`);
+  console.log('⚠️  Items needing credentials or manual action:');
+  for (const item of blocked) console.log(`   - ${item}`);
 }
 
 console.log('\nManual (cannot automate):');
 console.log('   - Live Firebase gallery upload test on production');
-console.log('   - Sentry: create project → add VITE_SENTRY_DSN to .env.local → productionize --apply');
-console.log('   - FCM: Firebase Console → add sender ID, app ID, VAPID → .env.local → productionize --apply');
+console.log(
+  '   - Sentry: create project → add VITE_SENTRY_DSN to .env.local → productionize --apply'
+);
+console.log(
+  '   - FCM: Firebase Console → add sender ID, app ID, VAPID → .env.local → productionize --apply'
+);
 console.log('   - App Check: reCAPTCHA v3 site key → .env.local → productionize --apply');
-console.log('   - Contributor live migrate: FIREBASE_SERVICE_ACCOUNT in .env.local → productionize --migrate --yes');
+console.log(
+  '   - Contributor live migrate: FIREBASE_SERVICE_ACCOUNT in .env.local → productionize --migrate --yes'
+);
 
 process.exit(blocked.length > 0 ? 1 : 0);

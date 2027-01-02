@@ -56,26 +56,39 @@ test.describe('Profile', () => {
 
   test('shows favorited recipe in My Favorites after favoriting from browse', async ({ page }) => {
     const article = page.getByTestId('recipe-card-grid').locator('article').first();
-    const title = await article.getByTestId('recipe-card-open').locator('img').first().getAttribute('alt');
+    const title = await article
+      .getByTestId('recipe-card-open')
+      .locator('img')
+      .first()
+      .getAttribute('alt');
     expect(title).toBeTruthy();
 
     await article.getByRole('button', { name: `Add ${title} to favorites` }).click();
-    await expect(article.getByRole('button', { name: `Remove ${title} from favorites` })).toBeVisible();
+    await expect(
+      article.getByRole('button', { name: `Remove ${title} from favorites` })
+    ).toBeVisible();
 
     await page.getByTestId('nav-profile').click();
 
     const favoritesSection = page.locator('[aria-label="My favorites"]');
-    await expect(favoritesSection.getByText(title!, { exact: true })).toBeVisible({ timeout: 5000 });
+    await expect(favoritesSection.getByText(title!, { exact: true })).toBeVisible({
+      timeout: 5000,
+    });
   });
 
   test('shows recipe in Recently Viewed after viewing from browse', async ({ page }) => {
     await openFirstRecipeCardInMainGrid(page);
     await expect(recipeDetailsDialog(page)).toBeVisible({ timeout: 5000 });
 
-    const title = await recipeDetailsDialog(page).getByRole('heading', { level: 2 }).first().textContent();
+    const title = await recipeDetailsDialog(page)
+      .getByRole('heading', { level: 2 })
+      .first()
+      .textContent();
     expect(title?.trim()).toBeTruthy();
 
-    await recipeDetailsDialog(page).getByRole('button', { name: /Close recipe/i }).click();
+    await recipeDetailsDialog(page)
+      .getByRole('button', { name: /Close recipe/i })
+      .click();
     await expect(recipeDetailsDialog(page)).not.toBeVisible({ timeout: 3000 });
 
     await page.getByTestId('nav-profile').click();
@@ -83,7 +96,9 @@ test.describe('Profile', () => {
     // Recently viewed lives behind the "Recent" shelf tab in Activity.
     await page.getByRole('tab', { name: /^Recent\b/ }).click();
     const recentSection = page.locator('[aria-label="Recently viewed"]');
-    await expect(recentSection.getByText(title!.trim(), { exact: true })).toBeVisible({ timeout: 5000 });
+    await expect(recentSection.getByText(title!.trim(), { exact: true })).toBeVisible({
+      timeout: 5000,
+    });
   });
 
   test('creates a collection from Profile Preferences and shows it', async ({ page }) => {

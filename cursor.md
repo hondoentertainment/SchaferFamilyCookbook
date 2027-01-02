@@ -10,32 +10,32 @@ A family cookbook SPA: recipes, gallery, trivia, grocery list, cook mode, collec
 
 ## Tech stack
 
-| Area        | Choice |
-|------------|--------|
-| UI         | React 19, Vite 6, Tailwind 4 (`@tailwindcss/vite`) |
-| Types      | TypeScript (~5.8), `tsc --noEmit` |
-| Tests      | Vitest (unit + coverage thresholds), Playwright (E2E, Chromium + Firefox in CI) |
-| Lint/format| ESLint (`src`, `api`), Prettier |
-| AI         | Google Gemini (`@google/genai`), proxied via `/api/gemini` |
-| Hosting    | Vercel (full stack + APIs) and/or GitHub Pages (static SPA only) |
+| Area        | Choice                                                                          |
+| ----------- | ------------------------------------------------------------------------------- |
+| UI          | React 19, Vite 6, Tailwind 4 (`@tailwindcss/vite`)                              |
+| Types       | TypeScript (~5.8), `tsc --noEmit`                                               |
+| Tests       | Vitest (unit + coverage thresholds), Playwright (E2E, Chromium + Firefox in CI) |
+| Lint/format | ESLint (`src`, `api`), Prettier                                                 |
+| AI          | Google Gemini (`@google/genai`), proxied via `/api/gemini`                      |
+| Hosting     | Vercel (full stack + APIs) and/or GitHub Pages (static SPA only)                |
 
 ## Directory map
 
-| Path | Role |
-|------|------|
-| `src/App.tsx` | Root app shell, tab routing, recipe modal |
-| `src/components/` | Feature UI (HomeView, ProfileView, CollectionsView, AdminView, …) |
-| `src/services/` | Firebase, Gemini proxy, `userPrefsSync`, push notifications, analytics |
-| `src/utils/`, `src/hooks/` | favorites, collections, groceryList, ratings, haptics, … |
-| `src/data/recipes.json` | Canonical recipe dataset in repo |
-| `src/config/site.ts` | Site metadata, super-admin check |
-| `api/*.ts` | Vercel Node handlers (see API routes below) |
-| `api/recipes.seed.generated.ts` | AUTO-GENERATED slim seed for `/api/og` and `/api/share` |
-| `public/` | Static assets; recipe images under `public/recipe-images/` |
-| `scripts/` | sync-recipes-for-api, sync-firebase-sw-config, smoke-prod, Imagen batch, backups |
-| `e2e/` | Playwright E2E specs |
-| `docs/` | Firebase security, push notifications |
-| `TESTING.md` | Test plan and change-type validation matrix |
+| Path                            | Role                                                                             |
+| ------------------------------- | -------------------------------------------------------------------------------- |
+| `src/App.tsx`                   | Root app shell, tab routing, recipe modal                                        |
+| `src/components/`               | Feature UI (HomeView, ProfileView, CollectionsView, AdminView, …)                |
+| `src/services/`                 | Firebase, Gemini proxy, `userPrefsSync`, push notifications, analytics           |
+| `src/utils/`, `src/hooks/`      | favorites, collections, groceryList, ratings, haptics, …                         |
+| `src/data/recipes.json`         | Canonical recipe dataset in repo                                                 |
+| `src/config/site.ts`            | Site metadata, super-admin check                                                 |
+| `api/*.ts`                      | Vercel Node handlers (see API routes below)                                      |
+| `api/recipes.seed.generated.ts` | AUTO-GENERATED slim seed for `/api/og` and `/api/share`                          |
+| `public/`                       | Static assets; recipe images under `public/recipe-images/`                       |
+| `scripts/`                      | sync-recipes-for-api, sync-firebase-sw-config, smoke-prod, Imagen batch, backups |
+| `e2e/`                          | Playwright E2E specs                                                             |
+| `docs/`                         | Firebase security, push notifications                                            |
+| `TESTING.md`                    | Test plan and change-type validation matrix                                      |
 
 ## Environment variables
 
@@ -63,14 +63,14 @@ Before larger changes, prefer `npm run ci` locally. For navigation/login/admin/p
 
 ## API routes (Vercel)
 
-| File | Purpose |
-|------|---------|
-| `api/gemini.ts` | Gemini/Imagen proxy + rate limiting |
-| `api/og.ts` | 1200×630 share image (Sharp) |
-| `api/share.ts` | HTML landing with OG tags + redirect to SPA |
-| `api/ping.ts` | Diagnostic — returns `ok` |
+| File                     | Purpose                                          |
+| ------------------------ | ------------------------------------------------ |
+| `api/gemini.ts`          | Gemini/Imagen proxy + rate limiting              |
+| `api/og.ts`              | 1200×630 share image (Sharp)                     |
+| `api/share.ts`           | HTML landing with OG tags + redirect to SPA      |
+| `api/ping.ts`            | Diagnostic — returns `ok`                        |
 | `api/loadRecipesSeed.ts` | Loads slim seed from `recipes.seed.generated.ts` |
-| `api/notify.ts` | FCM multicast (NOTIFY_SECRET) |
+| `api/notify.ts`          | FCM multicast (NOTIFY_SECRET)                    |
 
 Co-located tests: `api/*.test.ts`. Seed sync: `scripts/sync-recipes-for-api.mjs` (also `postinstall`).
 
@@ -105,16 +105,16 @@ Known noisy passing output includes invalid JSON recovery, user preference sync 
 
 ## Docs index
 
-| Topic | File |
-|-------|------|
-| Run, deploy, env, share cards | [README.md](README.md) |
-| Test plan and verification matrix | [TESTING.md](TESTING.md) |
-| Production ops, API seed, incidents | [RUNBOOK.md](RUNBOOK.md) |
-| Feature roadmap | [FEATURE-ROADMAP.md](FEATURE-ROADMAP.md) |
-| Next sprint plan | [FEATURE-PLAN-NEXT-2-WEEKS.md](FEATURE-PLAN-NEXT-2-WEEKS.md) |
-| Product requirements | [PRD.md](PRD.md) |
-| Gallery photo sharing | [TWILIO_SETUP.md](TWILIO_SETUP.md) |
-| Firestore security | [docs/FIREBASE_SECURITY.md](docs/FIREBASE_SECURITY.md) |
-| Push notifications | [docs/FIREBASE_PUSH_NOTIFICATIONS.md](docs/FIREBASE_PUSH_NOTIFICATIONS.md) |
+| Topic                               | File                                                                       |
+| ----------------------------------- | -------------------------------------------------------------------------- |
+| Run, deploy, env, share cards       | [README.md](README.md)                                                     |
+| Test plan and verification matrix   | [TESTING.md](TESTING.md)                                                   |
+| Production ops, API seed, incidents | [RUNBOOK.md](RUNBOOK.md)                                                   |
+| Feature roadmap                     | [FEATURE-ROADMAP.md](FEATURE-ROADMAP.md)                                   |
+| Next sprint plan                    | [FEATURE-PLAN-NEXT-2-WEEKS.md](FEATURE-PLAN-NEXT-2-WEEKS.md)               |
+| Product requirements                | [PRD.md](PRD.md)                                                           |
+| Gallery photo sharing               | [TWILIO_SETUP.md](TWILIO_SETUP.md)                                         |
+| Firestore security                  | [docs/FIREBASE_SECURITY.md](docs/FIREBASE_SECURITY.md)                     |
+| Push notifications                  | [docs/FIREBASE_PUSH_NOTIFICATIONS.md](docs/FIREBASE_PUSH_NOTIFICATIONS.md) |
 
 When unsure about production-only behavior (OG, rate limits, seed loading), check README, RUNBOOK, and the relevant `api/*.ts` implementation.

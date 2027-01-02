@@ -23,7 +23,7 @@ const HEIGHT = 900;
 
 const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
 const recipes = JSON.parse(readFileSync(recipesPath, 'utf8'));
-const manifestById = new Map(manifest.map((item) => [item.id, item]));
+const manifestById = new Map(manifest.map(item => [item.id, item]));
 
 mkdirSync(outputDir, { recursive: true });
 
@@ -31,12 +31,16 @@ let applied = 0;
 for (const recipe of recipes) {
   const promptInfo = manifestById.get(recipe.id);
   if (!promptInfo) {
-    throw new Error(`No realistic image prompt manifest entry for recipe ${recipe.id} (${recipe.title})`);
+    throw new Error(
+      `No realistic image prompt manifest entry for recipe ${recipe.id} (${recipe.title})`
+    );
   }
 
   const sourcePng = resolve(sourceDir, `${recipe.id}.png`);
   if (!existsSync(sourcePng)) {
-    throw new Error(`Missing generated realistic PNG for recipe ${recipe.id} (${recipe.title}): ${sourcePng}`);
+    throw new Error(
+      `Missing generated realistic PNG for recipe ${recipe.id} (${recipe.title}): ${sourcePng}`
+    );
   }
 
   const imageFile = `${recipe.id}.webp`;
@@ -57,4 +61,6 @@ for (const recipe of recipes) {
 
 writeFileSync(recipesPath, JSON.stringify(recipes, null, 2) + '\n');
 console.log(`\nApplied ${applied} realistic temporary recipe photos.`);
-console.log('Creator-uploaded actual photos remain authoritative because imageSource: "upload" is preserved by normalization.');
+console.log(
+  'Creator-uploaded actual photos remain authoritative because imageSource: "upload" is preserved by normalization.'
+);

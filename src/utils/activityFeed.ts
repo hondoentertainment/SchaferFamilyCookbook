@@ -27,11 +27,7 @@ export function getActivityFeed(): ActivityEvent[] {
   }
 }
 
-export function addActivity(
-  type: ActivityEvent['type'],
-  userName: string,
-  detail: string,
-): void {
+export function addActivity(type: ActivityEvent['type'], userName: string, detail: string): void {
   const feed = getActivityFeed();
   feed.unshift({
     id: 'act' + Date.now() + Math.random().toString(36).slice(2, 6),
@@ -63,13 +59,20 @@ export function formatTimeAgo(timestamp: string): string {
 
 export function getActivityIcon(type: ActivityEvent['type']): string {
   switch (type) {
-    case 'recipe_added': return '📝';
-    case 'recipe_rated': return '⭐';
-    case 'note_added': return '💬';
-    case 'collection_created': return '📚';
-    case 'favorite_added': return '❤️';
-    case 'recipe_cooked': return '🍳';
-    case 'profile_updated': return '👤';
+    case 'recipe_added':
+      return '📝';
+    case 'recipe_rated':
+      return '⭐';
+    case 'note_added':
+      return '💬';
+    case 'collection_created':
+      return '📚';
+    case 'favorite_added':
+      return '❤️';
+    case 'recipe_cooked':
+      return '🍳';
+    case 'profile_updated':
+      return '👤';
   }
 }
 

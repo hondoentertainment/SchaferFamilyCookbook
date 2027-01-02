@@ -21,36 +21,36 @@ console.log('Firebase App Check configuration\n');
 
 const siteKey = process.env[VAR]?.trim() ?? '';
 if (siteKey) {
-    console.log('✅ VITE_FIREBASE_APP_CHECK_SITE_KEY present locally');
+  console.log('✅ VITE_FIREBASE_APP_CHECK_SITE_KEY present locally');
 } else {
-    console.log('❌ VITE_FIREBASE_APP_CHECK_SITE_KEY missing');
-    console.log('\n── Kyle: App Check ──');
-    console.log('   1. Firebase Console → App Check → Register the web app → reCAPTCHA v3');
-    console.log('   2. Paste the site key into .env.local as VITE_FIREBASE_APP_CHECK_SITE_KEY');
-    console.log('   3. npm run configure:app-check -- --apply');
-    console.log('   4. Redeploy production (App Check initializes only in production builds)');
-    console.log('   See docs/FIREBASE_SECURITY.md — do not invent a site key in git.');
+  console.log('❌ VITE_FIREBASE_APP_CHECK_SITE_KEY missing');
+  console.log('\n── Kyle: App Check ──');
+  console.log('   1. Firebase Console → App Check → Register the web app → reCAPTCHA v3');
+  console.log('   2. Paste the site key into .env.local as VITE_FIREBASE_APP_CHECK_SITE_KEY');
+  console.log('   3. npm run configure:app-check -- --apply');
+  console.log('   4. Redeploy production (App Check initializes only in production builds)');
+  console.log('   See docs/FIREBASE_SECURITY.md — do not invent a site key in git.');
 }
 
 const names = listVercelEnvNames();
 if (names?.has(VAR)) {
-    console.log('\n✅ App Check var name exists on Vercel production');
+  console.log('\n✅ App Check var name exists on Vercel production');
 } else if (names) {
-    console.log('\n❌ VITE_FIREBASE_APP_CHECK_SITE_KEY not on Vercel production');
+  console.log('\n❌ VITE_FIREBASE_APP_CHECK_SITE_KEY not on Vercel production');
 }
 
 if (apply) {
-    if (!siteKey) {
-        console.log('\nℹ️  Skipping --apply (VITE_FIREBASE_APP_CHECK_SITE_KEY not in .env.local)');
-    } else {
-        console.log('\nApplying App Check site key to Vercel production…');
-        const result = applyVercelEnvVars([VAR]);
-        if (!result.ok) {
-            console.error('Failed to set App Check key');
-            process.exit(1);
-        }
-        console.log('✅ VITE_FIREBASE_APP_CHECK_SITE_KEY set. Redeploy production.');
+  if (!siteKey) {
+    console.log('\nℹ️  Skipping --apply (VITE_FIREBASE_APP_CHECK_SITE_KEY not in .env.local)');
+  } else {
+    console.log('\nApplying App Check site key to Vercel production…');
+    const result = applyVercelEnvVars([VAR]);
+    if (!result.ok) {
+      console.error('Failed to set App Check key');
+      process.exit(1);
     }
+    console.log('✅ VITE_FIREBASE_APP_CHECK_SITE_KEY set. Redeploy production.');
+  }
 }
 
 process.exit(siteKey ? 0 : 1);

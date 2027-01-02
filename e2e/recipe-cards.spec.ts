@@ -27,8 +27,11 @@ test.describe('Recipe cards', () => {
     await expect(img).toBeVisible();
     await expect
       .poll(
-        async () => img.evaluate((el: HTMLImageElement) => (el.complete && el.naturalWidth > 0 ? el.naturalWidth : 0)),
-        { timeout: 15_000 },
+        async () =>
+          img.evaluate((el: HTMLImageElement) =>
+            el.complete && el.naturalWidth > 0 ? el.naturalWidth : 0
+          ),
+        { timeout: 15_000 }
       )
       .toBeGreaterThan(0);
   });
@@ -45,18 +48,24 @@ test.describe('Recipe cards', () => {
             if (!el.complete || el.naturalWidth <= 0) return 0;
             return parseFloat(window.getComputedStyle(el).opacity);
           }),
-        { timeout: 15_000 },
+        { timeout: 15_000 }
       )
       .toBeGreaterThan(0.9);
   });
 
   test('favorite toggle on grid card does not open modal', async ({ page }) => {
     const article = page.getByTestId('recipe-card-grid').locator('article').first();
-    const title = await article.getByTestId('recipe-card-open').locator('img').first().getAttribute('alt');
+    const title = await article
+      .getByTestId('recipe-card-open')
+      .locator('img')
+      .first()
+      .getAttribute('alt');
     expect(title).toBeTruthy();
     await article.getByRole('button', { name: `Add ${title} to favorites` }).click();
     await expect(recipeDetailsDialog(page)).not.toBeVisible();
-    await expect(article.getByRole('button', { name: `Remove ${title} from favorites` })).toBeVisible();
+    await expect(
+      article.getByRole('button', { name: `Remove ${title} from favorites` })
+    ).toBeVisible();
     await article.getByRole('button', { name: `Remove ${title} from favorites` }).click();
     await expect(article.getByRole('button', { name: `Add ${title} to favorites` })).toBeVisible();
   });

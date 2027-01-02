@@ -31,75 +31,75 @@ const blocked = [];
 const manual = [];
 
 if (pullEnv) {
-    console.log('\n━━━ Pull Vercel production env (non-secret values) ━━━');
-    const pull = spawnSync(
-        'npx',
-        ['vercel', 'env', 'pull', '.env.vercel.local', '--environment=production', '--yes'],
-        { stdio: 'inherit', shell: true, cwd: root },
-    );
-    if ((pull.status ?? 1) !== 0) {
-        console.warn('⚠️  vercel env pull failed — continuing with existing local env files');
-    }
+  console.log('\n━━━ Pull Vercel production env (non-secret values) ━━━');
+  const pull = spawnSync(
+    'npx',
+    ['vercel', 'env', 'pull', '.env.vercel.local', '--environment=production', '--yes'],
+    { stdio: 'inherit', shell: true, cwd: root }
+  );
+  if ((pull.status ?? 1) !== 0) {
+    console.warn('⚠️  vercel env pull failed — continuing with existing local env files');
+  }
 }
 
 loadLocalOpsEnv(root);
 
 function run(label, script, scriptArgs = [], { allowFail = false } = {}) {
-    console.log(`\n━━━ ${label} ━━━`);
-    const r = spawnSync(process.execPath, [join(root, 'scripts', script), ...scriptArgs], {
-        stdio: 'inherit',
-        shell: false,
-        cwd: root,
-    });
-    const code = r.status ?? 1;
-    if (code !== 0) {
-        if (allowFail) blocked.push(label);
-        else {
-            console.error(`\n✖ ${label} failed (exit ${code})`);
-            process.exit(code);
-        }
+  console.log(`\n━━━ ${label} ━━━`);
+  const r = spawnSync(process.execPath, [join(root, 'scripts', script), ...scriptArgs], {
+    stdio: 'inherit',
+    shell: false,
+    cwd: root,
+  });
+  const code = r.status ?? 1;
+  if (code !== 0) {
+    if (allowFail) blocked.push(label);
+    else {
+      console.error(`\n✖ ${label} failed (exit ${code})`);
+      process.exit(code);
     }
-    return code;
+  }
+  return code;
 }
 
 function npmRun(label, script, { allowFail = false } = {}) {
-    console.log(`\n━━━ ${label} ━━━`);
-    const r = spawnSync('npm', ['run', script], { stdio: 'inherit', shell: true, cwd: root });
-    const code = r.status ?? 1;
-    if (code !== 0) {
-        if (allowFail) blocked.push(label);
-        else {
-            console.error(`\n✖ ${label} failed (exit ${code})`);
-            process.exit(code);
-        }
+  console.log(`\n━━━ ${label} ━━━`);
+  const r = spawnSync('npm', ['run', script], { stdio: 'inherit', shell: true, cwd: root });
+  const code = r.status ?? 1;
+  if (code !== 0) {
+    if (allowFail) blocked.push(label);
+    else {
+      console.error(`\n✖ ${label} failed (exit ${code})`);
+      process.exit(code);
     }
-    return code;
+  }
+  return code;
 }
 
 function shell(label, command, { allowFail = false } = {}) {
-    console.log(`\n━━━ ${label} ━━━`);
-    const r = spawnSync(command, { stdio: 'inherit', shell: true, cwd: root });
-    const code = r.status ?? 1;
-    if (code !== 0 && !allowFail) {
-        console.error(`\n✖ ${label} failed (exit ${code})`);
-        process.exit(code);
-    }
-    if (code !== 0) blocked.push(label);
-    return code;
+  console.log(`\n━━━ ${label} ━━━`);
+  const r = spawnSync(command, { stdio: 'inherit', shell: true, cwd: root });
+  const code = r.status ?? 1;
+  if (code !== 0 && !allowFail) {
+    console.error(`\n✖ ${label} failed (exit ${code})`);
+    process.exit(code);
+  }
+  if (code !== 0) blocked.push(label);
+  return code;
 }
 
 const vercelNames = listVercelEnvNames();
 
 function trackCredential(name, envKey, docHint, { vercelSufficient = false } = {}) {
-    if (process.env[envKey]?.trim()) return;
-    if (vercelSufficient && vercelNames?.has(envKey)) return;
-    manual.push(`${name} — set ${envKey} in .env.local → npm run finalize -- --apply`);
+  if (process.env[envKey]?.trim()) return;
+  if (vercelSufficient && vercelNames?.has(envKey)) return;
+  manual.push(`${name} — set ${envKey} in .env.local → npm run finalize -- --apply`);
 }
 
 console.log('Finalize launch — full family site readiness\n');
 
 if (!skipCi) {
-    npmRun('CI coverage self-check', 'test:coverage');
+  npmRun('CI coverage self-check', 'test:coverage');
 }
 
 run('Ops verify', 'verify-ops.mjs');
@@ -114,42 +114,48 @@ trackCredential('FCM sender ID', 'VITE_FIREBASE_MESSAGING_SENDER_ID', 'Firebase 
 trackCredential('FCM app ID', 'VITE_FIREBASE_APP_ID', 'Firebase Console');
 trackCredential('FCM VAPID', 'VITE_FCM_VAPID_KEY', 'Firebase Console');
 trackCredential('Cron secret', 'CRON_SECRET', 'npm run configure:cron -- --apply', {
-    vercelSufficient: true,
+  vercelSufficient: true,
 });
 trackCredential('App Check', 'VITE_FIREBASE_APP_CHECK_SITE_KEY', 'Firebase App Check');
-trackCredential('Contributor migration', 'FIREBASE_SERVICE_ACCOUNT', 'Firebase service account JSON');
+trackCredential(
+  'Contributor migration',
+  'FIREBASE_SERVICE_ACCOUNT',
+  'Firebase service account JSON'
+);
 
 if (apply) {
-    run('Apply notify secrets', 'configure-notify.mjs', ['--apply'], { allowFail: true });
-    run('Apply CRON_SECRET', 'configure-cron.mjs', ['--apply'], { allowFail: true });
-    run('Apply Sentry DSN', 'configure-sentry.mjs', ['--apply'], { allowFail: true });
-    run('Apply FCM vars', 'configure-fcm.mjs', ['--apply'], { allowFail: true });
-    run('Apply App Check', 'configure-app-check.mjs', ['--apply'], { allowFail: true });
+  run('Apply notify secrets', 'configure-notify.mjs', ['--apply'], { allowFail: true });
+  run('Apply CRON_SECRET', 'configure-cron.mjs', ['--apply'], { allowFail: true });
+  run('Apply Sentry DSN', 'configure-sentry.mjs', ['--apply'], { allowFail: true });
+  run('Apply FCM vars', 'configure-fcm.mjs', ['--apply'], { allowFail: true });
+  run('Apply App Check', 'configure-app-check.mjs', ['--apply'], { allowFail: true });
 }
 
 if (migrate) {
-    run('Contributor migration dry-run', 'normalize-contributor-names-firestore.mjs', ['--dry-run'], {
-        allowFail: true,
-    });
-    if (migrateLive && process.env.FIREBASE_SERVICE_ACCOUNT?.trim()) {
-        run('Contributor migration (live)', 'normalize-contributor-names-firestore.mjs', []);
-    } else if (migrateLive) {
-        blocked.push('Contributor migration (live) — FIREBASE_SERVICE_ACCOUNT missing locally');
-    }
+  run('Contributor migration dry-run', 'normalize-contributor-names-firestore.mjs', ['--dry-run'], {
+    allowFail: true,
+  });
+  if (migrateLive && process.env.FIREBASE_SERVICE_ACCOUNT?.trim()) {
+    run('Contributor migration (live)', 'normalize-contributor-names-firestore.mjs', []);
+  } else if (migrateLive) {
+    blocked.push('Contributor migration (live) — FIREBASE_SERVICE_ACCOUNT missing locally');
+  }
 }
 
 if (deploy) {
-    shell('Vercel production deploy', 'npx vercel deploy --prod --yes', { allowFail: true });
+  shell('Vercel production deploy', 'npx vercel deploy --prod --yes', { allowFail: true });
 }
 
 npmRun('Production smoke test', 'smoke:prod');
 
 if (lighthouse) {
-    npmRun('Lighthouse CI', 'lighthouse:ci', { allowFail: true });
+  npmRun('Lighthouse CI', 'lighthouse:ci', { allowFail: true });
 }
 
 console.log('\n━━━ Manual launch walkthrough ━━━');
-console.log('1. Open https://schafer-family-cookbook.vercel.app as a family member (not custodian)');
+console.log(
+  '1. Open https://schafer-family-cookbook.vercel.app as a family member (not custodian)'
+);
 console.log('2. Gallery → Share a memory → upload a test photo');
 console.log('3. Custodian: Admin → Gallery → approve the pending item');
 console.log('4. Confirm photo is public; optional: verify push if FCM vars are set');
@@ -158,15 +164,15 @@ console.log('6. Help → Troubleshooting → Send Sentry test event (after DSN c
 
 console.log('\n━━━ Summary ━━━');
 if (blocked.length === 0) {
-    console.log('✔ All automated finalize steps completed.');
+  console.log('✔ All automated finalize steps completed.');
 } else {
-    console.log('⚠️  Automated steps needing attention:');
-    for (const item of blocked) console.log(`   - ${item}`);
+  console.log('⚠️  Automated steps needing attention:');
+  for (const item of blocked) console.log(`   - ${item}`);
 }
 
 if (manual.length > 0) {
-    console.log('\n📋 Credentials to add in .env.local, then re-run with --apply --deploy:');
-    for (const item of manual) console.log(`   - ${item}`);
+  console.log('\n📋 Credentials to add in .env.local, then re-run with --apply --deploy:');
+  for (const item of manual) console.log(`   - ${item}`);
 }
 
 process.exit(blocked.length > 0 || manual.length > 0 ? 1 : 0);

@@ -14,15 +14,17 @@ const URLS = [
 const SAMPLE_RECIPE_ID = '749d8765';
 
 const EXPECTED = 'Schafer Family Cookbook';
-const recipes = JSON.parse(fs.readFileSync(new URL('../src/data/recipes.json', import.meta.url), 'utf8'));
-const sampleRecipe = recipes.find((recipe) => recipe.id === SAMPLE_RECIPE_ID) ?? recipes[0];
+const recipes = JSON.parse(
+  fs.readFileSync(new URL('../src/data/recipes.json', import.meta.url), 'utf8')
+);
+const sampleRecipe = recipes.find(recipe => recipe.id === SAMPLE_RECIPE_ID) ?? recipes[0];
 
 function isRecognizedImageContentType(contentType) {
   return /image\/(avif|gif|jpeg|jpg|png|webp)/i.test(contentType ?? '');
 }
 
 function sleep(ms) {
-  return new Promise((resolve) => setTimeout(resolve, ms));
+  return new Promise(resolve => setTimeout(resolve, ms));
 }
 
 /** GitHub Pages often returns 502/503 while a deploy is propagating. */
@@ -49,7 +51,10 @@ async function smokeRecipeImageAsset(siteBase, siteName) {
     return 1;
   }
 
-  const imageUrl = new URL(sampleRecipe.image.replace(/^\//, ''), `${siteBase.replace(/\/$/, '')}/`).toString();
+  const imageUrl = new URL(
+    sampleRecipe.image.replace(/^\//, ''),
+    `${siteBase.replace(/\/$/, '')}/`
+  ).toString();
   const isPages = /github\.io/i.test(siteBase);
   try {
     const res = isPages
@@ -62,11 +67,15 @@ async function smokeRecipeImageAsset(siteBase, siteName) {
     const contentType = res.headers.get('content-type') ?? '';
     const contentLength = Number(res.headers.get('content-length') ?? '0');
     if (!isRecognizedImageContentType(contentType)) {
-      console.error(`❌ ${siteName} recipe image (${imageUrl}): unexpected content-type ${contentType}`);
+      console.error(
+        `❌ ${siteName} recipe image (${imageUrl}): unexpected content-type ${contentType}`
+      );
       return 1;
     }
     if (contentLength > 0 && contentLength < 1024) {
-      console.error(`❌ ${siteName} recipe image (${imageUrl}): unexpectedly small image (${contentLength} bytes)`);
+      console.error(
+        `❌ ${siteName} recipe image (${imageUrl}): unexpectedly small image (${contentLength} bytes)`
+      );
       return 1;
     }
     console.log(`✅ ${siteName} recipe image (${sampleRecipe.image})`);
@@ -144,12 +153,17 @@ async function smokeStaticFiles(siteBase, siteName) {
     const res = await fetch(iconUrl, { redirect: 'follow' });
     const contentType = res.headers.get('content-type') ?? '';
     const buf = Buffer.from(await res.arrayBuffer());
-    const isIco = buf.length >= 4 && buf[0] === 0x00 && buf[1] === 0x00 && buf[2] === 0x01 && buf[3] === 0x00;
-    const isPng = buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+    const isIco =
+      buf.length >= 4 && buf[0] === 0x00 && buf[1] === 0x00 && buf[2] === 0x01 && buf[3] === 0x00;
+    const isPng =
+      buf.length >= 4 && buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
     if (!res.ok) {
       console.error(`❌ ${siteName} /favicon.ico (${iconUrl}): HTTP ${res.status}`);
       failed++;
-    } else if (looksLikeHtml(contentType, buf.slice(0, 64).toString('utf8')) || (!contentType.startsWith('image/') && !isIco && !isPng)) {
+    } else if (
+      looksLikeHtml(contentType, buf.slice(0, 64).toString('utf8')) ||
+      (!contentType.startsWith('image/') && !isIco && !isPng)
+    ) {
       console.error(`❌ ${siteName} /favicon.ico: expected an image, got "${contentType}"`);
       failed++;
     } else {
@@ -185,7 +199,7 @@ async function smokeVercelShareRoutes(vercelBase) {
         }
       } else {
         const buf = Buffer.from(await res.arrayBuffer());
-        if ((buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47)) {
+        if (buf[0] !== 0x89 || buf[1] !== 0x50 || buf[2] !== 0x4e || buf[3] !== 0x47) {
           console.error(`❌ ${name}: response is not a PNG`);
           return 1;
         }
@@ -224,9 +238,11 @@ async function smokeVercelGalleryBundle(vercelBase) {
     }
     const js = await jsRes.text();
     const markers = ['Share a memory', 'gallery-upload-submit', 'Add to gallery'];
-    const missing = markers.filter((m) => !js.includes(m));
+    const missing = markers.filter(m => !js.includes(m));
     if (missing.length > 0) {
-      console.error(`❌ ${name}: bundle missing ${missing.join(', ')} (deploy may still be propagating)`);
+      console.error(
+        `❌ ${name}: bundle missing ${missing.join(', ')} (deploy may still be propagating)`
+      );
       return 1;
     }
     console.log(`✅ ${name}`);
@@ -250,7 +266,7 @@ async function smokeVercelLaunchBundle(vercelBase) {
       return 1;
     }
     const html = await indexRes.text();
-    const entryPaths = [...html.matchAll(/src="(\/assets\/[^"]+\.js)"/g)].map((m) => m[1]);
+    const entryPaths = [...html.matchAll(/src="(\/assets\/[^"]+\.js)"/g)].map(m => m[1]);
     if (entryPaths.length === 0) {
       console.warn(`⚠️  ${name}: could not find JS bundles in index.html (skipping)`);
       return 0;
@@ -264,7 +280,9 @@ async function smokeVercelLaunchBundle(vercelBase) {
       const src = queue.shift();
       if (!src || seen.has(src)) continue;
       seen.add(src);
-      const jsUrl = src.startsWith('http') ? src : `${siteBase}${src.startsWith('/') ? '' : '/'}${src}`;
+      const jsUrl = src.startsWith('http')
+        ? src
+        : `${siteBase}${src.startsWith('/') ? '' : '/'}${src}`;
       const jsRes = await fetch(jsUrl, { redirect: 'follow' });
       if (!jsRes.ok) continue;
       const body = await jsRes.text();
@@ -290,9 +308,11 @@ async function smokeVercelLaunchBundle(vercelBase) {
       'recipe-step-timer-start',
       'Family Notes',
     ];
-    const missing = markers.filter((m) => !js.includes(m));
+    const missing = markers.filter(m => !js.includes(m));
     if (missing.length > 0) {
-      console.error(`❌ ${name}: bundle missing ${missing.join(', ')} (deploy may still be propagating)`);
+      console.error(
+        `❌ ${name}: bundle missing ${missing.join(', ')} (deploy may still be propagating)`
+      );
       return 1;
     }
     console.log(`✅ ${name}`);
@@ -327,7 +347,7 @@ async function smokeVercelNotifyRoute(vercelBase) {
 
 async function smoke() {
   let failed = 0;
-  const vercel = URLS.find((u) => u.name === 'Vercel');
+  const vercel = URLS.find(u => u.name === 'Vercel');
 
   for (const { url, name } of URLS) {
     try {

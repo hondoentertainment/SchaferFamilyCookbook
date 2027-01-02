@@ -8,7 +8,7 @@ const HOME_H1_TEXT_RE = /Good (morning|afternoon|evening)|Late night/i;
  */
 export async function openLoginNameEntry(
   page: import('@playwright/test').Page,
-  intent: 'new' | 'returning' = 'new',
+  intent: 'new' | 'returning' = 'new'
 ): Promise<void> {
   const testId = intent === 'returning' ? 'login-intent-returning' : 'login-intent-new';
   await page.getByTestId(testId).click();
@@ -31,10 +31,14 @@ export async function confirmCookbookLogin(page: import('@playwright/test').Page
 
 /** Wait for the Home masthead h1 (stable vs getByRole on split text nodes). */
 export async function waitForHomeMainHeading(page: import('@playwright/test').Page): Promise<void> {
-  await page.locator('#main-content-home').getByRole('heading', { level: 1 }).filter({ hasText: HOME_H1_TEXT_RE }).waitFor({
-    state: 'visible',
-    timeout: 15000,
-  });
+  await page
+    .locator('#main-content-home')
+    .getByRole('heading', { level: 1 })
+    .filter({ hasText: HOME_H1_TEXT_RE })
+    .waitFor({
+      state: 'visible',
+      timeout: 15000,
+    });
 }
 
 /** Force local-only data layer so gallery/recipe E2E use localStorage (preview builds may bootstrap Firebase from env). */
@@ -46,12 +50,14 @@ export async function seedLocalOnlyMode(page: import('@playwright/test').Page): 
 }
 
 /** Seed Firebase emulator config so cloud sync E2E can run against Firestore emulator. */
-export async function seedFirebaseEmulatorConfig(page: import('@playwright/test').Page): Promise<void> {
+export async function seedFirebaseEmulatorConfig(
+  page: import('@playwright/test').Page
+): Promise<void> {
   await page.evaluate(() => {
     localStorage.setItem('schafer_active_provider', 'firebase');
     localStorage.setItem(
       'schafer_firebase_config',
-      JSON.stringify({ apiKey: 'demo-key', projectId: 'demo-schafer' }),
+      JSON.stringify({ apiKey: 'demo-key', projectId: 'demo-schafer' })
     );
   });
 }
@@ -59,7 +65,7 @@ export async function seedFirebaseEmulatorConfig(page: import('@playwright/test'
 /** Login with Firebase emulator + onboarding skipped (for cloud-sync specs). */
 export async function loginAsWithFirebaseEmulator(
   page: import('@playwright/test').Page,
-  name: string,
+  name: string
 ): Promise<void> {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
@@ -80,10 +86,7 @@ export async function loginAsWithFirebaseEmulator(
  * OnboardingWalkthrough as already completed so it doesn't block
  * subsequent interactions with the app.
  */
-export async function loginAs(
-  page: import('@playwright/test').Page,
-  name: string
-): Promise<void> {
+export async function loginAs(page: import('@playwright/test').Page, name: string): Promise<void> {
   await page.goto('/');
   await page.evaluate(() => localStorage.clear());
   // Pre-seed onboarding flag so the OnboardingWalkthrough modal does not
@@ -106,7 +109,10 @@ export async function loginAs(
   await confirmCookbookLogin(page);
   await waitForHomeMainHeading(page);
 
-  await page.getByRole('button', { name: /^Recipes$/, exact: true }).first().click();
+  await page
+    .getByRole('button', { name: /^Recipes$/, exact: true })
+    .first()
+    .click();
   await cookbookSearch(page).waitFor({ state: 'visible', timeout: 15000 });
 
   // Safety net: if onboarding somehow appears, dismiss it.
@@ -165,7 +171,7 @@ export async function openFirstRecipeCardInMainGrid(page: import('@playwright/te
 /** Opens a visible grid card hero by exact image alt (recipe title). */
 export async function openRecipeCardInMainGridByTitle(
   page: import('@playwright/test').Page,
-  title: string,
+  title: string
 ) {
   await recipeCardOpenInMainGrid(page)
     .filter({ has: page.getByAltText(title, { exact: true }) })
@@ -176,7 +182,7 @@ export async function openRecipeCardInMainGridByTitle(
 /** Opens a visible grid card when the recipe title substring appears in alt text */
 export async function openRecipeCardInMainGridMatchingAlt(
   page: import('@playwright/test').Page,
-  partialTitle: RegExp,
+  partialTitle: RegExp
 ) {
   await recipeCardOpenInMainGrid(page)
     .filter({ has: page.getByAltText(partialTitle) })
@@ -186,9 +192,7 @@ export async function openRecipeCardInMainGridMatchingAlt(
 /**
  * Helper to log in as admin (Kyle or hondo4185@gmail.com gets admin role)
  */
-export async function loginAsAdmin(
-  page: import('@playwright/test').Page
-): Promise<void> {
+export async function loginAsAdmin(page: import('@playwright/test').Page): Promise<void> {
   await loginAs(page, 'Kyle');
 }
 
@@ -197,7 +201,9 @@ export async function goToAdminTools(page: import('@playwright/test').Page): Pro
   await page.locator('[data-testid="nav-profile"]').click();
   // Generous timeout: right after a reload the app may still be loading data
   // (slow network / emulator warm-up) before the admin entry renders.
-  await page.getByRole('button', { name: /Open Admin Tools/i }).waitFor({ state: 'visible', timeout: 20000 });
+  await page
+    .getByRole('button', { name: /Open Admin Tools/i })
+    .waitFor({ state: 'visible', timeout: 20000 });
   await page.getByRole('button', { name: /Open Admin Tools/i }).click();
 
   const adminPanel = page.getByRole('button', { name: /Admin — archive control room/i });
@@ -205,14 +211,19 @@ export async function goToAdminTools(page: import('@playwright/test').Page): Pro
   if ((await adminPanel.getAttribute('aria-expanded')) === 'false') {
     await adminPanel.click();
   }
-  await page.getByRole('heading', { name: /Manage Recipes/i }).first().waitFor({ state: 'visible', timeout: 15000 });
+  await page
+    .getByRole('heading', { name: /Manage Recipes/i })
+    .first()
+    .waitFor({ state: 'visible', timeout: 15000 });
 }
 
 /** Log out from Profile (returns to welcome screen). */
 export async function logoutFromProfile(page: import('@playwright/test').Page): Promise<void> {
   await page.locator('[data-testid="nav-profile"]').click();
   await page.getByRole('button', { name: /Log out/i }).click();
-  await page.getByRole('heading', { name: /who's cooking/i }).waitFor({ state: 'visible', timeout: 10000 });
+  await page
+    .getByRole('heading', { name: /who's cooking/i })
+    .waitFor({ state: 'visible', timeout: 10000 });
 }
 
 /**

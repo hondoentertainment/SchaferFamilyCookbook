@@ -57,17 +57,39 @@ describe('imageProvenance', () => {
   });
 
   it('identifies category placeholders and missing images as needing actuals', () => {
-    expect(getRecipeImageStatus({ ...baseRecipe, image: CATEGORY_IMAGES.Main }).status).toBe('default-placeholder');
+    expect(getRecipeImageStatus({ ...baseRecipe, image: CATEGORY_IMAGES.Main }).status).toBe(
+      'default-placeholder'
+    );
     expect(getRecipeImageStatus({ ...baseRecipe, image: '' }).status).toBe('missing');
-    expect(getRecipeImageStatus({ ...baseRecipe, image: CATEGORY_IMAGES.Main }).needsCreatorActual).toBe(true);
+    expect(
+      getRecipeImageStatus({ ...baseRecipe, image: CATEGORY_IMAGES.Main }).needsCreatorActual
+    ).toBe(true);
     expect(getRecipeImageStatus({ ...baseRecipe, image: '' }).needsCreatorActual).toBe(true);
   });
 
   it('summarizes image status coverage for the admin dashboard', () => {
     const summary = summarizeRecipeImageStatuses([
-      { ...baseRecipe, id: 'actual', imageSource: 'upload', generatedImageFallback: false, imageApprovalStatus: 'approved' },
-      { ...baseRecipe, id: 'generated', imageSource: 'nano-banana', generatedImageFallback: true, imageApprovalStatus: 'generated-fallback' },
-      { ...baseRecipe, id: 'pending', imageSource: 'upload', generatedImageFallback: false, imageApprovalStatus: 'pending-review' },
+      {
+        ...baseRecipe,
+        id: 'actual',
+        imageSource: 'upload',
+        generatedImageFallback: false,
+        imageApprovalStatus: 'approved',
+      },
+      {
+        ...baseRecipe,
+        id: 'generated',
+        imageSource: 'nano-banana',
+        generatedImageFallback: true,
+        imageApprovalStatus: 'generated-fallback',
+      },
+      {
+        ...baseRecipe,
+        id: 'pending',
+        imageSource: 'upload',
+        generatedImageFallback: false,
+        imageApprovalStatus: 'pending-review',
+      },
       { ...baseRecipe, id: 'missing', image: '' },
     ]);
 
@@ -90,7 +112,7 @@ describe('imageProvenance', () => {
         generatedImageFallback: true,
         imageApprovalStatus: 'generated-fallback',
       },
-      'Admin User',
+      'Admin User'
     );
 
     expect(approved.imageSource).toBe('upload');

@@ -14,20 +14,20 @@ export const MAX_FEATURED_RECIPES = 6;
  *  3. Cap to {@link MAX_FEATURED_RECIPES}.
  */
 export function getFeaturedRecipes(recipes: readonly Recipe[]): Recipe[] {
-    if (!Array.isArray(recipes) || recipes.length === 0) return [];
+  if (!Array.isArray(recipes) || recipes.length === 0) return [];
 
-    const featuredWithIndex = recipes
-        .map((recipe, index) => ({ recipe, index }))
-        .filter(({ recipe }) => recipe.featured === true);
+  const featuredWithIndex = recipes
+    .map((recipe, index) => ({ recipe, index }))
+    .filter(({ recipe }) => recipe.featured === true);
 
-    featuredWithIndex.sort((a, b) => {
-        const aTime = parseCreatedAt(a.recipe.created_at);
-        const bTime = parseCreatedAt(b.recipe.created_at);
-        if (aTime !== bTime) return bTime - aTime;
-        return a.index - b.index;
-    });
+  featuredWithIndex.sort((a, b) => {
+    const aTime = parseCreatedAt(a.recipe.created_at);
+    const bTime = parseCreatedAt(b.recipe.created_at);
+    if (aTime !== bTime) return bTime - aTime;
+    return a.index - b.index;
+  });
 
-    return featuredWithIndex.slice(0, MAX_FEATURED_RECIPES).map(({ recipe }) => recipe);
+  return featuredWithIndex.slice(0, MAX_FEATURED_RECIPES).map(({ recipe }) => recipe);
 }
 
 /**
@@ -35,11 +35,11 @@ export function getFeaturedRecipes(recipes: readonly Recipe[]): Recipe[] {
  * should render at all.
  */
 export function hasFeaturedRecipes(recipes: readonly Recipe[]): boolean {
-    return getFeaturedRecipes(recipes).length > 0;
+  return getFeaturedRecipes(recipes).length > 0;
 }
 
 function parseCreatedAt(value: string | undefined): number {
-    if (!value) return Number.NEGATIVE_INFINITY;
-    const parsed = Date.parse(value);
-    return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
+  if (!value) return Number.NEGATIVE_INFINITY;
+  const parsed = Date.parse(value);
+  return Number.isFinite(parsed) ? parsed : Number.NEGATIVE_INFINITY;
 }

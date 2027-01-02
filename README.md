@@ -28,12 +28,12 @@ Without a valid key or working proxy, AI buttons will fail with network/API erro
 
 ### Troubleshooting
 
-| Symptom                                                              | Cause                                                                                                                   |
-| -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| AI buttons fail with network error                                   | No `GEMINI_API_KEY` or no working `/api/gemini` proxy (use `vercel dev` or deploy to Vercel)                            |
-| `/api/og` or `/share/recipe/…` returns 500                         | Recipe seed bundle — see **`RUNBOOK.md`** (API seed loading). Start with **`GET /api/ping`** (expect **200**, body **`ok`**) |
-| Gallery upload stays on this device                                 | Sign in, then use Take a photo, Choose from library, or (Android) share to the installed cookbook. iPhone uses the buttons. |
-| Emulator or `firebase emulators:exec` fails (“Could not spawn java”) | Install a **JDK** (recommended 21+) on your PATH; required locally for **`npm run test:rules`** and Firestore emulation |
+| Symptom                                                              | Cause                                                                                                                        |
+| -------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| AI buttons fail with network error                                   | No `GEMINI_API_KEY` or no working `/api/gemini` proxy (use `vercel dev` or deploy to Vercel)                                 |
+| `/api/og` or `/share/recipe/…` returns 500                           | Recipe seed bundle — see **`RUNBOOK.md`** (API seed loading). Start with **`GET /api/ping`** (expect **200**, body **`ok`**) |
+| Gallery upload stays on this device                                  | Sign in, then use Take a photo, Choose from library, or (Android) share to the installed cookbook. iPhone uses the buttons.  |
+| Emulator or `firebase emulators:exec` fails (“Could not spawn java”) | Install a **JDK** (recommended 21+) on your PATH; required locally for **`npm run test:rules`** and Firestore emulation      |
 
 ### Serverless API rate limits (Vercel)
 
@@ -67,20 +67,20 @@ npx firebase-tools emulators:exec --only firestore --project demo-schafer "npm r
 
 **GitHub Actions (`.github/workflows/ci.yml`)**
 
-| Job                   | When                                  | What runs                                                                                                   |
-| --------------------- | ------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| Job                   | When                                  | What runs                                                                                                     |
+| --------------------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | **`ci`**              | Every push / PR to `main` or `master` | `images:verify`, `npm audit` (critical), lint, type-check, **`test:coverage`**, build, **`test:bundle-size`** |
-| **`e2e`**             | After **`ci`** succeeds               | Playwright **Chromium + Firefox** with Firestore + Storage emulators (**`demo-schafer`**)                   |
-| **`firestore-rules`** | After **`ci`** succeeds               | Java 21, Firebase CLI **`emulators:exec`**, **`npm run test:rules`** against **`firebase/firestore.rules`** |
+| **`e2e`**             | After **`ci`** succeeds               | Playwright **Chromium + Firefox** with Firestore + Storage emulators (**`demo-schafer`**)                     |
+| **`firestore-rules`** | After **`ci`** succeeds               | Java 21, Firebase CLI **`emulators:exec`**, **`npm run test:rules`** against **`firebase/firestore.rules`**   |
 
 **Smoke production** (`.github/workflows/smoke-prod.yml`) fires when workflow **CI** completes **successfully** on a **push** to **`main`**, runs **`npm ci`**, then **`npm run smoke:prod`**: both hosts, **`GET /api/ping`**, share HTML, and OG PNG on Vercel (see **`scripts/smoke-prod.mjs`**).
 
 **Operations** (deploy URLs, Sentry, incident hints, backups, Lighthouse): see **`RUNBOOK.md`**.
 
-| Workflow | When | Purpose |
-| -------- | ---- | ------- |
-| **Backup recipes JSON** | Weekly + manual | Timestamped copy of `src/data/recipes.json` as an artifact (`scripts/backup-recipes-json.mjs`). |
-| **Lighthouse CI** | Monthly (1st, 12:00 UTC) + manual | Core Web Vitals / quality report (`lighthouserc.cjs`). Dispatch: `gh workflow run "Lighthouse CI"`. Local: `npm run lighthouse:ci`. |
+| Workflow                | When                              | Purpose                                                                                                                             |
+| ----------------------- | --------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| **Backup recipes JSON** | Weekly + manual                   | Timestamped copy of `src/data/recipes.json` as an artifact (`scripts/backup-recipes-json.mjs`).                                     |
+| **Lighthouse CI**       | Monthly (1st, 12:00 UTC) + manual | Core Web Vitals / quality report (`lighthouserc.cjs`). Dispatch: `gh workflow run "Lighthouse CI"`. Local: `npm run lighthouse:ci`. |
 
 ## Finalize and Deploy
 
@@ -111,11 +111,11 @@ After push to `main`: **`ci`** runs (lint, type-check, Vitest `test:run`, build)
 
 Vercel serverless routes read recipe metadata from a **slim generated seed** (`api/recipes.seed.generated.ts`), not from `fs` at runtime. The seed is regenerated from `src/data/recipes.json` on **`postinstall`** and before **`npm run test:run`** via **`scripts/sync-recipes-for-api.mjs`** (only fields needed for OG/share: id, title, contributor, image, category).
 
-| Route | Purpose |
-| ----- | ------- |
-| **`GET /api/ping`** | Diagnostic — returns **`ok`** (use after deploy to confirm functions are warm) |
-| **`GET /api/og?recipeId=`** | 1200×630 PNG share card via `sharp` + SVG text overlay |
-| **`GET /share/recipe/<id>`** | HTML landing with Open Graph tags → redirects humans to `/#recipe/<id>` |
+| Route                        | Purpose                                                                        |
+| ---------------------------- | ------------------------------------------------------------------------------ |
+| **`GET /api/ping`**          | Diagnostic — returns **`ok`** (use after deploy to confirm functions are warm) |
+| **`GET /api/og?recipeId=`**  | 1200×630 PNG share card via `sharp` + SVG text overlay                         |
+| **`GET /share/recipe/<id>`** | HTML landing with Open Graph tags → redirects humans to `/#recipe/<id>`        |
 
 `api/og.ts` loads the recipe thumbnail from `public/recipe-images/` when the image is site-relative, or fetches absolute URLs. On image failure it falls back to a wordmark-only composition on the parchment/forest palette.
 
@@ -216,16 +216,16 @@ docs/
 
 ## Documentation index
 
-| Topic | File |
-| ----- | ---- |
-| Run, deploy, env, share cards | [README.md](README.md) |
-| Test plan and verification matrix | [TESTING.md](TESTING.md) |
-| Production ops, incidents, API seed | [RUNBOOK.md](RUNBOOK.md) |
-| Feature roadmap and priorities | [FEATURE-ROADMAP.md](FEATURE-ROADMAP.md) |
-| Next 2-week sprint plan | [FEATURE-PLAN-NEXT-2-WEEKS.md](FEATURE-PLAN-NEXT-2-WEEKS.md) |
-| Product requirements | [PRD.md](PRD.md) |
-| AI / Cursor context | [cursor.md](cursor.md) |
-| Firestore security model | [docs/FIREBASE_SECURITY.md](docs/FIREBASE_SECURITY.md) |
-| Push notifications setup | [docs/FIREBASE_PUSH_NOTIFICATIONS.md](docs/FIREBASE_PUSH_NOTIFICATIONS.md) |
-| Gallery photo sharing | [TWILIO_SETUP.md](TWILIO_SETUP.md) |
-| Recipe image batch strategy | [IMAGE_GENERATION_STRATEGY.md](IMAGE_GENERATION_STRATEGY.md) |
+| Topic                               | File                                                                       |
+| ----------------------------------- | -------------------------------------------------------------------------- |
+| Run, deploy, env, share cards       | [README.md](README.md)                                                     |
+| Test plan and verification matrix   | [TESTING.md](TESTING.md)                                                   |
+| Production ops, incidents, API seed | [RUNBOOK.md](RUNBOOK.md)                                                   |
+| Feature roadmap and priorities      | [FEATURE-ROADMAP.md](FEATURE-ROADMAP.md)                                   |
+| Next 2-week sprint plan             | [FEATURE-PLAN-NEXT-2-WEEKS.md](FEATURE-PLAN-NEXT-2-WEEKS.md)               |
+| Product requirements                | [PRD.md](PRD.md)                                                           |
+| AI / Cursor context                 | [cursor.md](cursor.md)                                                     |
+| Firestore security model            | [docs/FIREBASE_SECURITY.md](docs/FIREBASE_SECURITY.md)                     |
+| Push notifications setup            | [docs/FIREBASE_PUSH_NOTIFICATIONS.md](docs/FIREBASE_PUSH_NOTIFICATIONS.md) |
+| Gallery photo sharing               | [TWILIO_SETUP.md](TWILIO_SETUP.md)                                         |
+| Recipe image batch strategy         | [IMAGE_GENERATION_STRATEGY.md](IMAGE_GENERATION_STRATEGY.md)               |

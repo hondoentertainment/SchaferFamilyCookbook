@@ -18,7 +18,9 @@ const goToFamilyStory = async (page: import('@playwright/test').Page) => {
     .locator('section[aria-label="Family hub navigation"]')
     .getByRole('button', { name: /Story/i })
     .click();
-  await expect(page.getByRole('heading', { name: /Family Food History/i })).toBeVisible({ timeout: 5000 });
+  await expect(page.getByRole('heading', { name: /Family Food History/i })).toBeVisible({
+    timeout: 5000,
+  });
 };
 
 test.describe('Family Story CMS', () => {
@@ -30,9 +32,19 @@ test.describe('Family Story CMS', () => {
       localStorage.setItem(
         'schafer_story_content',
         JSON.stringify([
-          { id: 's_a', heading: 'A New Chapter', body: 'The family story, retold for the archive.', order: 0 },
-          { id: 's_b', heading: 'Kitchens We Loved', body: 'Every gathering started around the stove.', order: 1 },
-        ]),
+          {
+            id: 's_a',
+            heading: 'A New Chapter',
+            body: 'The family story, retold for the archive.',
+            order: 0,
+          },
+          {
+            id: 's_b',
+            heading: 'Kitchens We Loved',
+            body: 'Every gathering started around the stove.',
+            order: 1,
+          },
+        ])
       );
     });
 
@@ -70,7 +82,9 @@ test.describe('Family Story CMS', () => {
 
     // Preview mode renders the working sections read-only.
     await page.getByTestId('story-preview-toggle').click();
-    await expect(page.getByTestId('story-preview').getByRole('heading', { name: 'Our Beginnings' })).toBeVisible({ timeout: 5000 });
+    await expect(
+      page.getByTestId('story-preview').getByRole('heading', { name: 'Our Beginnings' })
+    ).toBeVisible({ timeout: 5000 });
 
     // Back to edit mode to commit (the publish button lives in the editor).
     await page.getByTestId('story-edit-toggle').click();

@@ -53,7 +53,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
   const weekDates = useMemo(() => getWeekDates(weekStart), [weekStart]);
   const weekKeys = useMemo(() => weekDates.map(toDateKey), [weekDates]);
 
-  const recipeById = useMemo(() => new Map(recipes.map((r) => [r.id, r])), [recipes]);
+  const recipeById = useMemo(() => new Map(recipes.map(r => [r.id, r])), [recipes]);
 
   // `entries` is read so the memo recomputes after every plan mutation.
   const entriesByDate = useMemo(() => {
@@ -63,7 +63,10 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
     return map;
   }, [entries, weekKeys]);
 
-  const weekRecipeCount = weekKeys.reduce((sum, key) => sum + (entriesByDate.get(key)?.length ?? 0), 0);
+  const weekRecipeCount = weekKeys.reduce(
+    (sum, key) => sum + (entriesByDate.get(key)?.length ?? 0),
+    0
+  );
 
   const weekLabel = `${weekDates[0].toLocaleDateString(undefined, {
     month: 'short',
@@ -77,7 +80,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
   const shiftWeek = (deltaDays: number) => {
     hapticLight();
     setPickerDate(null);
-    setWeekStart((prev) => addDays(prev, deltaDays));
+    setWeekStart(prev => addDays(prev, deltaDays));
     const nextWeek = getWeekDates(addDays(weekStart, deltaDays)).map(toDateKey);
     setExpandedDay(nextWeek.includes(todayKey) ? todayKey : nextWeek[0]);
   };
@@ -98,12 +101,12 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
 
   const handleGenerateGroceries = () => {
     const weekEntries = getEntriesInRange(weekKeys[0], weekKeys[6]);
-    const rows = weekEntries.flatMap((entry) => {
+    const rows = weekEntries.flatMap(entry => {
       const recipe = recipeById.get(entry.recipeId);
       if (!recipe) return [];
       return recipe.ingredients
-        .filter((ing) => ing.trim().length > 0)
-        .map((ing) => ({ text: ing, recipeId: recipe.id, recipeTitle: recipe.title }));
+        .filter(ing => ing.trim().length > 0)
+        .map(ing => ({ text: ing, recipeId: recipe.id, recipeTitle: recipe.title }));
     });
     if (rows.length === 0) {
       toast('Add recipes to this week before building a grocery list', 'info');
@@ -117,10 +120,15 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
     if (added === 0) {
       toast('Those ingredients are already on your Grocery List', 'info');
     } else {
-      const skippedNote = skipped > 0 ? ` · ${skipped} duplicate${skipped === 1 ? '' : 's'} skipped` : '';
-      toast(`Added ${added} item${added === 1 ? '' : 's'} to Grocery List${skippedNote}`, 'success', {
-        action: { label: 'View list', onClick: onOpenGroceryList },
-      });
+      const skippedNote =
+        skipped > 0 ? ` · ${skipped} duplicate${skipped === 1 ? '' : 's'} skipped` : '';
+      toast(
+        `Added ${added} item${added === 1 ? '' : 's'} to Grocery List${skippedNote}`,
+        'success',
+        {
+          action: { label: 'View list', onClick: onOpenGroceryList },
+        }
+      );
     }
   };
 
@@ -161,7 +169,7 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
     if (!q) return sorted.slice(0, 60);
     // Match across title, contributor, and ingredients with typo tolerance.
     return sorted
-      .filter((r) => fuzzyMatchAny([r.title, r.contributor, r.ingredients.join(' ')], q))
+      .filter(r => fuzzyMatchAny([r.title, r.contributor, r.ingredients.join(' ')], q))
       .slice(0, 60);
   }, [recipes, query]);
 
@@ -218,17 +226,13 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
             🗓️
           </span>
           <p className="text-sm text-stone-500 dark:text-stone-400 font-serif italic">
-            No recipes planned for this week yet. Use “+ Add recipe” on any day, or open a recipe and choose
-            “Add to meal plan”.
+            No recipes planned for this week yet. Use “+ Add recipe” on any day, or open a recipe
+            and choose “Add to meal plan”.
           </p>
           <div className="empty-state-actions">
-          <button
-            type="button"
-            onClick={onBrowseRecipes}
-            className="btn btn-primary btn-body"
-          >
-            Browse recipes
-          </button>
+            <button type="button" onClick={onBrowseRecipes} className="btn btn-primary btn-body">
+              Browse recipes
+            </button>
           </div>
         </div>
       )}
@@ -244,14 +248,14 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
             dayEntries.length === 0
               ? 'Nothing planned'
               : dayEntries
-                  .map((e) => recipeById.get(e.recipeId)?.title ?? 'Recipe')
+                  .map(e => recipeById.get(e.recipeId)?.title ?? 'Recipe')
                   .slice(0, 2)
                   .join(', ') + (dayEntries.length > 2 ? ` +${dayEntries.length - 2}` : '');
 
           const toggleExpanded = () => {
             hapticLight();
             setPickerDate(null);
-            setExpandedDay((prev) => (prev === dateKey ? '' : dateKey));
+            setExpandedDay(prev => (prev === dateKey ? '' : dateKey));
           };
 
           return (
@@ -276,20 +280,26 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                     </span>
                     <span
                       className={`text-base font-serif leading-none ${
-                        isToday ? 'text-[var(--color-brand)] dark:text-emerald-300 font-bold' : 'text-stone-600 dark:text-stone-300'
+                        isToday
+                          ? 'text-[var(--color-brand)] dark:text-emerald-300 font-bold'
+                          : 'text-stone-600 dark:text-stone-300'
                       }`}
                     >
                       {date.getDate()}
                     </span>
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className={`text-sm truncate ${dayEntries.length === 0 ? 'text-stone-400 dark:text-stone-500 font-serif italic' : isExpanded ? 'text-stone-500 dark:text-stone-400 text-xs uppercase tracking-widest font-bold' : 'text-stone-700 dark:text-stone-300'}`}>
+                    <p
+                      className={`text-sm truncate ${dayEntries.length === 0 ? 'text-stone-400 dark:text-stone-500 font-serif italic' : isExpanded ? 'text-stone-500 dark:text-stone-400 text-xs uppercase tracking-widest font-bold' : 'text-stone-700 dark:text-stone-300'}`}
+                    >
                       {isExpanded
                         ? `${dayEntries.length} recipe${dayEntries.length === 1 ? '' : 's'} planned`
                         : summary}
                     </p>
                   </div>
-                  <span aria-hidden className="text-stone-400 text-xs shrink-0">{isExpanded ? '▾' : '▸'}</span>
+                  <span aria-hidden className="text-stone-400 text-xs shrink-0">
+                    {isExpanded ? '▾' : '▸'}
+                  </span>
                 </button>
                 <button
                   type="button"
@@ -310,13 +320,19 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
               {isExpanded && (
                 <div className="px-4 pb-3 border-t border-stone-100 dark:border-[var(--border-color)] pt-2 space-y-2">
                   {dayEntries.length === 0 ? (
-                    <p className="text-sm text-stone-400 dark:text-stone-500 font-serif italic py-1">Nothing planned</p>
+                    <p className="text-sm text-stone-400 dark:text-stone-500 font-serif italic py-1">
+                      Nothing planned
+                    </p>
                   ) : (
                     <ul className="space-y-1">
-                      {dayEntries.map((entry) => {
+                      {dayEntries.map(entry => {
                         const recipe = recipeById.get(entry.recipeId);
                         return (
-                          <li key={entry.id} data-testid="meal-plan-entry" className="flex items-center gap-2">
+                          <li
+                            key={entry.id}
+                            data-testid="meal-plan-entry"
+                            className="flex items-center gap-2"
+                          >
                             {recipe ? (
                               <button
                                 type="button"
@@ -326,15 +342,20 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                                 {recipe.title}
                               </button>
                             ) : (
-                              <span className="flex-1 text-sm text-stone-400 italic truncate">Recipe unavailable</span>
+                              <span className="flex-1 text-sm text-stone-400 italic truncate">
+                                Recipe unavailable
+                              </span>
                             )}
                             <button
                               type="button"
                               onClick={() => handleRemove(entry.id)}
                               className="text-stone-300 hover:text-red-500 text-xs min-w-[2rem] min-h-[2rem] flex items-center justify-center"
-                              aria-label={`Remove ${recipe?.title ?? 'recipe'} from ${date.toLocaleDateString(undefined, {
-                                weekday: 'long',
-                              })}`}
+                              aria-label={`Remove ${recipe?.title ?? 'recipe'} from ${date.toLocaleDateString(
+                                undefined,
+                                {
+                                  weekday: 'long',
+                                }
+                              )}`}
                             >
                               ✕
                             </button>
@@ -366,16 +387,18 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                     id="meal-plan-recipe-search"
                     type="text"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
+                    onChange={e => setQuery(e.target.value)}
                     placeholder="Search by name, ingredient, or cook…"
                     className="w-full px-4 py-3 bg-stone-50 dark:bg-[var(--input-bg)] border border-stone-200 dark:border-[var(--border-color)] rounded-xl text-sm outline-none focus:ring-2 focus:ring-[var(--color-brand)]/10"
                   />
                   <div className="max-h-56 overflow-y-auto space-y-0.5">
                     {pickerResults.length === 0 ? (
-                      <p className="py-4 text-sm text-stone-400 text-center font-serif italic">No recipes match.</p>
+                      <p className="py-4 text-sm text-stone-400 text-center font-serif italic">
+                        No recipes match.
+                      </p>
                     ) : (
-                      pickerResults.map((r) => {
-                        const already = dayEntries.some((e) => e.recipeId === r.id);
+                      pickerResults.map(r => {
+                        const already = dayEntries.some(e => e.recipeId === r.id);
                         return (
                           <button
                             key={r.id}
@@ -390,7 +413,9 @@ export const MealPlanView: React.FC<MealPlanViewProps> = ({
                             }`}
                           >
                             <span className="flex-1 truncate">{r.title}</span>
-                            {already && <span className="text-[10px] text-emerald-500 font-bold">Added</span>}
+                            {already && (
+                              <span className="text-[10px] text-emerald-500 font-bold">Added</span>
+                            )}
                           </button>
                         );
                       })

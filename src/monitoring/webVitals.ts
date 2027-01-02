@@ -15,32 +15,32 @@ import * as Sentry from '@sentry/react';
  * rounded to whole milliseconds.
  */
 export function metricValueForReport(metric: Pick<Metric, 'name' | 'value'>): number {
-    return metric.name === 'CLS' ? Math.round(metric.value * 1000) / 1000 : Math.round(metric.value);
+  return metric.name === 'CLS' ? Math.round(metric.value * 1000) / 1000 : Math.round(metric.value);
 }
 
 function send(metric: Metric): void {
-    const value = metricValueForReport(metric);
-    const unit = metric.name === 'CLS' ? '' : 'millisecond';
-    if (import.meta.env.DEV) {
-        console.log(`[web-vitals] ${metric.name}=${value} rating=${metric.rating} id=${metric.id}`);
-    }
-    try {
-        Sentry.setMeasurement(metric.name, value, unit);
-        Sentry.addBreadcrumb({
-            category: 'web-vitals',
-            message: `${metric.name}=${value}`,
-            level: 'info',
-            data: { value, rating: metric.rating, navigationType: metric.navigationType },
-        });
-    } catch {
-        // Sentry may be uninitialized in dev — reporting is best-effort.
-    }
+  const value = metricValueForReport(metric);
+  const unit = metric.name === 'CLS' ? '' : 'millisecond';
+  if (import.meta.env.DEV) {
+    console.log(`[web-vitals] ${metric.name}=${value} rating=${metric.rating} id=${metric.id}`);
+  }
+  try {
+    Sentry.setMeasurement(metric.name, value, unit);
+    Sentry.addBreadcrumb({
+      category: 'web-vitals',
+      message: `${metric.name}=${value}`,
+      level: 'info',
+      data: { value, rating: metric.rating, navigationType: metric.navigationType },
+    });
+  } catch {
+    // Sentry may be uninitialized in dev — reporting is best-effort.
+  }
 }
 
 export function initWebVitals(): void {
-    onCLS(send);
-    onINP(send);
-    onLCP(send);
-    onFCP(send);
-    onTTFB(send);
+  onCLS(send);
+  onINP(send);
+  onLCP(send);
+  onFCP(send);
+  onTTFB(send);
 }

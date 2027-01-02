@@ -7,6 +7,9 @@ on:
     branches: [main, master]
   workflow_dispatch:
 
+env:
+  FIREBASE_TOOLS_VERSION: '15.40.0'
+
 jobs:
   ci:
     runs-on: ubuntu-latest
@@ -16,8 +19,8 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
-          cache: "npm"
+          node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
@@ -28,6 +31,9 @@ jobs:
       # Block PRs introducing known-critical dependency issues (transitives may remain moderate/high until upstream bumps).
       - name: Dependency audit (critical severity)
         run: npm audit --audit-level=critical
+
+      - name: Format check
+        run: npm run format:check
 
       - name: Lint
         run: npm run lint
@@ -68,8 +74,8 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
-          cache: "npm"
+          node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
@@ -80,19 +86,19 @@ jobs:
       - name: Setup Java
         uses: actions/setup-java@v6
         with:
-          distribution: "temurin"
-          java-version: "21"
+          distribution: 'temurin'
+          java-version: '21'
 
       - name: Cache Firebase emulators
         uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
-          key: firebase-emulators-${{ runner.os }}
+          key: firebase-emulators-${{ runner.os }}-${{ env.FIREBASE_TOOLS_VERSION }}
 
       - name: Install Firebase CLI
         run: |
           for attempt in 1 2 3; do
-            npm install -g firebase-tools && exit 0
+            npm install -g "firebase-tools@${FIREBASE_TOOLS_VERSION}" && exit 0
             echo "::warning::firebase-tools install failed (attempt $attempt); retrying"
             sleep $((attempt * 15))
           done
@@ -121,9 +127,9 @@ jobs:
         run: npm run test:e2e -- --project=${{ matrix.browser }}
         env:
           CI: true
-          VITE_FIREBASE_USE_EMULATOR: "true"
-          VITE_FIRESTORE_EMULATOR_HOST: "localhost:8080"
-          VITE_STORAGE_EMULATOR_HOST: "localhost:9199"
+          VITE_FIREBASE_USE_EMULATOR: 'true'
+          VITE_FIRESTORE_EMULATOR_HOST: 'localhost:8080'
+          VITE_STORAGE_EMULATOR_HOST: 'localhost:9199'
 
       # Without this the only copy of a failure's assertion message, screenshot
       # and trace is inside the runner's playwright-report/, which is discarded
@@ -147,8 +153,8 @@ jobs:
       - name: Setup Node
         uses: actions/setup-node@v7
         with:
-          node-version: "22"
-          cache: "npm"
+          node-version: '22'
+          cache: 'npm'
 
       - name: Install dependencies
         run: npm ci
@@ -156,19 +162,19 @@ jobs:
       - name: Setup Java (Firestore emulator)
         uses: actions/setup-java@v6
         with:
-          distribution: "temurin"
-          java-version: "21"
+          distribution: 'temurin'
+          java-version: '21'
 
       - name: Cache Firebase emulators
         uses: actions/cache@v6
         with:
           path: ~/.cache/firebase/emulators
-          key: firebase-emulators-${{ runner.os }}
+          key: firebase-emulators-${{ runner.os }}-${{ env.FIREBASE_TOOLS_VERSION }}
 
       - name: Install Firebase CLI
         run: |
           for attempt in 1 2 3; do
-            npm install -g firebase-tools && exit 0
+            npm install -g "firebase-tools@${FIREBASE_TOOLS_VERSION}" && exit 0
             echo "::warning::firebase-tools install failed (attempt $attempt); retrying"
             sleep $((attempt * 15))
           done

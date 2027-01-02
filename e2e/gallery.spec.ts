@@ -9,7 +9,9 @@ test.describe('Gallery', () => {
     await loginAs(page, 'Alice');
     await seedLocalOnlyMode(page);
     await page.reload();
-    await page.getByRole('button', { name: 'Family', exact: true }).waitFor({ state: 'visible', timeout: 15000 });
+    await page
+      .getByRole('button', { name: 'Family', exact: true })
+      .waitFor({ state: 'visible', timeout: 15000 });
   });
 
   test('shows empty state when no items', async ({ page }) => {
@@ -25,9 +27,17 @@ test.describe('Gallery', () => {
     await page.getByRole('button', { name: 'Family', exact: true }).click();
 
     await expect(page.getByRole('button', { name: 'Take a photo', exact: true })).toBeVisible();
-    await expect(page.getByRole('button', { name: 'Choose from library', exact: true })).toBeVisible();
-    await expect(page.getByTestId('gallery-upload-camera')).toHaveAttribute('capture', 'environment');
-    await expect(page.getByTestId('gallery-upload-file')).toHaveAttribute('accept', 'image/*,video/*');
+    await expect(
+      page.getByRole('button', { name: 'Choose from library', exact: true })
+    ).toBeVisible();
+    await expect(page.getByTestId('gallery-upload-camera')).toHaveAttribute(
+      'capture',
+      'environment'
+    );
+    await expect(page.getByTestId('gallery-upload-file')).toHaveAttribute(
+      'accept',
+      'image/*,video/*'
+    );
   });
 
   test('uploads a photo in local mode', async ({ page }) => {
@@ -59,8 +69,7 @@ test.describe('Gallery', () => {
             type: 'image',
             // Tiny valid 1x1 PNG data URL so GalleryImage doesn't fall back
             // to the "Preview unavailable" div (which removes the button).
-            url:
-              'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+            url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
             caption: 'Summer picnic 2024',
             contributor: 'Alice',
             created_at: new Date().toISOString(),
@@ -85,8 +94,7 @@ test.describe('Gallery', () => {
             type: 'image',
             // Tiny valid 1x1 PNG data URL so GalleryImage doesn't fall back
             // to the "Preview unavailable" div (which removes the button).
-            url:
-              'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+            url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
             caption: 'Beach day',
             contributor: 'Bob',
             created_at: new Date().toISOString(),
@@ -114,8 +122,7 @@ test.describe('Gallery', () => {
             type: 'image',
             // Tiny valid 1x1 PNG data URL so GalleryImage doesn't fall back
             // to the "Preview unavailable" div (which removes the button).
-            url:
-              'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+            url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
             caption: 'Escape test',
             contributor: 'Alice',
             created_at: new Date().toISOString(),
@@ -130,7 +137,9 @@ test.describe('Gallery', () => {
 
     await expect(page.getByRole('dialog', { name: /Enlarged gallery image/i })).toBeVisible();
     await page.getByRole('button', { name: 'Close' }).click();
-    await expect(page.getByRole('dialog', { name: /Enlarged gallery image/i })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.getByRole('dialog', { name: /Enlarged gallery image/i })).not.toBeVisible({
+      timeout: 2000,
+    });
   });
 
   test('closes lightbox on Escape key', async ({ page }) => {
@@ -143,8 +152,7 @@ test.describe('Gallery', () => {
             type: 'image',
             // Tiny valid 1x1 PNG data URL so GalleryImage doesn't fall back
             // to the "Preview unavailable" div (which removes the button).
-            url:
-              'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
+            url: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
             caption: 'Escape key test',
             contributor: 'Alice',
             created_at: new Date().toISOString(),
@@ -159,7 +167,8 @@ test.describe('Gallery', () => {
 
     await expect(page.getByRole('dialog', { name: /Enlarged gallery image/i })).toBeVisible();
     await page.keyboard.press('Escape');
-    await expect(page.getByRole('dialog', { name: /Enlarged gallery image/i })).not.toBeVisible({ timeout: 2000 });
+    await expect(page.getByRole('dialog', { name: /Enlarged gallery image/i })).not.toBeVisible({
+      timeout: 2000,
+    });
   });
-
 });

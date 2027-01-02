@@ -70,7 +70,10 @@ function tokenMatches(haystack: string, haystackWords: string[], token: string):
       // Compare against whole words and same-length prefixes so a typo in a
       // long ingredient line ("cinnamn" → "cinnamon") still matches.
       if (levenshtein(word, token, max) <= max) return true;
-      if (word.length > token.length && levenshtein(word.slice(0, token.length), token, max) <= max) {
+      if (
+        word.length > token.length &&
+        levenshtein(word.slice(0, token.length), token, max) <= max
+      ) {
         return true;
       }
     }
@@ -92,7 +95,7 @@ export function fuzzyMatch(target: string, query: string): boolean {
 
   const haystackWords = haystack.split(' ');
   const tokens = normalizedQuery.split(' ');
-  return tokens.every((token) => tokenMatches(haystack, haystackWords, token));
+  return tokens.every(token => tokenMatches(haystack, haystackWords, token));
 }
 
 /** Convenience matcher across several fields (title, ingredients, etc.). */

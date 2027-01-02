@@ -56,7 +56,7 @@ describe('MealPlanView', () => {
     renderWithProviders(<MealPlanView {...defaultProps} />);
     fireEvent.click(screen.getAllByTestId('meal-plan-add-recipe')[0]);
     expect(
-      screen.getByLabelText(/search recipes by name, ingredient, or contributor/i),
+      screen.getByLabelText(/search recipes by name, ingredient, or contributor/i)
     ).toBeInTheDocument();
     expect(screen.getAllByTestId('meal-plan-picker-option').length).toBeGreaterThan(0);
   });
@@ -76,14 +76,12 @@ describe('MealPlanView', () => {
     fireEvent.click(screen.getAllByTestId('meal-plan-add-recipe')[0]);
     const option = screen
       .getAllByTestId('meal-plan-picker-option')
-      .find((el) => el.textContent?.includes('Apple Pie'))!;
+      .find(el => el.textContent?.includes('Apple Pie'))!;
     fireEvent.click(option);
     await screen.findByTestId('meal-plan-entry');
 
     fireEvent.click(screen.getAllByTestId('meal-plan-copy-day')[0]);
-    await waitFor(() =>
-      expect(screen.getAllByText('Apple Pie').length).toBe(2),
-    );
+    await waitFor(() => expect(screen.getAllByText('Apple Pie').length).toBe(2));
   });
 
   it('copies the whole week forward via the copy-week action', async () => {
@@ -91,7 +89,7 @@ describe('MealPlanView', () => {
     fireEvent.click(screen.getAllByTestId('meal-plan-add-recipe')[0]);
     const option = screen
       .getAllByTestId('meal-plan-picker-option')
-      .find((el) => el.textContent?.includes('Apple Pie'))!;
+      .find(el => el.textContent?.includes('Apple Pie'))!;
     fireEvent.click(option);
     await screen.findByTestId('meal-plan-entry');
 
@@ -105,12 +103,12 @@ describe('MealPlanView', () => {
     fireEvent.click(screen.getAllByTestId('meal-plan-add-recipe')[0]);
     const option = screen
       .getAllByTestId('meal-plan-picker-option')
-      .find((el) => el.textContent?.includes('Apple Pie'))!;
+      .find(el => el.textContent?.includes('Apple Pie'))!;
     fireEvent.click(option);
 
     expect(await screen.findByTestId('meal-plan-entry')).toHaveTextContent('Apple Pie');
     await waitFor(() =>
-      expect(screen.getByTestId('meal-plan-generate-groceries')).not.toBeDisabled(),
+      expect(screen.getByTestId('meal-plan-generate-groceries')).not.toBeDisabled()
     );
   });
 
@@ -119,14 +117,12 @@ describe('MealPlanView', () => {
     fireEvent.click(screen.getAllByTestId('meal-plan-add-recipe')[0]);
     const option = screen
       .getAllByTestId('meal-plan-picker-option')
-      .find((el) => el.textContent?.includes('Banana Bread'))!;
+      .find(el => el.textContent?.includes('Banana Bread'))!;
     fireEvent.click(option);
 
     const entry = await screen.findByTestId('meal-plan-entry');
     fireEvent.click(entry.querySelector('button')!);
-    expect(defaultProps.onViewRecipe).toHaveBeenCalledWith(
-      expect.objectContaining({ id: 'r2' }),
-    );
+    expect(defaultProps.onViewRecipe).toHaveBeenCalledWith(expect.objectContaining({ id: 'r2' }));
   });
 
   it('calls onBrowseRecipes from the empty-week hint', () => {

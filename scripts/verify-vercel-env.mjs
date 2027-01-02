@@ -23,11 +23,7 @@ const RECOMMENDED = [
   'FIREBASE_SERVICE_ACCOUNT',
 ];
 
-const SENTRY_BUILD = [
-  'SENTRY_AUTH_TOKEN',
-  'SENTRY_ORG',
-  'SENTRY_PROJECT',
-];
+const SENTRY_BUILD = ['SENTRY_AUTH_TOKEN', 'SENTRY_ORG', 'SENTRY_PROJECT'];
 
 const OPTIONAL_PUSH = [
   'VITE_FIREBASE_MESSAGING_SENDER_ID',
@@ -55,13 +51,13 @@ const output = listVercelEnv();
 const names = new Set(
   output
     .split('\n')
-    .map((line) => line.trim().split(/\s+/)[0])
-    .filter((name) => name && /^[A-Z0-9_]+$/.test(name)),
+    .map(line => line.trim().split(/\s+/)[0])
+    .filter(name => name && /^[A-Z0-9_]+$/.test(name))
 );
 
-const missingRequired = REQUIRED_PRODUCTION.filter((k) => !names.has(k));
-const missingRecommended = RECOMMENDED.filter((k) => !names.has(k));
-const missingPush = OPTIONAL_PUSH.filter((k) => !names.has(k));
+const missingRequired = REQUIRED_PRODUCTION.filter(k => !names.has(k));
+const missingRecommended = RECOMMENDED.filter(k => !names.has(k));
+const missingPush = OPTIONAL_PUSH.filter(k => !names.has(k));
 
 console.log('Vercel env audit (names only)\n');
 console.log(`Found ${names.size} named variables.`);
@@ -80,20 +76,29 @@ if (missingRecommended.length > 0) {
 
 if (names.has('VITE_GALLERY_UPLOADS_ENABLED')) {
   const auditPath = '.env.vercel.audit.tmp';
-  const pull = spawnSync('npx', ['vercel', 'env', 'pull', auditPath, '--environment=production', '--yes'], {
-    encoding: 'utf8',
-    shell: true,
-  });
+  const pull = spawnSync(
+    'npx',
+    ['vercel', 'env', 'pull', auditPath, '--environment=production', '--yes'],
+    {
+      encoding: 'utf8',
+      shell: true,
+    }
+  );
   if (pull.status === 0 && existsSync(auditPath)) {
     try {
       const auditRaw = readFileSync(auditPath, 'utf8');
       unlinkSync(auditPath);
       const match = auditRaw.match(/^VITE_GALLERY_UPLOADS_ENABLED=(.*)$/m);
-      const value = match?.[1]?.trim().replace(/^["']|["']$/g, '').replace(/\r$/, '');
+      const value = match?.[1]
+        ?.trim()
+        .replace(/^["']|["']$/g, '')
+        .replace(/\r$/, '');
       if (value === 'true') {
         console.log('\n✅ VITE_GALLERY_UPLOADS_ENABLED=true (gallery uploads enabled)');
       } else if (!value) {
-        console.log('\n✅ VITE_GALLERY_UPLOADS_ENABLED is set on Vercel (encrypted — value not visible via env pull; redeploy after changes)');
+        console.log(
+          '\n✅ VITE_GALLERY_UPLOADS_ENABLED is set on Vercel (encrypted — value not visible via env pull; redeploy after changes)'
+        );
       } else {
         console.log(`\n⚠️  VITE_GALLERY_UPLOADS_ENABLED is set but not "true" (got: ${value})`);
       }
@@ -105,7 +110,7 @@ if (names.has('VITE_GALLERY_UPLOADS_ENABLED')) {
   }
 }
 
-const missingSentryBuild = SENTRY_BUILD.filter((k) => !names.has(k));
+const missingSentryBuild = SENTRY_BUILD.filter(k => !names.has(k));
 if (missingSentryBuild.length > 0 && names.has('VITE_SENTRY_DSN')) {
   console.log('\nℹ️  Sentry source maps (optional — readable stack traces in production):');
   for (const k of missingSentryBuild) console.log(`   - ${k}`);
@@ -116,25 +121,25 @@ if (missingPush.length > 0) {
   for (const k of missingPush) console.log(`   - ${k}`);
 }
 
-const missingAppCheck = OPTIONAL_APP_CHECK.filter((k) => !names.has(k));
+const missingAppCheck = OPTIONAL_APP_CHECK.filter(k => !names.has(k));
 if (missingAppCheck.length > 0) {
   console.log('\nℹ️  App Check (optional — see docs/FIREBASE_SECURITY.md):');
   for (const k of missingAppCheck) console.log(`   - ${k}`);
 }
 
-const missingNotify = OPTIONAL_NOTIFY.filter((k) => !names.has(k));
+const missingNotify = OPTIONAL_NOTIFY.filter(k => !names.has(k));
 if (missingNotify.length > 0) {
   console.log('\nℹ️  Push notify (optional — gallery approve + admin broadcast):');
   for (const k of missingNotify) console.log(`   - ${k}`);
 }
 
-const missingCron = OPTIONAL_CRON.filter((k) => !names.has(k));
+const missingCron = OPTIONAL_CRON.filter(k => !names.has(k));
 if (missingCron.length > 0) {
   console.log('\nℹ️  Recipe of the Week cron (optional — npm run configure:cron -- --apply):');
   for (const k of missingCron) console.log(`   - ${k}`);
 }
 
-const misnamed = [...names].filter((n) => n.startsWith('AIza'));
+const misnamed = [...names].filter(n => n.startsWith('AIza'));
 if (misnamed.length > 0) {
   console.log('\n❌ Misnamed env vars (delete and use VITE_FIREBASE_API_KEY):');
   for (const k of misnamed) console.log(`   - ${k}`);

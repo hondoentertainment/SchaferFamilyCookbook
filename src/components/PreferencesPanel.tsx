@@ -47,15 +47,13 @@ export const PreferencesPanel: React.FC = () => {
 
   return (
     <section className="space-y-6" aria-label="Display preferences">
-      <h3 className="label text-stone-500">
-        Display Preferences
-      </h3>
+      <h3 className="label text-stone-500">Display Preferences</h3>
 
       {/* Theme */}
       <fieldset className="space-y-2">
         <legend className="text-xs font-bold text-stone-600 dark:text-stone-400">Theme</legend>
         <div className="flex gap-2">
-          {themeOptions.map((opt) => (
+          {themeOptions.map(opt => (
             <button
               key={opt.value}
               type="button"

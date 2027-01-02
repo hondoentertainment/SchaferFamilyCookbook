@@ -3,14 +3,14 @@ import { goToAdminTools, loginAs, loginAsAdmin, seedLocalOnlyMode } from './fixt
 
 const TINY_PNG = Buffer.from(
   'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=',
-  'base64',
+  'base64'
 );
 
 async function switchToAdminKyle(page: import('@playwright/test').Page) {
   await page.evaluate(() => {
     localStorage.setItem(
       'schafer_user',
-      JSON.stringify({ name: 'Kyle', role: 'admin', email: 'hondo4185@gmail.com' }),
+      JSON.stringify({ name: 'Kyle', role: 'admin', email: 'hondo4185@gmail.com' })
     );
     localStorage.setItem('schafer_onboarding_done', 'true');
   });
@@ -42,10 +42,10 @@ test.describe('Gallery upload → approve flow', () => {
     await expect(page.getByText(caption)).toBeVisible({ timeout: 15000 });
     await expect(page.getByText('Your upload · Pending review')).toBeVisible();
 
-    const galleryId = await page.evaluate((cap) => {
+    const galleryId = await page.evaluate(cap => {
       const raw = localStorage.getItem('schafer_db_gallery');
       const items = JSON.parse(raw || '[]') as { id: string; caption?: string }[];
-      return items.find((item) => item.caption === cap)?.id ?? null;
+      return items.find(item => item.caption === cap)?.id ?? null;
     }, caption);
     expect(galleryId).toBeTruthy();
 
@@ -79,7 +79,7 @@ test.describe('Gallery upload → approve flow', () => {
             status: 'pending',
             created_at: new Date().toISOString(),
           },
-        ]),
+        ])
       );
     });
     await page.reload();

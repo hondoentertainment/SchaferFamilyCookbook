@@ -14,8 +14,8 @@ const src = join(root, 'src', 'data', 'recipes.json');
 const outDir = join(root, 'backups');
 
 if (!existsSync(src)) {
-    console.error('Missing', src);
-    process.exit(1);
+  console.error('Missing', src);
+  process.exit(1);
 }
 
 mkdirSync(outDir, { recursive: true });

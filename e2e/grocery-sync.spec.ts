@@ -1,5 +1,9 @@
 import { test, expect } from '@playwright/test';
-import { loginAsWithFirebaseEmulator, openLoginNameEntry, seedFirebaseEmulatorConfig } from './fixtures';
+import {
+  loginAsWithFirebaseEmulator,
+  openLoginNameEntry,
+  seedFirebaseEmulatorConfig,
+} from './fixtures';
 
 const useEmulator = process.env.VITE_FIREBASE_USE_EMULATOR === 'true';
 

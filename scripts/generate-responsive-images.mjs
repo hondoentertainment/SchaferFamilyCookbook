@@ -29,47 +29,45 @@ const FORCE = process.argv.includes('--force');
 const VARIANT_RE = /-(\d+)\.webp$/;
 
 async function run() {
-    if (!existsSync(IMAGES_DIR)) {
-        console.error(`[responsive-images] directory not found: ${IMAGES_DIR}`);
-        process.exit(1);
+  if (!existsSync(IMAGES_DIR)) {
+    console.error(`[responsive-images] directory not found: ${IMAGES_DIR}`);
+    process.exit(1);
+  }
+
+  const sources = readdirSync(IMAGES_DIR).filter(f => f.endsWith('.webp') && !VARIANT_RE.test(f));
+
+  let generated = 0;
+  let skipped = 0;
+
+  for (const file of sources) {
+    const srcPath = join(IMAGES_DIR, file);
+    const base = file.replace(/\.webp$/, '');
+    const srcStat = statSync(srcPath);
+
+    for (const width of WIDTHS) {
+      const outName = `${base}-${width}.webp`;
+      const outPath = join(IMAGES_DIR, outName);
+      if (!FORCE && existsSync(outPath) && statSync(outPath).mtimeMs >= srcStat.mtimeMs) {
+        skipped++;
+        continue;
+      }
+      // `withoutEnlargement` keeps a smaller-than-target source at its own
+      // width instead of upscaling, but the variant file is still written
+      // so <img srcset> can reference every width uniformly.
+      await sharp(srcPath)
+        .resize({ width, withoutEnlargement: true })
+        .webp({ quality: 72 })
+        .toFile(outPath);
+      generated++;
     }
+  }
 
-    const sources = readdirSync(IMAGES_DIR).filter(
-        (f) => f.endsWith('.webp') && !VARIANT_RE.test(f),
-    );
-
-    let generated = 0;
-    let skipped = 0;
-
-    for (const file of sources) {
-        const srcPath = join(IMAGES_DIR, file);
-        const base = file.replace(/\.webp$/, '');
-        const srcStat = statSync(srcPath);
-
-        for (const width of WIDTHS) {
-            const outName = `${base}-${width}.webp`;
-            const outPath = join(IMAGES_DIR, outName);
-            if (!FORCE && existsSync(outPath) && statSync(outPath).mtimeMs >= srcStat.mtimeMs) {
-                skipped++;
-                continue;
-            }
-            // `withoutEnlargement` keeps a smaller-than-target source at its own
-            // width instead of upscaling, but the variant file is still written
-            // so <img srcset> can reference every width uniformly.
-            await sharp(srcPath)
-                .resize({ width, withoutEnlargement: true })
-                .webp({ quality: 72 })
-                .toFile(outPath);
-            generated++;
-        }
-    }
-
-    console.log(
-        `[responsive-images] ${sources.length} sources · ${generated} variants written · ${skipped} up-to-date`,
-    );
+  console.log(
+    `[responsive-images] ${sources.length} sources · ${generated} variants written · ${skipped} up-to-date`
+  );
 }
 
-run().catch((err) => {
-    console.error('[responsive-images]', err);
-    process.exit(1);
+run().catch(err => {
+  console.error('[responsive-images]', err);
+  process.exit(1);
 });

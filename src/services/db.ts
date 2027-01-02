@@ -1,9 +1,44 @@
 import { initializeApp, getApps, getApp, FirebaseApp } from 'firebase/app';
-import { getFirestore, collection, setDoc, doc, getDoc, deleteDoc, updateDoc, query, orderBy, limit, getDocs, onSnapshot, Firestore, connectFirestoreEmulator } from 'firebase/firestore';
-import { getStorage, ref, uploadBytes, getDownloadURL, FirebaseStorage, connectStorageEmulator } from 'firebase/storage';
-import { Recipe, GalleryItem, Trivia, ContributorProfile, HistoryEntry, StorySection, RecipeVersion } from '../types';
+import {
+  getFirestore,
+  collection,
+  setDoc,
+  doc,
+  getDoc,
+  deleteDoc,
+  updateDoc,
+  query,
+  orderBy,
+  limit,
+  getDocs,
+  onSnapshot,
+  Firestore,
+  connectFirestoreEmulator,
+} from 'firebase/firestore';
+import {
+  getStorage,
+  ref,
+  uploadBytes,
+  getDownloadURL,
+  FirebaseStorage,
+  connectStorageEmulator,
+} from 'firebase/storage';
+import {
+  Recipe,
+  GalleryItem,
+  Trivia,
+  ContributorProfile,
+  HistoryEntry,
+  StorySection,
+  RecipeVersion,
+} from '../types';
 import { normalizeRecipe, normalizeRecipes } from '../constants/taxonomy';
-import { getActiveProvider, localCookbook, normalizeRecipeImages, safeParseArray } from './archiveLocal';
+import {
+  getActiveProvider,
+  localCookbook,
+  normalizeRecipeImages,
+  safeParseArray,
+} from './archiveLocal';
 
 /**
  * Firebase-backed archive. Import this module only from a dynamic `import()`
@@ -12,398 +47,433 @@ import { getActiveProvider, localCookbook, normalizeRecipeImages, safeParseArray
  */
 
 async function retryWithBackoff<T>(
-    fn: () => Promise<T>,
-    maxAttempts = 3,
-    initialDelayMs = 1000
+  fn: () => Promise<T>,
+  maxAttempts = 3,
+  initialDelayMs = 1000
 ): Promise<T> {
-    for (let attempt = 0; attempt < maxAttempts; attempt++) {
-        try {
-            return await fn();
-        } catch (err) {
-            if (attempt === maxAttempts - 1) throw err;
-            await new Promise(r => setTimeout(r, initialDelayMs * Math.pow(2, attempt)));
-        }
+  for (let attempt = 0; attempt < maxAttempts; attempt++) {
+    try {
+      return await fn();
+    } catch (err) {
+      if (attempt === maxAttempts - 1) throw err;
+      await new Promise(r => setTimeout(r, initialDelayMs * Math.pow(2, attempt)));
     }
-    throw new Error('Retry exhausted');
+  }
+  throw new Error('Retry exhausted');
 }
 
 function validateRecipe(data: unknown): data is Recipe {
-    if (typeof data !== 'object' || data === null) return false;
-    const record = data as Record<string, unknown>;
-    const requiredStringFields: (keyof Recipe)[] = ['id', 'title', 'contributor', 'category', 'image'];
-    for (const field of requiredStringFields) {
-        if (typeof record[field] !== 'string') {
-            console.warn(`validateRecipe: missing or invalid string field "${field}"`, record);
-            return false;
-        }
+  if (typeof data !== 'object' || data === null) return false;
+  const record = data as Record<string, unknown>;
+  const requiredStringFields: (keyof Recipe)[] = [
+    'id',
+    'title',
+    'contributor',
+    'category',
+    'image',
+  ];
+  for (const field of requiredStringFields) {
+    if (typeof record[field] !== 'string') {
+      console.warn(`validateRecipe: missing or invalid string field "${field}"`, record);
+      return false;
     }
-    const requiredArrayFields: (keyof Recipe)[] = ['ingredients', 'instructions'];
-    for (const field of requiredArrayFields) {
-        if (!Array.isArray(record[field])) {
-            console.warn(`validateRecipe: missing or invalid array field "${field}"`, record);
-            return false;
-        }
+  }
+  const requiredArrayFields: (keyof Recipe)[] = ['ingredients', 'instructions'];
+  for (const field of requiredArrayFields) {
+    if (!Array.isArray(record[field])) {
+      console.warn(`validateRecipe: missing or invalid array field "${field}"`, record);
+      return false;
     }
-    return true;
+  }
+  return true;
 }
 
 export const CloudArchive = {
-    _firebaseApp: null as FirebaseApp | null,
-    _firestore: null as Firestore | null,
-    _storage: null as FirebaseStorage | null,
+  _firebaseApp: null as FirebaseApp | null,
+  _firestore: null as Firestore | null,
+  _storage: null as FirebaseStorage | null,
 
-    getProvider(): 'local' | 'firebase' {
-        return getActiveProvider();
-    },
+  getProvider(): 'local' | 'firebase' {
+    return getActiveProvider();
+  },
 
-    getFirebase() {
-        if (this._firebaseApp) return { app: this._firebaseApp, db: this._firestore!, storage: this._storage! };
-        const saved = localStorage.getItem('schafer_firebase_config');
-        if (!saved) return null;
-        try {
-            const config = JSON.parse(saved);
-            if (!config.apiKey || !config.projectId) return null;
-            // Initialize with more standard config if needed, but these are the core requirements
-            const fbConfig = {
-                apiKey: config.apiKey,
-                projectId: config.projectId,
-                authDomain: `${config.projectId}.firebaseapp.com`,
-                storageBucket: `${config.projectId}.firebasestorage.app`,
-            };
-            const isNew = getApps().length === 0;
-            this._firebaseApp = isNew ? initializeApp(fbConfig) : getApp();
-            this._firestore = getFirestore(this._firebaseApp);
-            this._storage = getStorage(this._firebaseApp);
-            if (isNew && import.meta.env.VITE_FIREBASE_USE_EMULATOR === 'true') {
-                connectFirestoreEmulator(this._firestore, 'localhost', 8080);
-                connectStorageEmulator(this._storage, 'localhost', 9199);
-            }
-            return { app: this._firebaseApp, db: this._firestore, storage: this._storage };
-        } catch (e) {
-            console.error('Firebase connection failed:', e);
-            return null;
+  getFirebase() {
+    if (this._firebaseApp)
+      return { app: this._firebaseApp, db: this._firestore!, storage: this._storage! };
+    const saved = localStorage.getItem('schafer_firebase_config');
+    if (!saved) return null;
+    try {
+      const config = JSON.parse(saved);
+      if (!config.apiKey || !config.projectId) return null;
+      // Initialize with more standard config if needed, but these are the core requirements
+      const fbConfig = {
+        apiKey: config.apiKey,
+        projectId: config.projectId,
+        authDomain: `${config.projectId}.firebaseapp.com`,
+        storageBucket: `${config.projectId}.firebasestorage.app`,
+      };
+      const isNew = getApps().length === 0;
+      this._firebaseApp = isNew ? initializeApp(fbConfig) : getApp();
+      this._firestore = getFirestore(this._firebaseApp);
+      this._storage = getStorage(this._firebaseApp);
+      if (isNew && import.meta.env.VITE_FIREBASE_USE_EMULATOR === 'true') {
+        connectFirestoreEmulator(this._firestore, 'localhost', 8080);
+        connectStorageEmulator(this._storage, 'localhost', 9199);
+      }
+      return { app: this._firebaseApp, db: this._firestore, storage: this._storage };
+    } catch (e) {
+      console.error('Firebase connection failed:', e);
+      return null;
+    }
+  },
+
+  // Real-time Subscriptions
+  subscribeRecipes(callback: (recipes: Recipe[]) => void, onError?: (error: Error) => void) {
+    const fb = this.getFirebase();
+    if (!fb) return () => {};
+    const q = query(collection(fb.db, 'recipes'), orderBy('created_at', 'desc'));
+    return onSnapshot(
+      q,
+      snapshot => {
+        const recipes = snapshot.docs.map(doc => doc.data()).filter(validateRecipe);
+        const normalizedList = normalizeRecipes(recipes);
+        callback(normalizeRecipeImages(normalizedList));
+      },
+      error => {
+        if (onError) onError(error);
+        else console.error('subscribeRecipes error:', error);
+      }
+    );
+  },
+
+  subscribeTrivia(callback: (trivia: Trivia[]) => void, onError?: (error: Error) => void) {
+    const fb = this.getFirebase();
+    if (!fb) return () => {};
+    const q = query(collection(fb.db, 'trivia'), orderBy('created_at', 'desc'));
+    return onSnapshot(
+      q,
+      snapshot => {
+        callback(snapshot.docs.map(doc => doc.data() as Trivia));
+      },
+      error => {
+        if (onError) onError(error);
+        else console.error('subscribeTrivia error:', error);
+      }
+    );
+  },
+
+  subscribeGallery(callback: (items: GalleryItem[]) => void, onError?: (error: Error) => void) {
+    const fb = this.getFirebase();
+    if (!fb) return () => {};
+    const q = query(collection(fb.db, 'gallery'), orderBy('created_at', 'desc'));
+    return onSnapshot(
+      q,
+      snapshot => {
+        callback(snapshot.docs.map(doc => doc.data() as GalleryItem));
+      },
+      error => {
+        if (onError) onError(error);
+        else console.error('subscribeGallery error:', error);
+      }
+    );
+  },
+
+  subscribeHistory(callback: (history: HistoryEntry[]) => void, onError?: (error: Error) => void) {
+    const fb = this.getFirebase();
+    if (!fb) return () => {};
+    const q = query(collection(fb.db, 'history'), orderBy('timestamp', 'desc'));
+    return onSnapshot(
+      q,
+      snapshot => {
+        callback(snapshot.docs.map(doc => doc.data() as HistoryEntry));
+      },
+      error => {
+        if (onError) onError(error);
+        else console.error('subscribeHistory error:', error);
+      }
+    );
+  },
+
+  async uploadFile(file: File, folder: string): Promise<string | null> {
+    const provider = this.getProvider();
+
+    if (provider !== 'firebase') {
+      return localCookbook.uploadFile(file, folder);
+    }
+
+    const fb = this.getFirebase();
+    if (!fb) return null;
+
+    const fileName = `${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_')}`;
+    const storageRef = ref(fb.storage, `${folder}/${fileName}`);
+    return await retryWithBackoff(async () => {
+      const snapshot = await uploadBytes(storageRef, file);
+      return await getDownloadURL(snapshot.ref);
+    });
+  },
+
+  // Bulk upload multiple files
+  async uploadFiles(
+    files: File[],
+    folder: string
+  ): Promise<{ url: string; name: string; size: number }[]> {
+    const _provider = this.getProvider();
+    const results: { url: string; name: string; size: number }[] = [];
+
+    for (const file of files) {
+      try {
+        const url = await this.uploadFile(file, folder);
+        if (url) {
+          results.push({ url, name: file.name, size: file.size });
         }
-    },
+      } catch (e) {
+        console.error(`Failed to upload ${file.name}:`, e);
+      }
+    }
 
-    // Real-time Subscriptions
-    subscribeRecipes(callback: (recipes: Recipe[]) => void, onError?: (error: Error) => void) {
-        const fb = this.getFirebase();
-        if (!fb) return () => { };
-        const q = query(collection(fb.db, 'recipes'), orderBy('created_at', 'desc'));
-        return onSnapshot(q, (snapshot) => {
-            const recipes = snapshot.docs
-                .map(doc => doc.data())
-                .filter(validateRecipe);
-            const normalizedList = normalizeRecipes(recipes);
-            callback(normalizeRecipeImages(normalizedList));
-        }, (error) => {
-            if (onError) onError(error);
-            else console.error('subscribeRecipes error:', error);
+    return results;
+  },
+
+  async deleteRecipe(id: string): Promise<void> {
+    const provider = this.getProvider();
+    if (provider === 'firebase') {
+      const fb = this.getFirebase();
+      if (!fb) return;
+      await deleteDoc(doc(fb.db, 'recipes', id));
+    } else {
+      await localCookbook.deleteRecipe(id);
+    }
+  },
+
+  async deleteGalleryItem(id: string): Promise<void> {
+    const provider = this.getProvider();
+    if (provider === 'firebase') {
+      const fb = this.getFirebase();
+      if (!fb) return;
+      await deleteDoc(doc(fb.db, 'gallery', id));
+    } else {
+      await localCookbook.deleteGalleryItem(id);
+    }
+  },
+
+  /**
+   * Update select fields on an existing gallery item.
+   * - `caption` stores as-is.
+   * - `date` accepts a Date; persisted as ISO string on `created_at` so sort order reflects the edit.
+   */
+  async updateGalleryItem(
+    id: string,
+    patch: { caption?: string; date?: Date; status?: GalleryItem['status'] }
+  ): Promise<void> {
+    const payload: Record<string, unknown> = {};
+    if (typeof patch.caption === 'string') payload.caption = patch.caption;
+    if (patch.date instanceof Date && !isNaN(patch.date.getTime())) {
+      payload.created_at = patch.date.toISOString();
+    }
+    if (patch.status === 'pending' || patch.status === 'approved') {
+      payload.status = patch.status;
+    }
+    if (Object.keys(payload).length === 0) return;
+
+    const provider = this.getProvider();
+    if (provider === 'firebase') {
+      const fb = this.getFirebase();
+      if (!fb) return;
+      await updateDoc(doc(fb.db, 'gallery', id), payload as Record<string, string>);
+    } else {
+      await localCookbook.updateGalleryItem(id, patch);
+    }
+  },
+
+  async deleteTrivia(id: string): Promise<void> {
+    const provider = this.getProvider();
+    if (provider === 'firebase') {
+      const fb = this.getFirebase();
+      if (!fb) return;
+      await deleteDoc(doc(fb.db, 'trivia', id));
+    } else {
+      await localCookbook.deleteTrivia(id);
+    }
+  },
+
+  async upsertRecipe(recipe: Recipe, contributorName?: string): Promise<void> {
+    const provider = this.getProvider();
+    const payload = {
+      ...normalizeRecipe(recipe),
+      created_at: recipe.created_at || new Date().toISOString(),
+    };
+    if (provider === 'firebase') {
+      const fb = this.getFirebase();
+      if (!fb) return;
+      const isNew = !(await this.getRecipes()).find(r => r.id === recipe.id);
+      await setDoc(doc(fb.db, 'recipes', recipe.id), payload);
+      if (contributorName) {
+        await this.addHistoryEntry({
+          id: 'h' + Date.now(),
+          contributor: contributorName,
+          action: isNew ? 'added' : 'updated',
+          type: 'recipe',
+          itemName: recipe.title,
+          timestamp: new Date().toISOString(),
         });
-    },
+      }
+    } else {
+      await localCookbook.upsertRecipe(recipe);
+    }
+  },
 
-    subscribeTrivia(callback: (trivia: Trivia[]) => void, onError?: (error: Error) => void) {
-        const fb = this.getFirebase();
-        if (!fb) return () => { };
-        const q = query(collection(fb.db, 'trivia'), orderBy('created_at', 'desc'));
-        return onSnapshot(q, (snapshot) => {
-            callback(snapshot.docs.map(doc => doc.data() as Trivia));
-        }, (error) => {
-            if (onError) onError(error);
-            else console.error('subscribeTrivia error:', error);
-        });
-    },
+  async upsertTrivia(item: Trivia): Promise<void> {
+    const provider = this.getProvider();
+    const payload = { ...item, created_at: item.created_at || new Date().toISOString() };
+    if (provider === 'firebase') {
+      const fb = this.getFirebase();
+      if (!fb) return;
+      await setDoc(doc(fb.db, 'trivia', item.id), payload);
+    } else {
+      await localCookbook.upsertTrivia(item);
+    }
+  },
 
-    subscribeGallery(callback: (items: GalleryItem[]) => void, onError?: (error: Error) => void) {
-        const fb = this.getFirebase();
-        if (!fb) return () => { };
-        const q = query(collection(fb.db, 'gallery'), orderBy('created_at', 'desc'));
-        return onSnapshot(q, (snapshot) => {
-            callback(snapshot.docs.map(doc => doc.data() as GalleryItem));
-        }, (error) => {
-            if (onError) onError(error);
-            else console.error('subscribeGallery error:', error);
-        });
-    },
+  async upsertGalleryItem(item: GalleryItem): Promise<void> {
+    const provider = this.getProvider();
+    const payload = { ...item, created_at: item.created_at || new Date().toISOString() };
+    if (provider === 'firebase') {
+      const fb = this.getFirebase();
+      if (!fb) return;
+      await setDoc(doc(fb.db, 'gallery', item.id), payload);
+    } else {
+      await localCookbook.upsertGalleryItem(item);
+    }
+  },
 
-    subscribeHistory(callback: (history: HistoryEntry[]) => void, onError?: (error: Error) => void) {
-        const fb = this.getFirebase();
-        if (!fb) return () => { };
-        const q = query(collection(fb.db, 'history'), orderBy('timestamp', 'desc'));
-        return onSnapshot(q, (snapshot) => {
-            callback(snapshot.docs.map(doc => doc.data() as HistoryEntry));
-        }, (error) => {
-            if (onError) onError(error);
-            else console.error('subscribeHistory error:', error);
-        });
-    },
+  async getRecipes(): Promise<Recipe[]> {
+    return localCookbook.getRecipes();
+  },
+  async getTrivia(): Promise<Trivia[]> {
+    return localCookbook.getTrivia();
+  },
+  async getGallery(): Promise<GalleryItem[]> {
+    return localCookbook.getGallery();
+  },
 
-    async uploadFile(file: File, folder: string): Promise<string | null> {
-        const provider = this.getProvider();
+  // Contributors
+  async getContributors(): Promise<ContributorProfile[]> {
+    return localCookbook.getContributors();
+  },
 
-        if (provider !== 'firebase') {
-            return localCookbook.uploadFile(file, folder);
+  async upsertContributor(profile: ContributorProfile): Promise<void> {
+    const provider = this.getProvider();
+    if (provider === 'firebase') {
+      const fb = this.getFirebase();
+      if (!fb) return;
+      await setDoc(doc(fb.db, 'contributors', profile.id), profile);
+    } else {
+      await localCookbook.upsertContributor(profile);
+    }
+  },
+
+  async deleteContributor(id: string): Promise<void> {
+    const provider = this.getProvider();
+    if (provider === 'firebase') {
+      const fb = this.getFirebase();
+      if (!fb) return;
+      await deleteDoc(doc(fb.db, 'contributors', id));
+    } else {
+      await localCookbook.deleteContributor(id);
+    }
+  },
+
+  subscribeContributors(
+    callback: (profiles: ContributorProfile[]) => void,
+    onError?: (error: Error) => void
+  ) {
+    const fb = this.getFirebase();
+    if (!fb) return () => {};
+    const q = query(collection(fb.db, 'contributors'));
+    return onSnapshot(
+      q,
+      snapshot => {
+        callback(snapshot.docs.map(doc => doc.data() as ContributorProfile));
+      },
+      error => {
+        if (onError) onError(error);
+        else console.error('subscribeContributors error:', error);
+      }
+    );
+  },
+
+  async addHistoryEntry(entry: HistoryEntry): Promise<void> {
+    const provider = this.getProvider();
+    if (provider === 'firebase') {
+      const fb = this.getFirebase();
+      if (!fb) return;
+      await setDoc(doc(fb.db, 'history', entry.id), entry);
+    } else {
+      await localCookbook.addHistoryEntry(entry);
+    }
+  },
+
+  async getHistory(): Promise<HistoryEntry[]> {
+    return localCookbook.getHistory();
+  },
+
+  // ── Family Story CMS ──────────────────────────────────────────────────────
+
+  async getStoryContent(): Promise<StorySection[]> {
+    const fb = this.getFirebase();
+    if (fb) {
+      try {
+        const snap = await getDoc(doc(fb.db, 'config', 'story_content'));
+        if (snap.exists()) {
+          const sections = snap.data()?.sections;
+          if (Array.isArray(sections)) return sections as StorySection[];
         }
+      } catch (e) {
+        console.warn('getStoryContent: Firestore fetch failed, returning []', e);
+      }
+    }
+    return JSON.parse(localStorage.getItem('schafer_story_content') ?? '[]') as StorySection[];
+  },
 
-        const fb = this.getFirebase();
-        if (!fb) return null;
+  async saveStoryContent(sections: StorySection[]): Promise<void> {
+    const fb = this.getFirebase();
+    if (fb) {
+      await setDoc(doc(fb.db, 'config', 'story_content'), { sections }, { merge: false });
+    }
+    localStorage.setItem('schafer_story_content', JSON.stringify(sections));
+  },
 
-        const fileName = `${Date.now()}_${file.name.replace(/[^a-z0-9.]/gi, '_')}`;
-        const storageRef = ref(fb.storage, `${folder}/${fileName}`);
-        return await retryWithBackoff(async () => {
-            const snapshot = await uploadBytes(storageRef, file);
-            return await getDownloadURL(snapshot.ref);
-        });
-    },
+  // ── Recipe Version History ────────────────────────────────────────────────
 
-    // Bulk upload multiple files
-    async uploadFiles(files: File[], folder: string): Promise<{ url: string; name: string; size: number }[]> {
-        const _provider = this.getProvider();
-        const results: { url: string; name: string; size: number }[] = [];
+  async saveRecipeVersion(recipe: Recipe, savedBy: string): Promise<void> {
+    const version: RecipeVersion = { ...recipe, savedAt: new Date().toISOString(), savedBy };
+    const fb = this.getFirebase();
+    if (fb) {
+      const ts = version.savedAt.replace(/[:.]/g, '-');
+      await setDoc(doc(fb.db, 'recipe_versions', recipe.id, 'versions', ts), version);
+    }
+    const key = `schafer_recipe_versions_${recipe.id}`;
+    const existing = safeParseArray<RecipeVersion>(localStorage.getItem(key));
+    existing.unshift(version);
+    localStorage.setItem(key, JSON.stringify(existing.slice(0, 20)));
+  },
 
-        for (const file of files) {
-            try {
-                const url = await this.uploadFile(file, folder);
-                if (url) {
-                    results.push({ url, name: file.name, size: file.size });
-                }
-            } catch (e) {
-                console.error(`Failed to upload ${file.name}:`, e);
-            }
-        }
-
-        return results;
-    },
-
-    async deleteRecipe(id: string): Promise<void> {
-        const provider = this.getProvider();
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (!fb) return;
-            await deleteDoc(doc(fb.db, 'recipes', id));
-        } else {
-            await localCookbook.deleteRecipe(id);
-        }
-    },
-
-    async deleteGalleryItem(id: string): Promise<void> {
-        const provider = this.getProvider();
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (!fb) return;
-            await deleteDoc(doc(fb.db, 'gallery', id));
-        } else {
-            await localCookbook.deleteGalleryItem(id);
-        }
-    },
-
-    /**
-     * Update select fields on an existing gallery item.
-     * - `caption` stores as-is.
-     * - `date` accepts a Date; persisted as ISO string on `created_at` so sort order reflects the edit.
-     */
-    async updateGalleryItem(
-        id: string,
-        patch: { caption?: string; date?: Date; status?: GalleryItem['status'] }
-    ): Promise<void> {
-        const payload: Record<string, unknown> = {};
-        if (typeof patch.caption === 'string') payload.caption = patch.caption;
-        if (patch.date instanceof Date && !isNaN(patch.date.getTime())) {
-            payload.created_at = patch.date.toISOString();
-        }
-        if (patch.status === 'pending' || patch.status === 'approved') {
-            payload.status = patch.status;
-        }
-        if (Object.keys(payload).length === 0) return;
-
-        const provider = this.getProvider();
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (!fb) return;
-            await updateDoc(doc(fb.db, 'gallery', id), payload as Record<string, string>);
-        } else {
-            await localCookbook.updateGalleryItem(id, patch);
-        }
-    },
-
-    async deleteTrivia(id: string): Promise<void> {
-        const provider = this.getProvider();
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (!fb) return;
-            await deleteDoc(doc(fb.db, 'trivia', id));
-        } else {
-            await localCookbook.deleteTrivia(id);
-        }
-    },
-
-    async upsertRecipe(recipe: Recipe, contributorName?: string): Promise<void> {
-        const provider = this.getProvider();
-        const payload = { ...normalizeRecipe(recipe), created_at: recipe.created_at || new Date().toISOString() };
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (!fb) return;
-            const isNew = !(await this.getRecipes()).find(r => r.id === recipe.id);
-            await setDoc(doc(fb.db, 'recipes', recipe.id), payload);
-            if (contributorName) {
-                await this.addHistoryEntry({
-                    id: 'h' + Date.now(),
-                    contributor: contributorName,
-                    action: isNew ? 'added' : 'updated',
-                    type: 'recipe',
-                    itemName: recipe.title,
-                    timestamp: new Date().toISOString()
-                });
-            }
-        } else {
-            await localCookbook.upsertRecipe(recipe);
-        }
-    },
-
-    async upsertTrivia(item: Trivia): Promise<void> {
-        const provider = this.getProvider();
-        const payload = { ...item, created_at: item.created_at || new Date().toISOString() };
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (!fb) return;
-            await setDoc(doc(fb.db, 'trivia', item.id), payload);
-        } else {
-            await localCookbook.upsertTrivia(item);
-        }
-    },
-
-    async upsertGalleryItem(item: GalleryItem): Promise<void> {
-        const provider = this.getProvider();
-        const payload = { ...item, created_at: item.created_at || new Date().toISOString() };
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (!fb) return;
-            await setDoc(doc(fb.db, 'gallery', item.id), payload);
-        } else {
-            await localCookbook.upsertGalleryItem(item);
-        }
-    },
-
-    async getRecipes(): Promise<Recipe[]> {
-        return localCookbook.getRecipes();
-    },
-    async getTrivia(): Promise<Trivia[]> {
-        return localCookbook.getTrivia();
-    },
-    async getGallery(): Promise<GalleryItem[]> {
-        return localCookbook.getGallery();
-    },
-
-    // Contributors
-    async getContributors(): Promise<ContributorProfile[]> {
-        return localCookbook.getContributors();
-    },
-
-    async upsertContributor(profile: ContributorProfile): Promise<void> {
-        const provider = this.getProvider();
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (!fb) return;
-            await setDoc(doc(fb.db, 'contributors', profile.id), profile);
-        } else {
-            await localCookbook.upsertContributor(profile);
-        }
-    },
-
-    async deleteContributor(id: string): Promise<void> {
-        const provider = this.getProvider();
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (!fb) return;
-            await deleteDoc(doc(fb.db, 'contributors', id));
-        } else {
-            await localCookbook.deleteContributor(id);
-        }
-    },
-
-    subscribeContributors(callback: (profiles: ContributorProfile[]) => void, onError?: (error: Error) => void) {
-        const fb = this.getFirebase();
-        if (!fb) return () => { };
-        const q = query(collection(fb.db, 'contributors'));
-        return onSnapshot(q, (snapshot) => {
-            callback(snapshot.docs.map(doc => doc.data() as ContributorProfile));
-        }, (error) => {
-            if (onError) onError(error);
-            else console.error('subscribeContributors error:', error);
-        });
-    },
-
-    async addHistoryEntry(entry: HistoryEntry): Promise<void> {
-        const provider = this.getProvider();
-        if (provider === 'firebase') {
-            const fb = this.getFirebase();
-            if (!fb) return;
-            await setDoc(doc(fb.db, 'history', entry.id), entry);
-        } else {
-            await localCookbook.addHistoryEntry(entry);
-        }
-    },
-
-    async getHistory(): Promise<HistoryEntry[]> {
-        return localCookbook.getHistory();
-    },
-
-    // ── Family Story CMS ──────────────────────────────────────────────────────
-
-    async getStoryContent(): Promise<StorySection[]> {
-        const fb = this.getFirebase();
-        if (fb) {
-            try {
-                const snap = await getDoc(doc(fb.db, 'config', 'story_content'));
-                if (snap.exists()) {
-                    const sections = snap.data()?.sections;
-                    if (Array.isArray(sections)) return sections as StorySection[];
-                }
-            } catch (e) {
-                console.warn('getStoryContent: Firestore fetch failed, returning []', e);
-            }
-        }
-        return JSON.parse(localStorage.getItem('schafer_story_content') ?? '[]') as StorySection[];
-    },
-
-    async saveStoryContent(sections: StorySection[]): Promise<void> {
-        const fb = this.getFirebase();
-        if (fb) {
-            await setDoc(doc(fb.db, 'config', 'story_content'), { sections }, { merge: false });
-        }
-        localStorage.setItem('schafer_story_content', JSON.stringify(sections));
-    },
-
-    // ── Recipe Version History ────────────────────────────────────────────────
-
-    async saveRecipeVersion(recipe: Recipe, savedBy: string): Promise<void> {
-        const version: RecipeVersion = { ...recipe, savedAt: new Date().toISOString(), savedBy };
-        const fb = this.getFirebase();
-        if (fb) {
-            const ts = version.savedAt.replace(/[:.]/g, '-');
-            await setDoc(doc(fb.db, 'recipe_versions', recipe.id, 'versions', ts), version);
-        }
-        const key = `schafer_recipe_versions_${recipe.id}`;
-        const existing = safeParseArray<RecipeVersion>(localStorage.getItem(key));
-        existing.unshift(version);
-        localStorage.setItem(key, JSON.stringify(existing.slice(0, 20)));
-    },
-
-    async getRecipeVersions(recipeId: string): Promise<RecipeVersion[]> {
-        const fb = this.getFirebase();
-        if (fb) {
-            try {
-                const q = query(
-                    collection(fb.db, 'recipe_versions', recipeId, 'versions'),
-                    orderBy('savedAt', 'desc'),
-                    limit(20)
-                );
-                return (await getDocs(q)).docs.map(d => d.data() as RecipeVersion);
-            } catch (e) {
-                console.warn('getRecipeVersions: Firestore fetch failed', e);
-            }
-        }
-        return safeParseArray<RecipeVersion>(localStorage.getItem(`schafer_recipe_versions_${recipeId}`));
-    },
+  async getRecipeVersions(recipeId: string): Promise<RecipeVersion[]> {
+    const fb = this.getFirebase();
+    if (fb) {
+      try {
+        const q = query(
+          collection(fb.db, 'recipe_versions', recipeId, 'versions'),
+          orderBy('savedAt', 'desc'),
+          limit(20)
+        );
+        return (await getDocs(q)).docs.map(d => d.data() as RecipeVersion);
+      } catch (e) {
+        console.warn('getRecipeVersions: Firestore fetch failed', e);
+      }
+    }
+    return safeParseArray<RecipeVersion>(
+      localStorage.getItem(`schafer_recipe_versions_${recipeId}`)
+    );
+  },
 };
-

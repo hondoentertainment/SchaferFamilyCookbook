@@ -167,7 +167,7 @@ export function listenForForegroundMessages(onRecipe: (title: string) => void): 
 
     try {
       const messaging = mod.getMessaging(app);
-      unsubscribe = mod.onMessage(messaging, (payload) => {
+      unsubscribe = mod.onMessage(messaging, payload => {
         const title = payload.notification?.title ?? 'New Recipe!';
         onRecipe(title);
       });

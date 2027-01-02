@@ -3,7 +3,7 @@ import { siteConfig } from '../config/site';
 import { buildRecipeSchema, buildWebsiteSchema } from './recipeSchema';
 
 export function escapeHtml(value: string): string {
-  return value.replace(/[&<>"']/g, (char) => {
+  return value.replace(/[&<>"']/g, char => {
     switch (char) {
       case '&':
         return '&amp;';
@@ -29,10 +29,11 @@ export function renderRecipePage(recipe: Recipe, origin = siteConfig.baseUrl): s
   const schema = buildRecipeSchema(recipe, base);
   const pageUrl = `${base}/recipe/${encodeURIComponent(recipe.id)}`;
   const description =
-    recipe.notes || `${recipe.title}, a ${recipe.category.toLowerCase()} recipe from ${recipe.contributor}.`;
+    recipe.notes ||
+    `${recipe.title}, a ${recipe.category.toLowerCase()} recipe from ${recipe.contributor}.`;
   const image = typeof schema.image === 'string' ? schema.image : '';
-  const ingredients = recipe.ingredients.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
-  const steps = recipe.instructions.map((item) => `<li>${escapeHtml(item)}</li>`).join('');
+  const ingredients = recipe.ingredients.map(item => `<li>${escapeHtml(item)}</li>`).join('');
+  const steps = recipe.instructions.map(item => `<li>${escapeHtml(item)}</li>`).join('');
   const yieldLabel =
     recipe.servings == null
       ? ''
@@ -92,7 +93,7 @@ export function renderRecipeIndex(recipes: readonly Recipe[], origin = siteConfi
   const sorted = [...recipes].sort((a, b) => a.title.localeCompare(b.title));
   const items = sorted
     .map(
-      (recipe) =>
+      recipe =>
         `<li><a href="${escapeHtml(`${base}/recipe/${encodeURIComponent(recipe.id)}`)}">${escapeHtml(recipe.title)}</a> <span class="meta">(${escapeHtml(recipe.category)}, ${escapeHtml(recipe.contributor)})</span></li>`
     )
     .join('\n');

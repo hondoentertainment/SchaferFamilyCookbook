@@ -39,7 +39,9 @@ for (const recipe of recipes) {
   const image = String(recipe.image || '').trim();
   const isLocal = image.startsWith('/recipe-images/');
   const relativePath = isLocal ? image.replace(/^\//, '') : '';
-  const diskPath = isLocal ? resolve(root, 'public', relativePath.replace(/^recipe-images\//, 'recipe-images/')) : '';
+  const diskPath = isLocal
+    ? resolve(root, 'public', relativePath.replace(/^recipe-images\//, 'recipe-images/'))
+    : '';
   const exists = isLocal && existsSync(diskPath);
   const usageCount = usageCounts.get(image) || 0;
   let width = '';
@@ -59,13 +61,21 @@ for (const recipe of recipes) {
     failures.push(`${recipe.title}: missing imageSource metadata`);
   }
 
-  if (recipe.generatedImageFallback === true || recipe.imageSource === 'nano-banana' || recipe.imageSource === 'local-generated') {
+  if (
+    recipe.generatedImageFallback === true ||
+    recipe.imageSource === 'nano-banana' ||
+    recipe.imageSource === 'local-generated'
+  ) {
     provenanceCounts.generatedFallback += 1;
     if (recipe.imageApprovalStatus && recipe.imageApprovalStatus !== 'generated-fallback') {
-      failures.push(`${recipe.title}: generated fallback has inconsistent imageApprovalStatus (${recipe.imageApprovalStatus})`);
+      failures.push(
+        `${recipe.title}: generated fallback has inconsistent imageApprovalStatus (${recipe.imageApprovalStatus})`
+      );
     }
     if (!recipe.generatedImagePrompt?.trim()) {
-      warnings.push(`${recipe.title}: generated fallback is missing generatedImagePrompt provenance`);
+      warnings.push(
+        `${recipe.title}: generated fallback is missing generatedImagePrompt provenance`
+      );
     }
   } else if (recipe.imageSource === 'upload') {
     if (recipe.imageApprovalStatus === 'pending-review') {
@@ -76,10 +86,14 @@ for (const recipe of recipes) {
         failures.push(`${recipe.title}: uploaded actual is still marked generatedImageFallback`);
       }
       if (recipe.imageApprovalStatus && recipe.imageApprovalStatus !== 'approved') {
-        failures.push(`${recipe.title}: uploaded actual has unsupported imageApprovalStatus (${recipe.imageApprovalStatus})`);
+        failures.push(
+          `${recipe.title}: uploaded actual has unsupported imageApprovalStatus (${recipe.imageApprovalStatus})`
+        );
       }
       if (!recipe.actualImageUploadedAt && !recipe.imageApprovedAt) {
-        warnings.push(`${recipe.title}: uploaded actual lacks upload/approval timestamp provenance`);
+        warnings.push(
+          `${recipe.title}: uploaded actual lacks upload/approval timestamp provenance`
+        );
       }
     }
   } else if (!image) {
@@ -87,7 +101,9 @@ for (const recipe of recipes) {
   } else {
     provenanceCounts.needsActual += 1;
     if (recipe.imageApprovalStatus && recipe.imageApprovalStatus !== 'needs-actual') {
-      warnings.push(`${recipe.title}: unverified image has unexpected imageApprovalStatus (${recipe.imageApprovalStatus})`);
+      warnings.push(
+        `${recipe.title}: unverified image has unexpected imageApprovalStatus (${recipe.imageApprovalStatus})`
+      );
     }
   }
 
@@ -101,7 +117,8 @@ for (const recipe of recipes) {
     width = metadata.width ?? '';
     height = metadata.height ?? '';
     sizeBytes = metadata.size ?? '';
-    aspectRatio = metadata.width && metadata.height ? (metadata.width / metadata.height).toFixed(3) : '';
+    aspectRatio =
+      metadata.width && metadata.height ? (metadata.width / metadata.height).toFixed(3) : '';
 
     if ((metadata.width ?? 0) < 800 || (metadata.height ?? 0) < 600) {
       warnings.push(`${recipe.title}: low image dimensions ${metadata.width}x${metadata.height}`);
@@ -134,8 +151,24 @@ for (const recipe of recipes) {
 }
 
 const csvLines = [
-  ['id', 'title', 'category', 'image', 'imageSource', 'generatedImageFallback', 'imageApprovalStatus', 'actualImageUploadedAt', 'imageApprovedAt', 'usageCount', 'exists', 'width', 'height', 'sizeBytes', 'aspectRatio'].join(','),
-  ...rows.map((row) => row.map(csvEscape).join(',')),
+  [
+    'id',
+    'title',
+    'category',
+    'image',
+    'imageSource',
+    'generatedImageFallback',
+    'imageApprovalStatus',
+    'actualImageUploadedAt',
+    'imageApprovedAt',
+    'usageCount',
+    'exists',
+    'width',
+    'height',
+    'sizeBytes',
+    'aspectRatio',
+  ].join(','),
+  ...rows.map(row => row.map(csvEscape).join(',')),
 ];
 writeFileSync(auditCsvPath, csvLines.join('\n') + '\n');
 

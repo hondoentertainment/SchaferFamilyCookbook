@@ -5,7 +5,10 @@ import { siteConfig } from '../config/site';
  * Build Schema.org Recipe structured data for SEO and rich results.
  * https://schema.org/Recipe
  */
-export function buildRecipeSchema(recipe: Recipe, origin = siteConfig.baseUrl): Record<string, unknown> {
+export function buildRecipeSchema(
+  recipe: Recipe,
+  origin = siteConfig.baseUrl
+): Record<string, unknown> {
   const base = origin.replace(/\/$/, '');
   const imageUrl = absoluteImage(recipe.image, base);
   const author = {
@@ -55,9 +58,7 @@ export function buildRecipeSchema(recipe: Recipe, origin = siteConfig.baseUrl): 
   }
   if (recipe.servings !== undefined && recipe.servings !== null) {
     schema.recipeYield =
-      typeof recipe.servings === 'number'
-        ? `${recipe.servings} servings`
-        : String(recipe.servings);
+      typeof recipe.servings === 'number' ? `${recipe.servings} servings` : String(recipe.servings);
   }
 
   if (recipe.tags?.length) {
@@ -120,7 +121,8 @@ export function validateRecipeJsonLd(schema: Record<string, unknown>): RecipeJso
   const errors: string[] = [];
   const warnings: string[] = [];
 
-  if (schema['@context'] !== 'https://schema.org') errors.push('@context must be https://schema.org');
+  if (schema['@context'] !== 'https://schema.org')
+    errors.push('@context must be https://schema.org');
   if (schema['@type'] !== 'Recipe') errors.push('@type must be Recipe');
   if (typeof schema.name !== 'string' || schema.name.trim() === '') errors.push('name is required');
 
@@ -145,7 +147,7 @@ export function validateRecipeJsonLd(schema: Record<string, unknown>): RecipeJso
 
   if (!Array.isArray(schema.recipeIngredient) || schema.recipeIngredient.length === 0) {
     errors.push('recipeIngredient must be a non-empty array of strings');
-  } else if (schema.recipeIngredient.some((item) => typeof item !== 'string' || item.trim() === '')) {
+  } else if (schema.recipeIngredient.some(item => typeof item !== 'string' || item.trim() === '')) {
     errors.push('recipeIngredient entries must be non-empty strings');
   }
 
@@ -158,7 +160,11 @@ export function validateRecipeJsonLd(schema: Record<string, unknown>): RecipeJso
         break;
       }
       const record = step as Record<string, unknown>;
-      if (record['@type'] !== 'HowToStep' || typeof record.text !== 'string' || record.text.trim() === '') {
+      if (
+        record['@type'] !== 'HowToStep' ||
+        typeof record.text !== 'string' ||
+        record.text.trim() === ''
+      ) {
         errors.push('each recipeInstructions entry must be a HowToStep with text');
         break;
       }
@@ -182,7 +188,11 @@ export function validateRecipeJsonLd(schema: Record<string, unknown>): RecipeJso
 
 function personName(value: unknown): string | undefined {
   if (typeof value === 'string' && value.trim()) return value.trim();
-  if (value && typeof value === 'object' && typeof (value as { name?: unknown }).name === 'string') {
+  if (
+    value &&
+    typeof value === 'object' &&
+    typeof (value as { name?: unknown }).name === 'string'
+  ) {
     const name = (value as { name: string }).name.trim();
     return name || undefined;
   }

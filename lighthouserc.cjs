@@ -6,11 +6,7 @@ const url = (process.env.LHCI_URL || 'https://schafer-family-cookbook.vercel.app
 const preset = process.env.LHCI_PRESET === 'desktop' ? 'desktop' : 'perf';
 
 const chromeFlags = '--headless=new --no-sandbox --disable-gpu --disable-dev-shm-usage';
-const blockedUrlPatterns = [
-  'firestore.googleapis.com',
-  'firebaseio.com',
-  'fcm.googleapis.com',
-];
+const blockedUrlPatterns = ['firestore.googleapis.com', 'firebaseio.com', 'fcm.googleapis.com'];
 
 module.exports = {
   ci: {

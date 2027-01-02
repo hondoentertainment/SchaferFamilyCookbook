@@ -27,10 +27,10 @@ export const ContributorSpotlight: React.FC<ContributorSpotlightProps> = ({
 }) => {
   const contributorRecipes = recipesForContributor(contributor.name, recipes);
 
-  const categories = Array.from(new Set(contributorRecipes.map((r) => r.category)));
+  const categories = Array.from(new Set(contributorRecipes.map(r => r.category)));
   const topRated = [...contributorRecipes]
-    .map((r) => ({ recipe: r, avg: getAverageRating(r.id) }))
-    .filter((r) => r.avg > 0)
+    .map(r => ({ recipe: r, avg: getAverageRating(r.id) }))
+    .filter(r => r.avg > 0)
     .sort((a, b) => b.avg - a.avg)
     .slice(0, 3);
 
@@ -87,7 +87,7 @@ export const ContributorSpotlight: React.FC<ContributorSpotlightProps> = ({
             <span className="px-3 py-1 bg-[var(--color-brand)]/10 dark:bg-emerald-900/30 text-[var(--color-brand)] dark:text-emerald-400 rounded-full label">
               {contributorRecipes.length} recipes
             </span>
-            {categories.map((cat) => (
+            {categories.map(cat => (
               <span
                 key={cat}
                 className="px-3 py-1 bg-stone-100 dark:bg-stone-700 text-stone-600 dark:text-stone-400 rounded-full label"
@@ -101,9 +101,7 @@ export const ContributorSpotlight: React.FC<ContributorSpotlightProps> = ({
         {/* Top Rated */}
         {topRated.length > 0 && (
           <section className="mb-8">
-            <h3 className="label text-stone-500 mb-3">
-              Highest Rated
-            </h3>
+            <h3 className="label text-stone-500 mb-3">Highest Rated</h3>
             <div className="space-y-2">
               {topRated.map(({ recipe, avg }) => (
                 <button
@@ -116,7 +114,9 @@ export const ContributorSpotlight: React.FC<ContributorSpotlightProps> = ({
                   <span className="flex-1 font-serif italic text-sm text-stone-700 dark:text-stone-300 truncate">
                     {recipe.title}
                   </span>
-                  <span className="text-xs font-bold text-amber-600 dark:text-amber-400">{avg.toFixed(1)}</span>
+                  <span className="text-xs font-bold text-amber-600 dark:text-amber-400">
+                    {avg.toFixed(1)}
+                  </span>
                 </button>
               ))}
             </div>
@@ -151,16 +151,14 @@ export const ContributorSpotlight: React.FC<ContributorSpotlightProps> = ({
 
         {/* All Recipes */}
         <section>
-          <h3 className="label text-stone-500 mb-3">
-            All Recipes
-          </h3>
+          <h3 className="label text-stone-500 mb-3">All Recipes</h3>
           {contributorRecipes.length === 0 ? (
             <p className="text-sm text-stone-400 font-serif italic text-center py-4">
               No recipes from this contributor yet.
             </p>
           ) : (
             <div className="grid grid-cols-2 gap-3">
-              {contributorRecipes.map((r) => (
+              {contributorRecipes.map(r => (
                 <button
                   key={r.id}
                   type="button"
@@ -170,7 +168,9 @@ export const ContributorSpotlight: React.FC<ContributorSpotlightProps> = ({
                   <p className="font-serif italic text-sm text-stone-700 dark:text-stone-300 truncate">
                     {r.title}
                   </p>
-                  <p className="text-[10px] text-stone-400 uppercase tracking-widest">{r.category}</p>
+                  <p className="text-[10px] text-stone-400 uppercase tracking-widest">
+                    {r.category}
+                  </p>
                 </button>
               ))}
             </div>

@@ -25,20 +25,20 @@ import { getClientIp, OG_IMAGE_RATE_LIMIT, slidingWindowAllow } from './lib/rate
  */
 
 type RecipeLike = {
-    id: string;
-    title: string;
-    contributor: string;
-    image?: string;
-    category?: string;
+  id: string;
+  title: string;
+  contributor: string;
+  image?: string;
+  category?: string;
 };
 
 const recipes = (() => {
-    try {
-        return loadRecipesSeed() as RecipeLike[];
-    } catch (err) {
-        console.error('[api/og] Failed to load recipe seed:', err);
-        return [] as RecipeLike[];
-    }
+  try {
+    return loadRecipesSeed() as RecipeLike[];
+  } catch (err) {
+    console.error('[api/og] Failed to load recipe seed:', err);
+    return [] as RecipeLike[];
+  }
 })();
 
 const WIDTH = 1200;
@@ -49,63 +49,63 @@ const FG = '#2D4635'; // forest green
 const ACCENT = '#A0522D'; // sienna
 
 function escapeXml(s: string): string {
-    return s.replace(/[<>&"']/g, (c) => {
-        switch (c) {
-            case '<':
-                return '&lt;';
-            case '>':
-                return '&gt;';
-            case '&':
-                return '&amp;';
-            case '"':
-                return '&quot;';
-            case "'":
-                return '&apos;';
-            default:
-                return c;
-        }
-    });
+  return s.replace(/[<>&"']/g, c => {
+    switch (c) {
+      case '<':
+        return '&lt;';
+      case '>':
+        return '&gt;';
+      case '&':
+        return '&amp;';
+      case '"':
+        return '&quot;';
+      case "'":
+        return '&apos;';
+      default:
+        return c;
+    }
+  });
 }
 
 /** Break a title into at most `maxLines` lines without exceeding `maxChars` per line. */
 function wrapTitle(title: string, maxChars = 22, maxLines = 3): string[] {
-    const words = title.split(/\s+/).filter(Boolean);
-    const lines: string[] = [];
-    let current = '';
-    for (const w of words) {
-        const candidate = current ? `${current} ${w}` : w;
-        if (candidate.length > maxChars && current) {
-            lines.push(current);
-            current = w;
-            if (lines.length === maxLines - 1) break;
-        } else {
-            current = candidate;
-        }
+  const words = title.split(/\s+/).filter(Boolean);
+  const lines: string[] = [];
+  let current = '';
+  for (const w of words) {
+    const candidate = current ? `${current} ${w}` : w;
+    if (candidate.length > maxChars && current) {
+      lines.push(current);
+      current = w;
+      if (lines.length === maxLines - 1) break;
+    } else {
+      current = candidate;
     }
-    if (current) lines.push(current);
-    if (lines.length > maxLines) {
-        const head = lines.slice(0, maxLines);
-        head[maxLines - 1] = `${head[maxLines - 1].replace(/\s+\S*$/, '')}…`;
-        return head;
-    }
-    return lines;
+  }
+  if (current) lines.push(current);
+  if (lines.length > maxLines) {
+    const head = lines.slice(0, maxLines);
+    head[maxLines - 1] = `${head[maxLines - 1].replace(/\s+\S*$/, '')}…`;
+    return head;
+  }
+  return lines;
 }
 
 function buildOverlaySvg(recipe: RecipeLike, hasImage: boolean): string {
-    const textHalfWidth = hasImage ? 640 : WIDTH - 80;
-    const titleLines = wrapTitle(recipe.title, hasImage ? 18 : 26, 3);
-    const titleFontSize = titleLines.length >= 3 ? 64 : 76;
-    const titleLineHeight = titleFontSize + 8;
-    const titleStartY = 220;
+  const textHalfWidth = hasImage ? 640 : WIDTH - 80;
+  const titleLines = wrapTitle(recipe.title, hasImage ? 18 : 26, 3);
+  const titleFontSize = titleLines.length >= 3 ? 64 : 76;
+  const titleLineHeight = titleFontSize + 8;
+  const titleStartY = 220;
 
-    const titleTspans = titleLines
-        .map(
-            (line, i) =>
-                `<tspan x="80" y="${titleStartY + i * titleLineHeight}">${escapeXml(line)}</tspan>`
-        )
-        .join('');
+  const titleTspans = titleLines
+    .map(
+      (line, i) =>
+        `<tspan x="80" y="${titleStartY + i * titleLineHeight}">${escapeXml(line)}</tspan>`
+    )
+    .join('');
 
-    return `<?xml version="1.0" encoding="UTF-8"?>
+  return `<?xml version="1.0" encoding="UTF-8"?>
 <svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">
   <rect width="${WIDTH}" height="${HEIGHT}" fill="${BG}"/>
   <rect x="0" y="0" width="${WIDTH}" height="8" fill="${FG}"/>
@@ -142,97 +142,91 @@ function buildOverlaySvg(recipe: RecipeLike, hasImage: boolean): string {
 }
 
 async function loadRecipeImage(recipe: RecipeLike): Promise<Buffer | null> {
-    if (!recipe.image) return null;
-    try {
-        if (recipe.image.startsWith('http://') || recipe.image.startsWith('https://')) {
-            const resp = await fetch(recipe.image);
-            if (!resp.ok) return null;
-            const ab = await resp.arrayBuffer();
-            return Buffer.from(ab);
-        }
-        // Site-relative path, e.g. /recipe-images/xyz.jpg
-        const rel = recipe.image.replace(/^\/+/, '');
-        const diskPath = path.join(process.cwd(), 'public', rel);
-        return await fs.readFile(diskPath);
-    } catch {
-        return null;
+  if (!recipe.image) return null;
+  try {
+    if (recipe.image.startsWith('http://') || recipe.image.startsWith('https://')) {
+      const resp = await fetch(recipe.image);
+      if (!resp.ok) return null;
+      const ab = await resp.arrayBuffer();
+      return Buffer.from(ab);
     }
+    // Site-relative path, e.g. /recipe-images/xyz.jpg
+    const rel = recipe.image.replace(/^\/+/, '');
+    const diskPath = path.join(process.cwd(), 'public', rel);
+    return await fs.readFile(diskPath);
+  } catch {
+    return null;
+  }
 }
 
 export async function renderOgPng(recipe: RecipeLike): Promise<Buffer> {
-    const imgBuf = await loadRecipeImage(recipe);
-    const hasImage = !!imgBuf;
-    const overlaySvg = Buffer.from(buildOverlaySvg(recipe, hasImage));
+  const imgBuf = await loadRecipeImage(recipe);
+  const hasImage = !!imgBuf;
+  const overlaySvg = Buffer.from(buildOverlaySvg(recipe, hasImage));
 
-    const base = sharp({
-        create: {
-            width: WIDTH,
-            height: HEIGHT,
-            channels: 3,
-            background: BG,
-        },
-    });
+  const base = sharp({
+    create: {
+      width: WIDTH,
+      height: HEIGHT,
+      channels: 3,
+      background: BG,
+    },
+  });
 
-    const composites: OverlayOptions[] = [];
+  const composites: OverlayOptions[] = [];
 
-    if (imgBuf) {
-        try {
-            const resized = await sharp(imgBuf)
-                .resize(480, HEIGHT - 40, { fit: 'cover', position: 'centre' })
-                .toBuffer();
-            composites.push({
-                input: resized,
-                top: 20,
-                left: WIDTH - 500,
-            });
-        } catch {
-            // Image decode failed — continue without it.
-        }
+  if (imgBuf) {
+    try {
+      const resized = await sharp(imgBuf)
+        .resize(480, HEIGHT - 40, { fit: 'cover', position: 'centre' })
+        .toBuffer();
+      composites.push({
+        input: resized,
+        top: 20,
+        left: WIDTH - 500,
+      });
+    } catch {
+      // Image decode failed — continue without it.
     }
+  }
 
-    composites.push({ input: overlaySvg, top: 0, left: 0 });
+  composites.push({ input: overlaySvg, top: 0, left: 0 });
 
-    return base.composite(composites).png({ compressionLevel: 9 }).toBuffer();
+  return base.composite(composites).png({ compressionLevel: 9 }).toBuffer();
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-    if (req.method && req.method !== 'GET' && req.method !== 'HEAD') {
-        res.status(405).json({ error: 'Method Not Allowed' });
-        return;
-    }
+  if (req.method && req.method !== 'GET' && req.method !== 'HEAD') {
+    res.status(405).json({ error: 'Method Not Allowed' });
+    return;
+  }
 
-    const ipKey = `og-png:${getClientIp(req)}`;
-    if (
-        !slidingWindowAllow(
-            ipKey,
-            OG_IMAGE_RATE_LIMIT.max,
-            OG_IMAGE_RATE_LIMIT.windowMs
-        )
-    ) {
-        res.status(429).json({ error: 'Too many requests' });
-        return;
-    }
+  const ipKey = `og-png:${getClientIp(req)}`;
+  if (!slidingWindowAllow(ipKey, OG_IMAGE_RATE_LIMIT.max, OG_IMAGE_RATE_LIMIT.windowMs)) {
+    res.status(429).json({ error: 'Too many requests' });
+    return;
+  }
 
-    const raw = req.query?.recipeId;
-    const recipeId = Array.isArray(raw) ? raw[0] : raw;
-    if (!recipeId || typeof recipeId !== 'string') {
-        res.status(400).json({ error: 'Missing recipeId' });
-        return;
-    }
+  const raw = req.query?.recipeId;
+  const recipeId = Array.isArray(raw) ? raw[0] : raw;
+  if (!recipeId || typeof recipeId !== 'string') {
+    res.status(400).json({ error: 'Missing recipeId' });
+    return;
+  }
 
-    const recipe = recipes.find((r) => r.id === recipeId);
-    if (!recipe) {
-        res.status(404).json({ error: 'Recipe not found' });
-        return;
-    }
+  const recipe = recipes.find(r => r.id === recipeId);
+  if (!recipe) {
+    res.status(404).json({ error: 'Recipe not found' });
+    return;
+  }
 
-    try {
-        const png = await renderOgPng(recipe);
-        res.setHeader('Content-Type', 'image/png');
-        res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
-        res.status(200).send(png);
-    } catch (err) {
-        console.error('og handler error', err);
-        res.status(500).json({ error: 'Failed to render OG image' });
-    }
+  try {
+    const png = await renderOgPng(recipe);
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=3600, s-maxage=86400');
+    res.status(200).send(png);
+  } catch (err) {
+    console.error('og handler error', err);
+    res.status(500).json({ error: 'Failed to render OG image' });
+  }
 }

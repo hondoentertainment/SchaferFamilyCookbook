@@ -11,8 +11,12 @@ test.describe('Sitewide search', () => {
     await expect(results).toBeVisible();
     await expect(results.getByRole('option').first()).toContainText('Cinnamon Rolls');
     await results.getByRole('option').first().click();
-    await expect(page.locator('[role="dialog"][aria-label="Recipe details"]')).toBeVisible({ timeout: 5000 });
-    await expect(page.locator('[role="dialog"][aria-label="Recipe details"]')).toContainText('Cinnamon Rolls');
+    await expect(page.locator('[role="dialog"][aria-label="Recipe details"]')).toBeVisible({
+      timeout: 5000,
+    });
+    await expect(page.locator('[role="dialog"][aria-label="Recipe details"]')).toContainText(
+      'Cinnamon Rolls'
+    );
     await expect(page).toHaveURL(/#recipe\//);
   });
 
@@ -39,8 +43,13 @@ test.describe('Sitewide search', () => {
     await loginAs(page, 'Alice');
     await cookbookSearch(page).fill('xyznonexistent123');
     await expect(page.getByTestId('site-search-empty')).toBeVisible();
-    await expect(page.getByTestId('site-search-empty')).toContainText(/dish name|ingredient|family member/i);
-    await page.getByTestId('site-search-empty').getByRole('button', { name: 'Clear search' }).click();
+    await expect(page.getByTestId('site-search-empty')).toContainText(
+      /dish name|ingredient|family member/i
+    );
+    await page
+      .getByTestId('site-search-empty')
+      .getByRole('button', { name: 'Clear search' })
+      .click();
     await expect(cookbookSearch(page)).toHaveValue('');
   });
 
@@ -49,7 +58,13 @@ test.describe('Sitewide search', () => {
     await page.getByRole('button', { name: 'Family', exact: true }).click();
     await expect(page.getByTestId('gallery-cookbook-search-input')).toBeVisible();
     await page.getByTestId('gallery-cookbook-search-input').fill('oyster stew');
-    await expect(page.getByTestId('site-search-results').getByRole('option').filter({ hasText: /Oehler Family/i }).first()).toBeVisible();
+    await expect(
+      page
+        .getByTestId('site-search-results')
+        .getByRole('option')
+        .filter({ hasText: /Oehler Family/i })
+        .first()
+    ).toBeVisible();
 
     await page.getByRole('button', { name: 'Groceries', exact: true }).click();
     await expect(page.getByTestId('grocery-cookbook-search-input')).toBeVisible();
@@ -70,13 +85,19 @@ test.describe('Sitewide search', () => {
             checked: false,
             addedAt: Date.now(),
           },
-        ]),
+        ])
       );
     });
     await page.reload();
     await page.getByTestId('home-cookbook-search-input').fill('2 cups flour');
-    await page.getByTestId('site-search-results').getByRole('option').filter({ hasText: /2 cups flour/ }).click();
-    await expect(page.getByRole('heading', { name: /Grocery list/i })).toBeVisible({ timeout: 5000 });
+    await page
+      .getByTestId('site-search-results')
+      .getByRole('option')
+      .filter({ hasText: /2 cups flour/ })
+      .click();
+    await expect(page.getByRole('heading', { name: /Grocery list/i })).toBeVisible({
+      timeout: 5000,
+    });
     await expect(page.locator('#grocery-item-g-e2e-flour')).toBeVisible();
   });
 });
@@ -90,15 +111,15 @@ test.describe('Search on a phone', () => {
     await expect(search).toBeVisible();
     await expect(search).toHaveAttribute('inputmode', 'search');
     await expect(search).toHaveAttribute('enterkeyhint', 'search');
-    const fontSize = await search.evaluate((el) => parseFloat(getComputedStyle(el).fontSize));
+    const fontSize = await search.evaluate(el => parseFloat(getComputedStyle(el).fontSize));
     expect(fontSize).toBeGreaterThanOrEqual(16);
 
     await search.click();
     await search.fill('pie');
     const results = page.getByTestId('site-search-results');
     await expect(results).toBeVisible();
-    const searchBottom = await search.evaluate((el) => el.getBoundingClientRect().bottom);
-    const resultsTop = await results.evaluate((el) => el.getBoundingClientRect().top);
+    const searchBottom = await search.evaluate(el => el.getBoundingClientRect().bottom);
+    const resultsTop = await results.evaluate(el => el.getBoundingClientRect().top);
     expect(resultsTop).toBeGreaterThanOrEqual(searchBottom - 1);
   });
 });

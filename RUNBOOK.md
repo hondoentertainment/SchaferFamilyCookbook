@@ -20,23 +20,23 @@ Short reference for keeping the production app healthy. The codebase also docume
 
 ## Troubleshooting (quick)
 
-| Symptom | First checks |
-|---------|----------------|
-| **`/api/og` or `/api/share` returns 500** | See **API seed loading** below — start with **`GET /api/ping`** (expect **200**, body **`ok`**, **`Content-Type: text/plain`**). |
-| **`/api/ping` is 200 but OG/share is 500** | Almost always the recipe seed bundle — same checks as **API seed loading**. |
-| **Background push never fires** | `dist/firebase-messaging-sw.js` should contain injected JSON (not `null`); all six `VITE_FIREBASE_*` vars set at build time. See `docs/FIREBASE_PUSH_NOTIFICATIONS.md`. |
-| **Firestore writes fail for custodian** | Google sign-in + `admin: true` custom claim; rules deployed; token refreshed after claim grant. |
+| Symptom                                    | First checks                                                                                                                                                            |
+| ------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **`/api/og` or `/api/share` returns 500**  | See **API seed loading** below — start with **`GET /api/ping`** (expect **200**, body **`ok`**, **`Content-Type: text/plain`**).                                        |
+| **`/api/ping` is 200 but OG/share is 500** | Almost always the recipe seed bundle — same checks as **API seed loading**.                                                                                             |
+| **Background push never fires**            | `dist/firebase-messaging-sw.js` should contain injected JSON (not `null`); all six `VITE_FIREBASE_*` vars set at build time. See `docs/FIREBASE_PUSH_NOTIFICATIONS.md`. |
+| **Firestore writes fail for custodian**    | Google sign-in + `admin: true` custom claim; rules deployed; token refreshed after claim grant.                                                                         |
 
 ## When something breaks
 
-| Area | What to check |
-|------|----------------|
-| **AI / Magic Import** | `GEMINI_API_KEY` on Vercel; `/api/gemini` logs; rate limits (`GEMINI_RATE_LIMIT_*`). |
-| **OG / social cards** | `GET /api/og?recipeId=`; recipe image paths and `sharp` on the function; **`api/og` duration**. If 500 with seed errors → **Troubleshooting** table above. |
-| **Gallery uploads** | In-app Take a photo / Choose from library, or Android share-to-cookbook. Community items stay `pending`. `FIREBASE_SERVICE_ACCOUNT` is for custodian tools and push, not for receiving texts. |
-| **Push (`/api/notify`)** | `NOTIFY_SECRET`, `FIREBASE_SERVICE_ACCOUNT`; FCM errors in function logs. |
-| **Recipe of the Week cron** | `CRON_SECRET` on Vercel (`npm run configure:cron -- --apply`); `VITE_FCM_VAPID_KEY` for delivery; dry-run `?dryRun=1`. |
-| **Firestore** | Rules tests (`npm run test:rules`); Console → Rules / Indexes; client `schafer_firebase_config`. |
+| Area                        | What to check                                                                                                                                                                                 |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **AI / Magic Import**       | `GEMINI_API_KEY` on Vercel; `/api/gemini` logs; rate limits (`GEMINI_RATE_LIMIT_*`).                                                                                                          |
+| **OG / social cards**       | `GET /api/og?recipeId=`; recipe image paths and `sharp` on the function; **`api/og` duration**. If 500 with seed errors → **Troubleshooting** table above.                                    |
+| **Gallery uploads**         | In-app Take a photo / Choose from library, or Android share-to-cookbook. Community items stay `pending`. `FIREBASE_SERVICE_ACCOUNT` is for custodian tools and push, not for receiving texts. |
+| **Push (`/api/notify`)**    | `NOTIFY_SECRET`, `FIREBASE_SERVICE_ACCOUNT`; FCM errors in function logs.                                                                                                                     |
+| **Recipe of the Week cron** | `CRON_SECRET` on Vercel (`npm run configure:cron -- --apply`); `VITE_FCM_VAPID_KEY` for delivery; dry-run `?dryRun=1`.                                                                        |
+| **Firestore**               | Rules tests (`npm run test:rules`); Console → Rules / Indexes; client `schafer_firebase_config`.                                                                                              |
 
 ## Troubleshooting: API seed loading
 
@@ -57,10 +57,10 @@ Short reference for keeping the production app healthy. The codebase also docume
 
 1. `scripts/sync-recipes-for-api.mjs` regenerates **`api/recipes.seed.generated.ts`** from `src/data/recipes.json`, emitting only **slim fields** needed by OG/share (`id`, `title`, `contributor`, `image`, `category`). This keeps the serverless bundle small (~10 KB vs full recipe payloads).
 2. The generated module exports the seed via `JSON.parse(JSON.stringify(raw))` so backslashes / special chars in prose cannot break emitted JS.
-2. `api/loadRecipesSeed.ts` imports that generated module and exposes `loadRecipesSeed()`.
-3. `api/og.ts` and `api/share.ts` consume `loadRecipesSeed()` instead of reading `src/data/recipes.json` from disk.
-4. The sync script is wired into `postinstall` (so Vercel runs it during build install) **and** into `test:run` so unit tests see the same seed.
-5. `api/recipes.seed.generated.ts` is committed to the repo so the function bundle is deterministic even if `postinstall` is skipped.
+3. `api/loadRecipesSeed.ts` imports that generated module and exposes `loadRecipesSeed()`.
+4. `api/og.ts` and `api/share.ts` consume `loadRecipesSeed()` instead of reading `src/data/recipes.json` from disk.
+5. The sync script is wired into `postinstall` (so Vercel runs it during build install) **and** into `test:run` so unit tests see the same seed.
+6. `api/recipes.seed.generated.ts` is committed to the repo so the function bundle is deterministic even if `postinstall` is skipped.
 
 **Verification after a deploy:**
 

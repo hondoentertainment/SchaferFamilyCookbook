@@ -5,10 +5,13 @@ const recipesPath = resolve('src/data/recipes.json');
 const recipes = JSON.parse(readFileSync(recipesPath, 'utf8'));
 let changed = 0;
 
-const migrated = recipes.map((recipe) => {
+const migrated = recipes.map(recipe => {
   const next = { ...recipe };
   const source = String(next.imageSource || '').trim();
-  const isGenerated = next.generatedImageFallback === true || source === 'nano-banana' || source === 'local-generated';
+  const isGenerated =
+    next.generatedImageFallback === true ||
+    source === 'nano-banana' ||
+    source === 'local-generated';
   const isCreatorUpload = source === 'upload';
 
   if (isGenerated) {

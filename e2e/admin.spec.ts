@@ -76,20 +76,26 @@ test.describe('Admin (admin user)', () => {
   test('shows admin panel for admin user', async ({ page }) => {
     await goToAdminTools(page);
 
-    await expect(page.getByRole('heading', { name: /Manage Recipes/i }).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /Manage Recipes/i }).first()).toBeVisible({
+      timeout: 5000,
+    });
   });
 
   test('admin can navigate to Records subtab', async ({ page }) => {
     await goToAdminTools(page);
 
-    await expect(page.getByRole('heading', { name: /Manage Recipes/i }).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /Manage Recipes/i }).first()).toBeVisible({
+      timeout: 5000,
+    });
   });
 
   test('admin can navigate to Gallery subtab', async ({ page }) => {
     await goToAdminTools(page);
     await page.getByRole('tab', { name: /Gallery/i }).click();
 
-    await expect(page.getByRole('heading', { name: /Family Archive/i }).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /Family Archive/i }).first()).toBeVisible({
+      timeout: 5000,
+    });
   });
 
   test('admin gallery explains that family uploads stay pending', async ({ page }) => {
@@ -104,7 +110,9 @@ test.describe('Admin (admin user)', () => {
     await goToAdminTools(page);
     await page.getByRole('tab', { name: /Trivia/i }).click();
 
-    await expect(page.getByRole('heading', { name: /Family Trivia/i }).first()).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /Family Trivia/i }).first()).toBeVisible({
+      timeout: 5000,
+    });
   });
 
   test('admin can navigate to Directory subtab', async ({ page }) => {
@@ -246,7 +254,10 @@ test.describe('Admin (admin user)', () => {
 
     await page.getByTestId('gallery-decline-g-pending-decline').click();
     await expect(page.getByRole('dialog', { name: /Decline Submission/i })).toBeVisible();
-    await page.getByRole('dialog').getByRole('button', { name: /^Decline$/i }).click();
+    await page
+      .getByRole('dialog')
+      .getByRole('button', { name: /^Decline$/i })
+      .click();
 
     await expect(page.getByText(/Submission declined/i)).toBeVisible({ timeout: 5000 });
     const stored = await page.evaluate(() => localStorage.getItem('schafer_db_gallery'));
@@ -291,7 +302,10 @@ test.describe('Admin (admin user)', () => {
     await expect(page.getByLabel(/Heirloom Hero Pie is featured/i)).toBeVisible({ timeout: 5000 });
 
     // Navigate to the Recipes tab and verify the Featured strip renders.
-    await page.getByRole('button', { name: /^Recipes$/, exact: true }).first().click();
+    await page
+      .getByRole('button', { name: /^Recipes$/, exact: true })
+      .first()
+      .click();
     const strip = page.getByTestId('featured-strip');
     await expect(strip).toBeVisible({ timeout: 5000 });
 
@@ -300,7 +314,12 @@ test.describe('Admin (admin user)', () => {
     await card.click();
 
     // Recipe modal opens with the recipe title.
-    await expect(page.getByRole('dialog').filter({ hasText: /Heirloom Hero Pie/ }).first()).toBeVisible({ timeout: 5000 });
+    await expect(
+      page
+        .getByRole('dialog')
+        .filter({ hasText: /Heirloom Hero Pie/ })
+        .first()
+    ).toBeVisible({ timeout: 5000 });
   });
 
   test('admin toggle persists featured flag and surfaces a Featured badge', async ({ page }) => {
@@ -334,7 +353,10 @@ test.describe('Admin (admin user)', () => {
     await expect(page.getByLabel(/Toggle Me Pie is featured/i)).toHaveCount(0);
 
     // Open the recipe in the editor by clicking Edit in the Manage Recipes list.
-    await page.getByRole('button', { name: /Edit Toggle Me Pie/i }).first().click();
+    await page
+      .getByRole('button', { name: /Edit Toggle Me Pie/i })
+      .first()
+      .click();
 
     // Toggle the Feature switch on and save.
     const toggle = page.getByRole('switch', { name: /Feature on Home and Recipes/i });
@@ -347,10 +369,15 @@ test.describe('Admin (admin user)', () => {
     await expect(page.getByLabel(/Toggle Me Pie is featured/i)).toBeVisible({ timeout: 5000 });
 
     // Featured strip on the Recipes tab reflects the persisted flag.
-    await page.getByRole('button', { name: /^Recipes$/, exact: true }).first().click();
+    await page
+      .getByRole('button', { name: /^Recipes$/, exact: true })
+      .first()
+      .click();
     const strip = page.getByTestId('featured-strip');
     await expect(strip).toBeVisible({ timeout: 5000 });
-    await expect(strip.getByRole('button', { name: /Open featured recipe: Toggle Me Pie/i })).toBeVisible();
+    await expect(
+      strip.getByRole('button', { name: /Open featured recipe: Toggle Me Pie/i })
+    ).toBeVisible();
 
     // Local provider round-trip (Firestore writes covered by rules tests in CI).
     const stored = await page.evaluate(() => localStorage.getItem('schafer_db_recipes'));

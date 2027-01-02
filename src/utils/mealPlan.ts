@@ -58,7 +58,7 @@ export function getMealPlan(): MealPlanEntry[] {
         typeof x.id === 'string' &&
         typeof x.date === 'string' &&
         typeof x.recipeId === 'string' &&
-        typeof x.addedAt === 'number',
+        typeof x.addedAt === 'number'
     );
   } catch {
     return [];
@@ -80,13 +80,13 @@ function save(entries: MealPlanEntry[]): void {
 /** Entries assigned to a single day, oldest first. */
 export function getEntriesForDate(dateKey: string): MealPlanEntry[] {
   return getMealPlan()
-    .filter((e) => e.date === dateKey)
+    .filter(e => e.date === dateKey)
     .sort((a, b) => a.addedAt - b.addedAt);
 }
 
 /** Entries assigned to any day within `[startKey, endKey]` inclusive. */
 export function getEntriesInRange(startKey: string, endKey: string): MealPlanEntry[] {
-  return getMealPlan().filter((e) => e.date >= startKey && e.date <= endKey);
+  return getMealPlan().filter(e => e.date >= startKey && e.date <= endKey);
 }
 
 /**
@@ -95,7 +95,7 @@ export function getEntriesInRange(startKey: string, endKey: string): MealPlanEnt
  */
 export function addToMealPlan(dateKey: string, recipeId: string): MealPlanEntry[] {
   const all = getMealPlan();
-  if (all.some((e) => e.date === dateKey && e.recipeId === recipeId)) {
+  if (all.some(e => e.date === dateKey && e.recipeId === recipeId)) {
     return all;
   }
   const next: MealPlanEntry[] = [
@@ -113,7 +113,7 @@ export function addToMealPlan(dateKey: string, recipeId: string): MealPlanEntry[
 
 /** Remove a single entry by id. */
 export function removeFromMealPlan(entryId: string): MealPlanEntry[] {
-  const next = getMealPlan().filter((e) => e.id !== entryId);
+  const next = getMealPlan().filter(e => e.id !== entryId);
   save(next);
   return next;
 }
@@ -129,12 +129,10 @@ function genEntryId(): string {
 export function copyDay(fromKey: string, toKey: string): number {
   if (fromKey === toKey) return 0;
   const all = getMealPlan();
-  const source = all.filter((e) => e.date === fromKey);
+  const source = all.filter(e => e.date === fromKey);
   if (source.length === 0) return 0;
 
-  const existing = new Set(
-    all.filter((e) => e.date === toKey).map((e) => e.recipeId),
-  );
+  const existing = new Set(all.filter(e => e.date === toKey).map(e => e.recipeId));
   const now = Date.now();
   const added: MealPlanEntry[] = [];
   for (const entry of source) {
@@ -161,10 +159,8 @@ export function copyWeek(fromWeekKeys: string[], toWeekKeys: string[]): number {
     const fromKey = fromWeekKeys[i];
     const toKey = toWeekKeys[i];
     if (fromKey === toKey) continue;
-    const existing = new Set(
-      [...all, ...added].filter((e) => e.date === toKey).map((e) => e.recipeId),
-    );
-    for (const entry of all.filter((e) => e.date === fromKey)) {
+    const existing = new Set([...all, ...added].filter(e => e.date === toKey).map(e => e.recipeId));
+    for (const entry of all.filter(e => e.date === fromKey)) {
       if (existing.has(entry.recipeId)) continue;
       existing.add(entry.recipeId);
       added.push({ id: genEntryId(), date: toKey, recipeId: entry.recipeId, addedAt: now });

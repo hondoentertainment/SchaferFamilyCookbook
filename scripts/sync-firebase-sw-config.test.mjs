@@ -144,7 +144,7 @@ describe('syncFirebaseSwConfig', () => {
         env: {},
         isProduction: true,
         logger: { warn: vi.fn(), info: vi.fn() },
-      }),
+      })
     ).rejects.toThrow(/Missing env vars/);
   });
 

@@ -9,7 +9,19 @@ export const weeklyFirestoreBackup = onSchedule('every sunday 02:00', async () =
   const projectId = process.env.GCLOUD_PROJECT ?? admin.app().options.projectId!;
   const databaseName = client.databasePath(projectId, '(default)');
 
-  const collections = ['recipes', 'gallery', 'trivia', 'contributors', 'history', 'config', 'userPrefs', 'triviaScores', 'recipe_versions', 'fcm_tokens', 'analytics_events'];
+  const collections = [
+    'recipes',
+    'gallery',
+    'trivia',
+    'contributors',
+    'history',
+    'config',
+    'userPrefs',
+    'triviaScores',
+    'recipe_versions',
+    'fcm_tokens',
+    'analytics_events',
+  ];
   const outputUri = `gs://${projectId}.firebasestorage.app/backups/${new Date().toISOString().slice(0, 10)}`;
 
   await client.exportDocuments({
