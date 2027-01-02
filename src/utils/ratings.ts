@@ -56,7 +56,7 @@ export function getRatingCount(recipeId: string): number {
 
 export function setRating(recipeId: string, userName: string, rating: number): RecipeRating[] {
   const all = getAllRatings();
-  const existing = all.findIndex((r) => r.recipeId === recipeId && r.userName === userName);
+  const existing = all.findIndex(r => r.recipeId === recipeId && r.userName === userName);
   const entry: RecipeRating = {
     recipeId,
     userName,
@@ -75,13 +75,13 @@ export function setRating(recipeId: string, userName: string, rating: number): R
 
 export function getUserRating(recipeId: string, userName: string): number {
   const all = getAllRatings();
-  const entry = all.find((r) => r.recipeId === recipeId && r.userName === userName);
+  const entry = all.find(r => r.recipeId === recipeId && r.userName === userName);
   if (entry) return entry.rating;
   // Fall back to the family cache: on a fresh device the user's own rating
   // may only exist in the synced aggregate until hydration completes.
   const slug = deriveUserId(userName);
   if (!slug) return 0;
-  const member = getFamilyPrefsCache()?.members.find((m) => m.userId === slug);
+  const member = getFamilyPrefsCache()?.members.find(m => m.userId === slug);
   const cached = member?.ratings[recipeId];
   return typeof cached === 'number' && Number.isFinite(cached)
     ? Math.max(1, Math.min(5, cached))
@@ -90,7 +90,7 @@ export function getUserRating(recipeId: string, userName: string): number {
 
 export function isFamilyApproved(recipeId: string): boolean {
   const ratings = getRatingsForRecipe(recipeId);
-  const highRatings = ratings.filter((r) => r.rating >= 4);
+  const highRatings = ratings.filter(r => r.rating >= 4);
   return highRatings.length >= 3;
 }
 
@@ -127,8 +127,9 @@ export function getNotesForRecipe(recipeId: string, currentUserName?: string): R
   for (const n of getAllNotes()) {
     if (n.recipeId === recipeId) byId.set(n.id, n);
   }
-  return [...byId.values()]
-    .sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+  return [...byId.values()].sort(
+    (a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime()
+  );
 }
 
 export function addNote(recipeId: string, userName: string, text: string): RecipeNote[] {
@@ -147,7 +148,7 @@ export function addNote(recipeId: string, userName: string, text: string): Recip
 }
 
 export function deleteNote(noteId: string): RecipeNote[] {
-  const all = getAllNotes().filter((n) => n.id !== noteId);
+  const all = getAllNotes().filter(n => n.id !== noteId);
   localStorage.setItem(STORAGE_KEYS.notes, JSON.stringify(all));
   recordDeletedNoteIds([noteId]);
   notifyPrefsChanged();

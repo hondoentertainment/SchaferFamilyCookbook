@@ -11,7 +11,7 @@ async function expectNoSeriousViolations(page: Page, include: string, exclude?: 
   if (exclude) builder = builder.exclude(exclude);
   const results = await builder.analyze();
   const blocking = results.violations.filter(
-    (violation) => violation.impact === 'serious' || violation.impact === 'critical',
+    violation => violation.impact === 'serious' || violation.impact === 'critical'
   );
   expect(blocking, JSON.stringify(blocking, null, 2)).toEqual([]);
 }

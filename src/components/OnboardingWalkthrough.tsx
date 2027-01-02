@@ -84,13 +84,19 @@ export const OnboardingWalkthrough: React.FC<OnboardingWalkthroughProps> = ({ on
             <div
               key={i}
               className={`h-1.5 rounded-full transition-all ${
-                i === step ? 'w-8 bg-[var(--color-brand)]' : i < step ? 'w-3 bg-[var(--color-brand)]/40' : 'w-3 bg-stone-200 dark:bg-stone-600'
+                i === step
+                  ? 'w-8 bg-[var(--color-brand)]'
+                  : i < step
+                    ? 'w-3 bg-[var(--color-brand)]/40'
+                    : 'w-3 bg-stone-200 dark:bg-stone-600'
               }`}
             />
           ))}
         </div>
 
-        <p className="text-[10px] font-black uppercase tracking-[0.28em] text-[#7A3F22] dark:text-orange-200/90">{chapterLabel}</p>
+        <p className="text-[10px] font-black uppercase tracking-[0.28em] text-[#7A3F22] dark:text-orange-200/90">
+          {chapterLabel}
+        </p>
 
         <div className="space-y-4 animate-fade-slide-in" key={step}>
           <span className="text-6xl block">{current.icon}</span>
@@ -103,7 +109,8 @@ export const OnboardingWalkthrough: React.FC<OnboardingWalkthroughProps> = ({ on
           {isLastStep && !isStandalone && (
             <p className="rounded-2xl border border-[#E8DCCB] bg-stone-50 px-4 py-3 text-sm text-stone-600 dark:border-stone-700 dark:bg-stone-900/60 dark:text-stone-400">
               <span aria-hidden>📲 </span>
-              Tip: Add this cookbook to your home screen for quick access — use your browser&apos;s <strong className="font-bold">Share → Add to Home Screen</strong> (or install prompt).
+              Tip: Add this cookbook to your home screen for quick access — use your browser&apos;s{' '}
+              <strong className="font-bold">Share → Add to Home Screen</strong> (or install prompt).
             </p>
           )}
         </div>

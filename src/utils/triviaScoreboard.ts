@@ -14,7 +14,10 @@ export function getTriviaScores(): TriviaScore[] {
   }
 }
 
-export function addTriviaScore(entry: Omit<TriviaScore, 'id'>): { scores: TriviaScore[]; newId: string } {
+export function addTriviaScore(entry: Omit<TriviaScore, 'id'>): {
+  scores: TriviaScore[];
+  newId: string;
+} {
   const full: TriviaScore = {
     ...entry,
     id: `score_${Date.now()}_${Math.random().toString(36).slice(2, 9)}`,

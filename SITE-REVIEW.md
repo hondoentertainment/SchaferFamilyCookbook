@@ -14,14 +14,14 @@ bones, uneven flesh.**
 
 ## Food blogger — "a data dump with good UX"
 
-| Metric (out of 67 recipes) | Before | After this PR |
-| --- | --- | --- |
-| Recipes with cook time | 0 | **44** |
-| Recipes with prep time | 0 | 1 |
-| Recipes with servings | 0 | **68** (authored culinary estimates) |
-| Recipes with real (non-AI) photos | 0 | 0 |
-| Recipes with family notes | 36 | 36 |
-| Featured recipes | 0 | **6** |
+| Metric (out of 67 recipes)        | Before | After this PR                        |
+| --------------------------------- | ------ | ------------------------------------ |
+| Recipes with cook time            | 0      | **44**                               |
+| Recipes with prep time            | 0      | 1                                    |
+| Recipes with servings             | 0      | **68** (authored culinary estimates) |
+| Recipes with real (non-AI) photos | 0      | 0                                    |
+| Recipes with family notes         | 36     | 36                                   |
+| Featured recipes                  | 0      | **6**                                |
 
 This PR ships the programmatic content uplift: a script
 (`scripts/extract-recipe-metadata.mjs`) scanned every recipe's instructions
@@ -51,13 +51,13 @@ typography, systematic CSS-variable dark mode, reduced-motion awareness.
 
 Gaps from the review and the state after this PR:
 
-| Gap | Before | After |
-| --- | --- | --- |
-| Files hardcoding `#2D4635` | 34 | **28** (header, bottom nav, grocery, meal plan, collections, A–Z, recipe images now use `var(--color-brand)`) |
-| Documented button system | none | main shipped `.btn` CSS utilities (primary/secondary/danger/link), adopted across 10+ components |
-| Documented empty-state pattern | none | main shipped `.empty-state-actions` + consistent markup |
-| Border-radius patterns | 5+ ad-hoc | unchanged — still 5+ |
-| Label micro-caps style | 21 files copy-pasting `text-[10px] font-black uppercase tracking-widest` | ✅ single `.label` utility in `index.css`, adopted across all 21 |
+| Gap                            | Before                                                                   | After                                                                                                         |
+| ------------------------------ | ------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------- |
+| Files hardcoding `#2D4635`     | 34                                                                       | **28** (header, bottom nav, grocery, meal plan, collections, A–Z, recipe images now use `var(--color-brand)`) |
+| Documented button system       | none                                                                     | main shipped `.btn` CSS utilities (primary/secondary/danger/link), adopted across 10+ components              |
+| Documented empty-state pattern | none                                                                     | main shipped `.empty-state-actions` + consistent markup                                                       |
+| Border-radius patterns         | 5+ ad-hoc                                                                | unchanged — still 5+                                                                                          |
+| Label micro-caps style         | 21 files copy-pasting `text-[10px] font-black uppercase tracking-widest` | ✅ single `.label` utility in `index.css`, adopted across all 21                                              |
 
 Remaining design work:
 
@@ -78,16 +78,16 @@ Remaining design work:
 
 This PR took the engineering quick-wins in full:
 
-| Item | Status |
-| --- | --- |
-| TypeScript `strict: true` enabled | ✅ |
-| `@typescript-eslint/no-explicit-any` promoted from warn → error | ✅ (zero `any` in production code) |
-| `@types/react` / `@types/react-dom` installed (were missing) | ✅ |
-| `noImplicitOverride` enabled | ✅ |
-| Lighthouse budgets raised from sub-50 perf (0.45 warn) to 0.8 perf / 0.95 a11y / 0.9 best-practices / 0.95 SEO | ✅ |
-| Core Web Vitals (LCP, INP, CLS, FCP, TTFB) → Sentry measurements | ✅ |
-| PWA precache reduction: 24.7 MB / 304 entries → **1.4 MB / 36 entries** (18×) | ✅ |
-| `App.tsx` god-component reduction | partial — 2615 → 2503 lines (image components extracted) |
+| Item                                                                                                           | Status                                                   |
+| -------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- |
+| TypeScript `strict: true` enabled                                                                              | ✅                                                       |
+| `@typescript-eslint/no-explicit-any` promoted from warn → error                                                | ✅ (zero `any` in production code)                       |
+| `@types/react` / `@types/react-dom` installed (were missing)                                                   | ✅                                                       |
+| `noImplicitOverride` enabled                                                                                   | ✅                                                       |
+| Lighthouse budgets raised from sub-50 perf (0.45 warn) to 0.8 perf / 0.95 a11y / 0.9 best-practices / 0.95 SEO | ✅                                                       |
+| Core Web Vitals (LCP, INP, CLS, FCP, TTFB) → Sentry measurements                                               | ✅                                                       |
+| PWA precache reduction: 24.7 MB / 304 entries → **1.4 MB / 36 entries** (18×)                                  | ✅                                                       |
+| `App.tsx` god-component reduction                                                                              | partial — 2615 → 2503 lines (image components extracted) |
 
 Remaining architecture work (sequenced by ROI):
 

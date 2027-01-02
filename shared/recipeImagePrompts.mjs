@@ -10,11 +10,9 @@ export const DEFAULT_IMAGE_MIME_TYPE = 'image/png';
 
 export const RECIPE_IMAGE_RULES = {
   /** LLM instruction: strict anti-hallucination. */
-  LLM_SYSTEM:
-    `You are describing the finished dish for a food photographer. Be ACCURATE. Use ONLY the recipe data below. Do NOT add parsley, herbs, garnish, side dishes, utensils, or any ingredient not listed unless the recipe explicitly calls for them.`,
+  LLM_SYSTEM: `You are describing the finished dish for a food photographer. Be ACCURATE. Use ONLY the recipe data below. Do NOT add parsley, herbs, garnish, side dishes, utensils, or any ingredient not listed unless the recipe explicitly calls for them.`,
   /** Nano Banana suffix: strongly constrain the generated scene. */
-  NANO_BANANA_SUFFIX:
-    `Show only the finished recipe as a realistic plated dish based on the listed ingredients and preparation. No invented garnish or extra ingredients. No text overlay, no hands, no people. Warm natural lighting, appetizing styling, rustic kitchen table, shallow depth of field.`,
+  NANO_BANANA_SUFFIX: `Show only the finished recipe as a realistic plated dish based on the listed ingredients and preparation. No invented garnish or extra ingredients. No text overlay, no hands, no people. Warm natural lighting, appetizing styling, rustic kitchen table, shallow depth of field.`,
   /** Pollinations-style suffix (for hand-curated prompts). */
   POLLINATIONS_ACCURACY: `accurately depicting only this dish with no invented garnish`,
 };

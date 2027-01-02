@@ -8,21 +8,21 @@
 
 ## Completed (late May 2026)
 
-| Item | Status |
-|------|--------|
-| **Mobile vibration / haptics** — Cook Mode and key interactions | **Shipped** |
-| **E2E fixes** — Playwright on dedicated preview port; admin and browse flows stabilized | **Shipped** |
-| **Profile favorites & recently viewed** — sections on Profile tab with local + cloud sync | **Shipped** |
-| **Collections in Profile** — user lists surfaced under Me | **Shipped** |
-| **Recipe modal collection picker** — add/remove recipes from lists in modal | **Shipped** |
-| **Accessibility batch** — ProfileView save announcement, RecipeModal breadcrumb, ESLint `no-autofocus`, TriviaView score breakdown semantics | **Shipped** |
-| **Featured recipes** — admin curation + `FeaturedStrip` on Recipes tab | **Shipped** (prior sprint) |
-| **FCM service worker build-time config** — `@inject-firebase-config` + `scripts/sync-firebase-sw-config.mjs` | **Shipped** (prior sprint) |
-| **API recipe seed for Vercel** — `api/recipes.seed.generated.ts`, `postinstall` sync, smoke `/api/ping` | **Shipped** |
-| **Collections cloud sync** — extend `userPrefs` to mirror custom lists across devices | **Shipped** |
-| **Meal plan MVP + cloud sync** — week view, modal picker, grocery generation, `userPrefs.mealPlan` | **Shipped** |
-| **Ingredient search** — browse search matches recipe ingredient text | **Shipped** |
-| **Family Story CMS render path** — saved Admin sections drive the public Family Story view | **Shipped** |
+| Item                                                                                                                                         | Status                     |
+| -------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| **Mobile vibration / haptics** — Cook Mode and key interactions                                                                              | **Shipped**                |
+| **E2E fixes** — Playwright on dedicated preview port; admin and browse flows stabilized                                                      | **Shipped**                |
+| **Profile favorites & recently viewed** — sections on Profile tab with local + cloud sync                                                    | **Shipped**                |
+| **Collections in Profile** — user lists surfaced under Me                                                                                    | **Shipped**                |
+| **Recipe modal collection picker** — add/remove recipes from lists in modal                                                                  | **Shipped**                |
+| **Accessibility batch** — ProfileView save announcement, RecipeModal breadcrumb, ESLint `no-autofocus`, TriviaView score breakdown semantics | **Shipped**                |
+| **Featured recipes** — admin curation + `FeaturedStrip` on Recipes tab                                                                       | **Shipped** (prior sprint) |
+| **FCM service worker build-time config** — `@inject-firebase-config` + `scripts/sync-firebase-sw-config.mjs`                                 | **Shipped** (prior sprint) |
+| **API recipe seed for Vercel** — `api/recipes.seed.generated.ts`, `postinstall` sync, smoke `/api/ping`                                      | **Shipped**                |
+| **Collections cloud sync** — extend `userPrefs` to mirror custom lists across devices                                                        | **Shipped**                |
+| **Meal plan MVP + cloud sync** — week view, modal picker, grocery generation, `userPrefs.mealPlan`                                           | **Shipped**                |
+| **Ingredient search** — browse search matches recipe ingredient text                                                                         | **Shipped**                |
+| **Family Story CMS render path** — saved Admin sections drive the public Family Story view                                                   | **Shipped**                |
 
 ---
 
@@ -58,10 +58,10 @@ Product slices below landed in FEATURE-ROADMAP “Done (June 2026 batch 2)”. R
 
 ## Suggested order of work
 
-| Week | Focus | Deliverables |
-|------|--------|--------------|
+| Week  | Focus                        | Deliverables                                                |
+| ----- | ---------------------------- | ----------------------------------------------------------- |
 | **1** | Meal plan + Story CMS polish | **Shipped** — copy actions, preview/draft UX, focused tests |
-| **2** | Search polish + Lighthouse | **Shipped** — fuzzy search helper + Lighthouse CI workflow |
+| **2** | Search polish + Lighthouse   | **Shipped** — fuzzy search helper + Lighthouse CI workflow  |
 
 ---
 

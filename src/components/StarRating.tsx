@@ -25,8 +25,12 @@ export const StarRating: React.FC<StarRatingProps> = ({
   }[size];
 
   return (
-    <div className={`flex items-center ${sizeClass}`} role="group" aria-label={`Rating: ${rating.toFixed(1)} out of 5`}>
-      {[1, 2, 3, 4, 5].map((star) => {
+    <div
+      className={`flex items-center ${sizeClass}`}
+      role="group"
+      aria-label={`Rating: ${rating.toFixed(1)} out of 5`}
+    >
+      {[1, 2, 3, 4, 5].map(star => {
         const filled = hover > 0 ? star <= hover : star <= Math.round(rating);
         return (
           <button

@@ -1,12 +1,20 @@
-import { loadPublicRecipes, recipeApiPath, recipeHtmlPath, type PublicRecipe } from './publicCatalog.js';
+import {
+  loadPublicRecipes,
+  recipeApiPath,
+  recipeHtmlPath,
+  type PublicRecipe,
+} from './publicCatalog.js';
 import { PUBLIC_CATEGORIES, PUBLIC_SITE_DESCRIPTION, PUBLIC_SITE_NAME } from './publicSite.js';
 
 function recipeLine(recipe: PublicRecipe, origin: string): string {
-    const time = [recipe.prepTime && `prep ${recipe.prepTime}`, recipe.cookTime && `cook ${recipe.cookTime}`]
-        .filter(Boolean)
-        .join(', ');
-    const bits = [recipe.category, `by ${recipe.contributor}`, time].filter(Boolean).join(', ');
-    return `- [${recipe.title}](${origin}${recipeHtmlPath(recipe.id)}): ${bits}. JSON: ${origin}${recipeApiPath(recipe.id)}`;
+  const time = [
+    recipe.prepTime && `prep ${recipe.prepTime}`,
+    recipe.cookTime && `cook ${recipe.cookTime}`,
+  ]
+    .filter(Boolean)
+    .join(', ');
+  const bits = [recipe.category, `by ${recipe.contributor}`, time].filter(Boolean).join(', ');
+  return `- [${recipe.title}](${origin}${recipeHtmlPath(recipe.id)}): ${bits}. JSON: ${origin}${recipeApiPath(recipe.id)}`;
 }
 
 /**
@@ -14,8 +22,8 @@ function recipeLine(recipe: PublicRecipe, origin: string): string {
  * deployments point at themselves.
  */
 export function renderLlmsTxt(origin: string): string {
-    const categories = PUBLIC_CATEGORIES.join(', ');
-    return `# ${PUBLIC_SITE_NAME}
+  const categories = PUBLIC_CATEGORIES.join(', ');
+  return `# ${PUBLIC_SITE_NAME}
 
 > ${PUBLIC_SITE_DESCRIPTION} This file describes only the public seeded cookbook that signed-out visitors can read.
 
@@ -42,12 +50,12 @@ The site is a family recipe archive. Assistants can read each recipe as HTML wit
 }
 
 export function renderLlmsFullTxt(origin: string): string {
-    const recipes = [...loadPublicRecipes()].sort((a, b) => a.title.localeCompare(b.title));
-    const sections = recipes.map((recipe) => {
-        const ingredients = recipe.ingredients.map((item) => `- ${item}`).join('\n');
-        const steps = recipe.instructions.map((item, index) => `${index + 1}. ${item}`).join('\n');
-        const notes = recipe.notes ? `\nNote: ${recipe.notes}\n` : '';
-        return `## ${recipe.title}
+  const recipes = [...loadPublicRecipes()].sort((a, b) => a.title.localeCompare(b.title));
+  const sections = recipes.map(recipe => {
+    const ingredients = recipe.ingredients.map(item => `- ${item}`).join('\n');
+    const steps = recipe.instructions.map((item, index) => `${index + 1}. ${item}`).join('\n');
+    const notes = recipe.notes ? `\nNote: ${recipe.notes}\n` : '';
+    return `## ${recipe.title}
 
 ${recipeLine(recipe, origin)}
 ${notes}
@@ -59,9 +67,9 @@ Instructions:
 
 ${steps}
 `;
-    });
+  });
 
-    return `${renderLlmsTxt(origin)}
+  return `${renderLlmsTxt(origin)}
 # Full public catalog
 
 ${recipes.length} recipes. Each section is public cookbook text only.

@@ -1,7 +1,8 @@
 import { CATEGORY_IMAGES } from '../constants';
 import type { Recipe } from '../types';
 
-export type RecipeImageStatus = 'approved-actual' | 'generated-fallback' | 'pending-review' | 'default-placeholder' | 'missing';
+export type RecipeImageStatus =
+  'approved-actual' | 'generated-fallback' | 'pending-review' | 'default-placeholder' | 'missing';
 
 export interface RecipeImageStatusInfo {
   status: RecipeImageStatus;
@@ -13,11 +14,19 @@ export interface RecipeImageStatusInfo {
 
 const categoryImageValues = new Set(Object.values(CATEGORY_IMAGES));
 
-export function hasCreatorActualPhoto(recipe: Pick<Recipe, 'imageSource' | 'generatedImageFallback' | 'imageApprovalStatus'>): boolean {
-  return recipe.imageSource === 'upload' && recipe.generatedImageFallback !== true && recipe.imageApprovalStatus !== 'pending-review';
+export function hasCreatorActualPhoto(
+  recipe: Pick<Recipe, 'imageSource' | 'generatedImageFallback' | 'imageApprovalStatus'>
+): boolean {
+  return (
+    recipe.imageSource === 'upload' &&
+    recipe.generatedImageFallback !== true &&
+    recipe.imageApprovalStatus !== 'pending-review'
+  );
 }
 
-export function getRecipeImageStatus(recipe: Pick<Recipe, 'image' | 'imageSource' | 'generatedImageFallback' | 'imageApprovalStatus'>): RecipeImageStatusInfo {
+export function getRecipeImageStatus(
+  recipe: Pick<Recipe, 'image' | 'imageSource' | 'generatedImageFallback' | 'imageApprovalStatus'>
+): RecipeImageStatusInfo {
   if (!recipe.image?.trim()) {
     return {
       status: 'missing',
@@ -32,7 +41,8 @@ export function getRecipeImageStatus(recipe: Pick<Recipe, 'image' | 'imageSource
     return {
       status: 'pending-review',
       label: 'Actual pending review',
-      description: 'A creator-supplied actual photo has been uploaded and needs custodian approval.',
+      description:
+        'A creator-supplied actual photo has been uploaded and needs custodian approval.',
       tone: 'blue',
       needsCreatorActual: false,
     };
@@ -48,11 +58,16 @@ export function getRecipeImageStatus(recipe: Pick<Recipe, 'image' | 'imageSource
     };
   }
 
-  if (recipe.generatedImageFallback === true || recipe.imageSource === 'nano-banana' || recipe.imageSource === 'local-generated') {
+  if (
+    recipe.generatedImageFallback === true ||
+    recipe.imageSource === 'nano-banana' ||
+    recipe.imageSource === 'local-generated'
+  ) {
     return {
       status: 'generated-fallback',
       label: 'Generated fallback',
-      description: 'This is a realistic temporary generated photo until the creator provides an actual image.',
+      description:
+        'This is a realistic temporary generated photo until the creator provides an actual image.',
       tone: 'amber',
       needsCreatorActual: true,
     };
@@ -62,7 +77,8 @@ export function getRecipeImageStatus(recipe: Pick<Recipe, 'image' | 'imageSource
     return {
       status: 'default-placeholder',
       label: 'Default placeholder',
-      description: 'This recipe is using a category placeholder rather than a recipe-specific photo.',
+      description:
+        'This recipe is using a category placeholder rather than a recipe-specific photo.',
       tone: 'stone',
       needsCreatorActual: true,
     };
@@ -86,12 +102,14 @@ export function summarizeRecipeImageStatuses(recipes: Recipe[]) {
     missing: 0,
   };
 
-  recipes.forEach((recipe) => {
+  recipes.forEach(recipe => {
     summary[getRecipeImageStatus(recipe).status] += 1;
   });
 
   const total = recipes.length;
-  const needsCreatorActual = recipes.filter((recipe) => getRecipeImageStatus(recipe).needsCreatorActual).length;
+  const needsCreatorActual = recipes.filter(
+    recipe => getRecipeImageStatus(recipe).needsCreatorActual
+  ).length;
   return {
     ...summary,
     total,
@@ -100,14 +118,18 @@ export function summarizeRecipeImageStatuses(recipes: Recipe[]) {
   };
 }
 
-export function markRecipeImageAsApprovedActual(recipe: Recipe, uploadedBy?: string | null): Recipe {
+export function markRecipeImageAsApprovedActual(
+  recipe: Recipe,
+  uploadedBy?: string | null
+): Recipe {
   const timestamp = new Date().toISOString();
   return {
     ...recipe,
     imageSource: 'upload',
     generatedImageFallback: false,
     actualImageUploadedAt: recipe.actualImageUploadedAt ?? timestamp,
-    actualImageUploadedBy: recipe.actualImageUploadedBy ?? uploadedBy ?? recipe.contributor ?? 'Family',
+    actualImageUploadedBy:
+      recipe.actualImageUploadedBy ?? uploadedBy ?? recipe.contributor ?? 'Family',
     imageApprovalStatus: 'approved',
     imageApprovedAt: timestamp,
     imageApprovedBy: uploadedBy ?? 'Custodian',

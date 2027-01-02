@@ -88,7 +88,7 @@ export function injectConfig(source, env) {
   if (!INJECTION_PATTERN.test(source)) {
     throw new Error(
       '[sync-firebase-sw-config] Could not find the `@inject-firebase-config` ' +
-        'placeholder in firebase-messaging-sw.js. Did the template get edited?',
+        'placeholder in firebase-messaging-sw.js. Did the template get edited?'
     );
   }
 
@@ -135,7 +135,7 @@ export async function syncFirebaseSwConfig(opts = {}) {
     logger.warn(message);
   } else {
     logger.info(
-      `[sync-firebase-sw-config] Injected ${replaced.length} env values into firebase-messaging-sw.js.`,
+      `[sync-firebase-sw-config] Injected ${replaced.length} env values into firebase-messaging-sw.js.`
     );
   }
 
@@ -164,7 +164,7 @@ function parseArgs(argv) {
         'Usage: node scripts/sync-firebase-sw-config.mjs [--out-dir <path>]\n' +
           '\n' +
           'Reads public/firebase-messaging-sw.js, substitutes the\n' +
-          'VITE_FIREBASE_* env vars, and writes to <out-dir>/firebase-messaging-sw.js.\n',
+          'VITE_FIREBASE_* env vars, and writes to <out-dir>/firebase-messaging-sw.js.\n'
       );
       process.exit(0);
     }

@@ -1,21 +1,21 @@
-@import "tailwindcss";
+@import 'tailwindcss';
 
 @theme {
-  --color-primary: #2D4635;
-  --color-accent: #A0522D;
-  --color-background: #FDFBF7;
+  --color-primary: #2d4635;
+  --color-accent: #a0522d;
+  --color-background: #fdfbf7;
 
   /* Editorial brand tokens (Tailwind v4 auto-generates bg-brand, text-warmth, etc.) */
-  --color-brand: #2D4635;          /* deep forest — primary */
-  --color-brand-soft: #557060;     /* secondary green */
-  --color-brand-ink: #1B2C22;      /* darker ink for headers on cream */
-  --color-warmth: #A0522D;         /* sienna — accent */
-  --color-warmth-soft: #C97B4A;    /* lighter sienna */
-  --color-paper: #FDFBF7;          /* page */
-  --color-cream: #FFF8EC;          /* warm card surface */
-  --color-ink: #1C1917;            /* text primary */
-  --color-ink-soft: #57534E;       /* text secondary */
-  --color-ink-muted: #A8A29E;      /* text muted */
+  --color-brand: #2d4635; /* deep forest — primary */
+  --color-brand-soft: #557060; /* secondary green */
+  --color-brand-ink: #1b2c22; /* darker ink for headers on cream */
+  --color-warmth: #a0522d; /* sienna — accent */
+  --color-warmth-soft: #c97b4a; /* lighter sienna */
+  --color-paper: #fdfbf7; /* page */
+  --color-cream: #fff8ec; /* warm card surface */
+  --color-ink: #1c1917; /* text primary */
+  --color-ink-soft: #57534e; /* text secondary */
+  --color-ink-muted: #a8a29e; /* text muted */
 
   --font-serif: 'Playfair Display', serif;
   --font-sans: 'Lato', sans-serif;
@@ -27,13 +27,13 @@
      and install/toast chrome sit one rem above that so they never overlap. */
   --app-bottom-nav-clearance: calc(5rem + env(safe-area-inset-bottom, 0px));
   --app-toast-clearance: var(--app-bottom-nav-clearance);
-  --bg-primary: #FDFBF7;
+  --bg-primary: #fdfbf7;
   --bg-secondary: #ffffff;
   --bg-tertiary: #f5f5f4;
   --paper-grain: rgba(120, 83, 45, 0.08);
-  --paper-warm: #FFF8EC;
+  --paper-warm: #fff8ec;
   --paper-card: rgba(255, 253, 247, 0.92);
-  --focus-ring: #A0522D;
+  --focus-ring: #a0522d;
   --text-primary: #1c1917;
   --text-secondary: #57534e;
   --text-muted: #a8a29e;
@@ -57,7 +57,7 @@
   --paper-grain: rgba(255, 248, 236, 0.05);
   --paper-warm: #1c1917;
   --paper-card: rgba(28, 25, 23, 0.92);
-  --focus-ring: #F4A460;
+  --focus-ring: #f4a460;
   --text-primary: #fafaf9;
   --text-secondary: #a8a29e;
   --text-muted: #78716c;
@@ -87,9 +87,15 @@
 }
 
 /* ===== Font Size Scaling ===== */
-[data-font-size="small"] { font-size: 14px; }
-[data-font-size="medium"] { font-size: 16px; }
-[data-font-size="large"] { font-size: 18px; }
+[data-font-size='small'] {
+  font-size: 14px;
+}
+[data-font-size='medium'] {
+  font-size: 16px;
+}
+[data-font-size='large'] {
+  font-size: 18px;
+}
 
 html {
   background: var(--bg-primary);
@@ -98,12 +104,12 @@ html {
 
 /* Recipe modal action bar + prev/next sit at the viewport bottom; lift toasts
    so they do not cover Start cooking / grocery checkboxes. */
-body:has([role="dialog"][aria-modal="true"]) {
+body:has([role='dialog'][aria-modal='true']) {
   --app-toast-clearance: calc(9.5rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
-  body:has([role="dialog"][aria-modal="true"]) {
+  body:has([role='dialog'][aria-modal='true']) {
     --app-toast-clearance: 1.5rem;
   }
 }
@@ -113,8 +119,7 @@ body {
   overflow-x: clip;
   background:
     radial-gradient(circle at top left, rgba(244, 164, 96, 0.2), transparent 34rem),
-    radial-gradient(circle at 90% 12%, rgba(45, 70, 53, 0.12), transparent 28rem),
-    var(--bg-primary);
+    radial-gradient(circle at 90% 12%, rgba(45, 70, 53, 0.12), transparent 28rem), var(--bg-primary);
   color: var(--text-primary);
 }
 
@@ -140,13 +145,12 @@ textarea:focus-visible,
   background:
     radial-gradient(circle at 12% 18%, rgba(160, 82, 45, 0.13), transparent 18rem),
     radial-gradient(circle at 88% 8%, rgba(45, 70, 53, 0.11), transparent 20rem),
-    linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(255, 248, 236, 0.72)),
-    var(--bg-primary);
+    linear-gradient(135deg, rgba(255, 255, 255, 0.88), rgba(255, 248, 236, 0.72)), var(--bg-primary);
   position: relative;
 }
 
 .cookbook-paper::before {
-  content: "";
+  content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
@@ -160,8 +164,7 @@ textarea:focus-visible,
 
 .heirloom-card {
   background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 248, 236, 0.86)),
-    var(--paper-card);
+    linear-gradient(180deg, rgba(255, 255, 255, 0.94), rgba(255, 248, 236, 0.86)), var(--paper-card);
   box-shadow:
     0 24px 70px rgba(45, 70, 53, 0.12),
     0 4px 18px rgba(120, 83, 45, 0.08),
@@ -176,8 +179,7 @@ textarea:focus-visible,
 }
 
 .recipe-card-surface {
-  background:
-    linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 248, 236, 0.9));
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(255, 248, 236, 0.9));
   border-color: rgba(214, 211, 209, 0.8);
   box-shadow: 0 12px 30px rgba(45, 70, 53, 0.08);
 }
@@ -192,68 +194,147 @@ textarea:focus-visible,
 }
 
 .family-script-rule::after {
-  content: "";
+  content: '';
   display: block;
   width: 4.5rem;
   height: 2px;
   margin: 0.85rem auto 0;
   border-radius: 999px;
-  background: linear-gradient(90deg, transparent, #A0522D, transparent);
+  background: linear-gradient(90deg, transparent, #a0522d, transparent);
 }
 
 /* ===== Dark mode overrides for common patterns ===== */
-.dark .bg-white { background-color: var(--card-bg) !important; }
-.dark .bg-white\/80 { background-color: rgba(28, 25, 23, 0.8) !important; }
-.dark .bg-white\/90 { background-color: rgba(28, 25, 23, 0.9) !important; }
-.dark .bg-white\/95 { background-color: rgba(28, 25, 23, 0.95) !important; }
-.dark .bg-\[\#FDFBF7\] { background-color: var(--bg-primary) !important; }
-.dark .bg-stone-50 { background-color: var(--bg-tertiary) !important; }
-.dark .bg-stone-100 { background-color: #292524 !important; }
-.dark .bg-stone-200 { background-color: #44403c !important; }
-.dark .text-stone-800 { color: var(--text-primary) !important; }
-.dark .text-stone-700 { color: var(--text-primary) !important; }
-.dark .text-stone-600 { color: var(--text-secondary) !important; }
-.dark .text-stone-500 { color: var(--text-muted) !important; }
-.dark .text-stone-400 { color: var(--text-muted) !important; }
-.dark .text-stone-300 { color: #78716c !important; }
-.dark .border-stone-100 { border-color: var(--border-color) !important; }
-.dark .border-stone-200 { border-color: var(--border-color) !important; }
-.dark .placeholder\:text-stone-300::placeholder { color: var(--text-muted) !important; }
-.dark .shadow-xl { box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3) !important; }
-.dark .shadow-2xl { box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4) !important; }
-.dark .shadow-md { box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.2) !important; }
-.dark .shadow-sm { box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.15) !important; }
-.dark .ring-stone-100 { --tw-ring-color: var(--border-color) !important; }
+.dark .bg-white {
+  background-color: var(--card-bg) !important;
+}
+.dark .bg-white\/80 {
+  background-color: rgba(28, 25, 23, 0.8) !important;
+}
+.dark .bg-white\/90 {
+  background-color: rgba(28, 25, 23, 0.9) !important;
+}
+.dark .bg-white\/95 {
+  background-color: rgba(28, 25, 23, 0.95) !important;
+}
+.dark .bg-\[\#FDFBF7\] {
+  background-color: var(--bg-primary) !important;
+}
+.dark .bg-stone-50 {
+  background-color: var(--bg-tertiary) !important;
+}
+.dark .bg-stone-100 {
+  background-color: #292524 !important;
+}
+.dark .bg-stone-200 {
+  background-color: #44403c !important;
+}
+.dark .text-stone-800 {
+  color: var(--text-primary) !important;
+}
+.dark .text-stone-700 {
+  color: var(--text-primary) !important;
+}
+.dark .text-stone-600 {
+  color: var(--text-secondary) !important;
+}
+.dark .text-stone-500 {
+  color: var(--text-muted) !important;
+}
+.dark .text-stone-400 {
+  color: var(--text-muted) !important;
+}
+.dark .text-stone-300 {
+  color: #78716c !important;
+}
+.dark .border-stone-100 {
+  border-color: var(--border-color) !important;
+}
+.dark .border-stone-200 {
+  border-color: var(--border-color) !important;
+}
+.dark .placeholder\:text-stone-300::placeholder {
+  color: var(--text-muted) !important;
+}
+.dark .shadow-xl {
+  box-shadow: 0 20px 25px -5px rgb(0 0 0 / 0.3) !important;
+}
+.dark .shadow-2xl {
+  box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.4) !important;
+}
+.dark .shadow-md {
+  box-shadow: 0 4px 6px -1px rgb(0 0 0 / 0.2) !important;
+}
+.dark .shadow-sm {
+  box-shadow: 0 1px 2px 0 rgb(0 0 0 / 0.15) !important;
+}
+.dark .ring-stone-100 {
+  --tw-ring-color: var(--border-color) !important;
+}
 
 /* Dark mode for emerald/green backgrounds */
-.dark .bg-emerald-50 { background-color: #052e16 !important; }
-.dark .border-emerald-100 { border-color: #14532d !important; }
-.dark .text-emerald-800 { color: #6ee7b7 !important; }
-.dark .text-emerald-700 { color: #6ee7b7 !important; }
-.dark .text-emerald-600\/80 { color: rgba(52, 211, 153, 0.8) !important; }
+.dark .bg-emerald-50 {
+  background-color: #052e16 !important;
+}
+.dark .border-emerald-100 {
+  border-color: #14532d !important;
+}
+.dark .text-emerald-800 {
+  color: #6ee7b7 !important;
+}
+.dark .text-emerald-700 {
+  color: #6ee7b7 !important;
+}
+.dark .text-emerald-600\/80 {
+  color: rgba(52, 211, 153, 0.8) !important;
+}
 
 /* Dark mode for red/error backgrounds */
-.dark .bg-red-50 { background-color: #450a0a !important; }
-.dark .border-red-200 { border-color: #7f1d1d !important; }
-.dark .text-red-800 { color: #fca5a5 !important; }
+.dark .bg-red-50 {
+  background-color: #450a0a !important;
+}
+.dark .border-red-200 {
+  border-color: #7f1d1d !important;
+}
+.dark .text-red-800 {
+  color: #fca5a5 !important;
+}
 
 /* Dark mode backdrop blur header */
-.dark .backdrop-blur-md { backdrop-filter: blur(12px) !important; }
+.dark .backdrop-blur-md {
+  backdrop-filter: blur(12px) !important;
+}
 
 /* Dark mode for remaining patterns */
-.dark .bg-orange-50 { background-color: #3b1a00 !important; }
-.dark .text-stone-900 { color: var(--text-primary) !important; }
-.dark select option { background-color: var(--input-bg); color: var(--text-primary); }
+.dark .bg-orange-50 {
+  background-color: #3b1a00 !important;
+}
+.dark .text-stone-900 {
+  color: var(--text-primary) !important;
+}
+.dark select option {
+  background-color: var(--input-bg);
+  color: var(--text-primary);
+}
 
 /* Animations */
 @keyframes fadeSlideIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: translateY(0); }
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
 }
 
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 .animate-fade-slide-in {
@@ -261,23 +342,36 @@ textarea:focus-visible,
 }
 
 .animate-shimmer {
-  background: linear-gradient(90deg, var(--skeleton-from) 25%, var(--skeleton-to) 50%, var(--skeleton-from) 75%);
+  background: linear-gradient(
+    90deg,
+    var(--skeleton-from) 25%,
+    var(--skeleton-to) 50%,
+    var(--skeleton-from) 75%
+  );
   background-size: 200% 100%;
   animation: shimmer 1.5s ease-in-out infinite;
 }
 
 /* Card hover lift effect */
 .card-hover-lift {
-  transition: transform 0.3s ease, box-shadow 0.3s ease;
+  transition:
+    transform 0.3s ease,
+    box-shadow 0.3s ease;
 }
 .card-hover-lift:hover {
   transform: translateY(-4px);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-fade-slide-in { animation: none; }
-  .animate-shimmer { animation: none; }
-  .card-hover-lift:hover { transform: none; }
+  .animate-fade-slide-in {
+    animation: none;
+  }
+  .animate-shimmer {
+    animation: none;
+  }
+  .card-hover-lift:hover {
+    transform: none;
+  }
 }
 
 /* On screen the recipe card stays out of the layout. Print CSS reveals it. */
@@ -544,7 +638,7 @@ textarea:focus-visible,
  * caller (e.g. add `text-stone-500`), so this only owns size/weight/case/track.
  */
 .label {
-  font-size: 0.625rem;      /* 10px */
+  font-size: 0.625rem; /* 10px */
   font-weight: 900;
   text-transform: uppercase;
   letter-spacing: 0.1em;
@@ -569,7 +663,11 @@ textarea:focus-visible,
   cursor: pointer;
   touch-action: manipulation;
   white-space: nowrap;
-  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease, transform 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    transform 0.15s ease;
 }
 
 .btn:disabled {
@@ -578,7 +676,7 @@ textarea:focus-visible,
 }
 
 .btn-primary {
-  background: #2D4635;
+  background: #2d4635;
   color: #fff;
   box-shadow: 0 4px 14px rgba(45, 70, 53, 0.18);
 }
@@ -598,8 +696,8 @@ textarea:focus-visible,
 }
 
 .group:hover .btn-secondary.btn-invert-on-hover {
-  background: #2D4635;
-  border-color: #2D4635;
+  background: #2d4635;
+  border-color: #2d4635;
   color: #fff;
 }
 
@@ -624,7 +722,7 @@ textarea:focus-visible,
   padding: 0.5rem 0.75rem;
   background: transparent;
   border-color: transparent;
-  color: #2D4635;
+  color: #2d4635;
   letter-spacing: 0.18em;
 }
 
@@ -656,13 +754,13 @@ textarea:focus-visible,
 }
 
 .btn-accent {
-  background: #A0522D;
+  background: #a0522d;
   color: #fff;
   box-shadow: 0 4px 14px rgba(160, 82, 45, 0.22);
 }
 
 .btn-accent:hover:not(:disabled) {
-  background: #8B4513;
+  background: #8b4513;
 }
 
 .page-header-row {

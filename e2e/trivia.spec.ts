@@ -1,5 +1,10 @@
 import { test, expect } from '@playwright/test';
-import { confirmCookbookLogin, openLoginNameEntry, seedLocalOnlyMode, waitForHomeMainHeading } from './fixtures';
+import {
+  confirmCookbookLogin,
+  openLoginNameEntry,
+  seedLocalOnlyMode,
+  waitForHomeMainHeading,
+} from './fixtures';
 
 const loginAndOpenTrivia = async (
   page: import('@playwright/test').Page,
@@ -13,7 +18,7 @@ const loginAndOpenTrivia = async (
   }>
 ) => {
   await page.goto('/');
-  await page.evaluate((seed) => {
+  await page.evaluate(seed => {
     localStorage.clear();
     localStorage.setItem('schafer_onboarding_done', 'true');
     if (seed) {
@@ -31,7 +36,10 @@ const loginAndOpenTrivia = async (
   await confirmCookbookLogin(page);
   await waitForHomeMainHeading(page);
   await page.getByRole('button', { name: 'Family', exact: true }).first().click();
-  await page.getByRole('button', { name: /^Trivia/i }).first().click();
+  await page
+    .getByRole('button', { name: /^Trivia/i })
+    .first()
+    .click();
 };
 
 test.describe('Trivia', () => {
@@ -39,7 +47,9 @@ test.describe('Trivia', () => {
     await loginAndOpenTrivia(page);
 
     await expect(
-      page.getByRole('heading', { name: /Test your legacy knowledge|The Quiz Archive is Empty/i }).first()
+      page
+        .getByRole('heading', { name: /Test your legacy knowledge|The Quiz Archive is Empty/i })
+        .first()
     ).toBeVisible({ timeout: 5000 });
   });
 
@@ -61,7 +71,9 @@ test.describe('Trivia', () => {
 
     await page.getByRole('button', { name: /Begin The Challenge/i }).click();
 
-    await expect(page.getByRole('heading', { name: 'What is the capital of France?' })).toBeVisible({ timeout: 3000 });
+    await expect(page.getByRole('heading', { name: 'What is the capital of France?' })).toBeVisible(
+      { timeout: 3000 }
+    );
     await expect(page.getByRole('group', { name: /Answer options/i })).toBeVisible();
   });
 
@@ -107,7 +119,9 @@ test.describe('Trivia', () => {
     await page.getByRole('button', { name: /Begin The Challenge/i }).click();
     await page.getByRole('button', { name: /A: Yes/ }).click();
 
-    await expect(page.getByRole('heading', { name: /Legacy Challenge Complete/i })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /Legacy Challenge Complete/i })).toBeVisible({
+      timeout: 5000,
+    });
   });
 
   test('family leaderboard panel is visible after finishing a quiz', async ({ page }) => {
@@ -131,11 +145,16 @@ test.describe('Trivia', () => {
     await page.getByRole('button', { name: /Begin The Challenge/i }).click();
     await page.getByRole('button', { name: /A: Alpha/ }).click();
 
-    await expect(page.getByRole('heading', { name: /Legacy Challenge Complete/i })).toBeVisible({ timeout: 5000 });
+    await expect(page.getByRole('heading', { name: /Legacy Challenge Complete/i })).toBeVisible({
+      timeout: 5000,
+    });
     // Panel shell still present on the results screen.
     await expect(page.getByTestId('family-leaderboard')).toBeVisible();
     // Expand the collapsed panel; offline mode surfaces the unavailable copy.
-    await page.getByTestId('family-leaderboard').getByRole('button', { name: /Family Leaderboard/i }).click();
+    await page
+      .getByTestId('family-leaderboard')
+      .getByRole('button', { name: /Family Leaderboard/i })
+      .click();
     await expect(page.getByText(/Leaderboard unavailable offline/i)).toBeVisible();
   });
 

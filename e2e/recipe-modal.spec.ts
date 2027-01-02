@@ -20,21 +20,27 @@ test.describe('Recipe modal', () => {
     await openFirstRecipeCardInMainGrid(page);
 
     await expect(recipeDetailsDialog(page)).toBeVisible({ timeout: 3000 });
-    await expect(recipeDetailsDialog(page).getByRole('button', { name: /Close recipe/i })).toBeVisible();
+    await expect(
+      recipeDetailsDialog(page).getByRole('button', { name: /Close recipe/i })
+    ).toBeVisible();
   });
 
   test('shows recipe details', async ({ page }) => {
     await openFirstRecipeCardInMainGrid(page);
 
     await expect(recipeDetailsDialog(page)).toBeVisible();
-    await expect(recipeDetailsDialog(page).getByRole('heading', { level: 2 }).first()).toBeVisible();
+    await expect(
+      recipeDetailsDialog(page).getByRole('heading', { level: 2 }).first()
+    ).toBeVisible();
   });
 
   test('closes on close button', async ({ page }) => {
     await openFirstRecipeCardInMainGrid(page);
     await expect(recipeDetailsDialog(page)).toBeVisible();
 
-    await recipeDetailsDialog(page).getByRole('button', { name: /Close recipe/i }).click();
+    await recipeDetailsDialog(page)
+      .getByRole('button', { name: /Close recipe/i })
+      .click();
     await expect(recipeDetailsDialog(page)).not.toBeVisible({ timeout: 2000 });
   });
 
@@ -68,8 +74,8 @@ test.describe('Recipe modal', () => {
     // recipe cards so the test does not depend on a specific seed id that
     // may change if recipes.json is reorganised.
     const festiveCard = recipeCardOpenInMainGrid(page)
-        .filter({ has: page.getByAltText('Festive Apple Dip', { exact: true }) })
-        .first();
+      .filter({ has: page.getByAltText('Festive Apple Dip', { exact: true }) })
+      .first();
     await festiveCard.waitFor({ state: 'visible', timeout: 5000 });
     // Click the card to trigger the hash update, then read the hash.
     await festiveCard.click();
@@ -81,14 +87,18 @@ test.describe('Recipe modal', () => {
     });
     expect(recipeId).toBeTruthy();
     // Close modal, then navigate directly via hash to simulate deep-link entry.
-    await recipeDetailsDialog(page).getByRole('button', { name: /Close recipe/i }).click();
+    await recipeDetailsDialog(page)
+      .getByRole('button', { name: /Close recipe/i })
+      .click();
     await expect(recipeDetailsDialog(page)).not.toBeVisible({ timeout: 2000 });
 
     await page.goto('/#recipe/' + encodeURIComponent(recipeId!));
     await page.reload();
 
     await expect(recipeDetailsDialog(page)).toBeVisible({ timeout: 5000 });
-    await expect(recipeDetailsDialog(page).getByRole('heading', { name: 'Festive Apple Dip' })).toBeVisible();
+    await expect(
+      recipeDetailsDialog(page).getByRole('heading', { name: 'Festive Apple Dip' })
+    ).toBeVisible();
   });
 
   test('deep link with /cook opens cook mode', async ({ page }) => {
@@ -109,13 +119,17 @@ test.describe('Recipe modal', () => {
       return decodeURIComponent(m[1].replace(/\/cook\/?$/i, ''));
     });
     expect(recipeId).toBeTruthy();
-    await recipeDetailsDialog(page).getByRole('button', { name: /Close recipe/i }).click();
+    await recipeDetailsDialog(page)
+      .getByRole('button', { name: /Close recipe/i })
+      .click();
     await expect(recipeDetailsDialog(page)).not.toBeVisible({ timeout: 2000 });
 
     await page.goto(`/#recipe/${encodeURIComponent(recipeId!)}/cook`);
     await page.reload();
 
-    await expect(page.getByRole('application', { name: /Cook mode:/i })).toBeVisible({ timeout: 10000 });
+    await expect(page.getByRole('application', { name: /Cook mode:/i })).toBeVisible({
+      timeout: 10000,
+    });
     await expect(recipeDetailsDialog(page)).toHaveCount(0);
   });
 
@@ -124,7 +138,9 @@ test.describe('Recipe modal', () => {
     await expect(recipeDetailsDialog(page)).toBeVisible();
 
     // Share/Print/Email moved into the bottom-bar overflow menu (More actions).
-    await recipeDetailsDialog(page).getByRole('button', { name: /^More actions$/i }).click();
+    await recipeDetailsDialog(page)
+      .getByRole('button', { name: /^More actions$/i })
+      .click();
 
     await expect(
       page
@@ -133,7 +149,9 @@ test.describe('Recipe modal', () => {
         .first()
     ).toBeVisible({ timeout: 2000 });
 
-    await expect(page.getByRole('menuitem', { name: /^Print recipe$/ })).toBeVisible({ timeout: 2000 });
+    await expect(page.getByRole('menuitem', { name: /^Print recipe$/ })).toBeVisible({
+      timeout: 2000,
+    });
   });
 
   test('Share tab offers Send to family text and email invites', async ({ page }) => {
@@ -174,7 +192,10 @@ test.describe('Recipe modal', () => {
     await dialog.getByRole('button', { name: /^More actions$/i }).click();
     await page.getByRole('menuitem', { name: /send to family/i }).click();
 
-    await expect(dialog.getByRole('tab', { name: 'Share' })).toHaveAttribute('aria-selected', 'true');
+    await expect(dialog.getByRole('tab', { name: 'Share' })).toHaveAttribute(
+      'aria-selected',
+      'true'
+    );
     await expect(dialog.getByTestId('send-to-family')).toBeVisible();
     await expect(dialog.getByRole('link', { name: /text recipe invite/i })).toBeVisible();
     await expect(dialog.getByRole('link', { name: /email recipe invite/i })).toBeVisible();
@@ -192,8 +213,12 @@ test.describe('Recipe modal', () => {
     await openFirstRecipeCardInMainGrid(page);
     await expect(recipeDetailsDialog(page)).toBeVisible();
     // Notes live inside a collapsed <details> on the Read tab.
-    await recipeDetailsDialog(page).getByText(/Notes, ratings, and sharing/i).click();
-    await expect(recipeDetailsDialog(page).getByRole('region', { name: /Family notes/i })).toBeVisible({
+    await recipeDetailsDialog(page)
+      .getByText(/Notes, ratings, and sharing/i)
+      .click();
+    await expect(
+      recipeDetailsDialog(page).getByRole('region', { name: /Family notes/i })
+    ).toBeVisible({
       timeout: 5000,
     });
   });
@@ -207,7 +232,11 @@ test.describe('Recipe modal', () => {
     expect(contributorName).toBeTruthy();
     await contributorBtn.click();
     await expect(recipeDetailsDialog(page)).not.toBeVisible({ timeout: 3000 });
-    await expect(page.getByText(new RegExp(`From ${contributorName!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'s kitchen`, 'i'))).toBeVisible({ timeout: 5000 });
+    await expect(
+      page.getByText(
+        new RegExp(`From ${contributorName!.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}'s kitchen`, 'i')
+      )
+    ).toBeVisible({ timeout: 5000 });
   });
 
   test('print card shows the recipe and hides navigation when printing', async ({ page }) => {

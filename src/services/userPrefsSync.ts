@@ -33,55 +33,55 @@ export { subscribeToPrefsChanges, notifyPrefsChanged, deriveUserId } from './pre
  */
 
 export interface UserPrefsPayload {
-    favorites: string[];
-    ratings: Record<string, number>;
-    collections: RecipeCollection[];
-    mealPlan?: MealPlanEntry[];
-    groceryList?: GroceryItem[];
-    notes?: RecipeNote[];
-    /** Tombstones: ids of deleted notes, so removals survive cross-device merges. */
-    deletedNoteIds?: string[];
-    displayName?: string;
+  favorites: string[];
+  ratings: Record<string, number>;
+  collections: RecipeCollection[];
+  mealPlan?: MealPlanEntry[];
+  groceryList?: GroceryItem[];
+  notes?: RecipeNote[];
+  /** Tombstones: ids of deleted notes, so removals survive cross-device merges. */
+  deletedNoteIds?: string[];
+  displayName?: string;
 }
 
 /** Keep the tombstone list bounded; notes are rare, so this is years of headroom. */
 const MAX_DELETED_NOTE_IDS = 500;
 
 export function parseDeletedNoteIds(raw: unknown): string[] {
-    if (!Array.isArray(raw)) return [];
-    return raw.filter((x): x is string => typeof x === 'string' && x.length > 0);
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((x): x is string => typeof x === 'string' && x.length > 0);
 }
 
 /** Union tombstones from both sides, newest kept when the cap is exceeded. */
 export function mergeDeletedNoteIds(local: string[], remote: string[]): string[] {
-    return [...new Set([...remote, ...local])].slice(-MAX_DELETED_NOTE_IDS);
+  return [...new Set([...remote, ...local])].slice(-MAX_DELETED_NOTE_IDS);
 }
 
 export function parseNoteEntry(raw: unknown): RecipeNote | null {
-    if (!raw || typeof raw !== 'object') return null;
-    const o = raw as Record<string, unknown>;
-    if (typeof o.id !== 'string' || !o.id) return null;
-    if (typeof o.recipeId !== 'string' || !o.recipeId) return null;
-    if (typeof o.userName !== 'string') return null;
-    if (typeof o.text !== 'string' || !o.text.trim()) return null;
-    if (typeof o.timestamp !== 'string') return null;
-    return {
-        id: o.id,
-        recipeId: o.recipeId,
-        userName: o.userName,
-        text: o.text,
-        timestamp: o.timestamp,
-    };
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  if (typeof o.id !== 'string' || !o.id) return null;
+  if (typeof o.recipeId !== 'string' || !o.recipeId) return null;
+  if (typeof o.userName !== 'string') return null;
+  if (typeof o.text !== 'string' || !o.text.trim()) return null;
+  if (typeof o.timestamp !== 'string') return null;
+  return {
+    id: o.id,
+    recipeId: o.recipeId,
+    userName: o.userName,
+    text: o.text,
+    timestamp: o.timestamp,
+  };
 }
 
 export function parseNotes(raw: unknown): RecipeNote[] {
-    if (!Array.isArray(raw)) return [];
-    const out: RecipeNote[] = [];
-    for (const item of raw) {
-        const note = parseNoteEntry(item);
-        if (note) out.push(note);
-    }
-    return out;
+  if (!Array.isArray(raw)) return [];
+  const out: RecipeNote[] = [];
+  for (const item of raw) {
+    const note = parseNoteEntry(item);
+    if (note) out.push(note);
+  }
+  return out;
 }
 
 /**
@@ -90,114 +90,114 @@ export function parseNotes(raw: unknown): RecipeNote[] {
  * not resurrected by a stale copy from another.
  */
 export function mergeNotes(
-    local: RecipeNote[],
-    remote: RecipeNote[],
-    deletedNoteIds: ReadonlySet<string> = new Set()
+  local: RecipeNote[],
+  remote: RecipeNote[],
+  deletedNoteIds: ReadonlySet<string> = new Set()
 ): RecipeNote[] {
-    const byId = new Map<string, RecipeNote>();
-    for (const note of [...local, ...remote]) {
-        if (deletedNoteIds.has(note.id)) continue;
-        const existing = byId.get(note.id);
-        if (!existing) {
-            byId.set(note.id, note);
-            continue;
-        }
-        const noteTime = Date.parse(note.timestamp) || 0;
-        const existingTime = Date.parse(existing.timestamp) || 0;
-        if (noteTime > existingTime) byId.set(note.id, note);
+  const byId = new Map<string, RecipeNote>();
+  for (const note of [...local, ...remote]) {
+    if (deletedNoteIds.has(note.id)) continue;
+    const existing = byId.get(note.id);
+    if (!existing) {
+      byId.set(note.id, note);
+      continue;
     }
-    return [...byId.values()].sort(
-        (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
-    );
+    const noteTime = Date.parse(note.timestamp) || 0;
+    const existingTime = Date.parse(existing.timestamp) || 0;
+    if (noteTime > existingTime) byId.set(note.id, note);
+  }
+  return [...byId.values()].sort(
+    (a, b) => new Date(a.timestamp).getTime() - new Date(b.timestamp).getTime()
+  );
 }
 
 function parseMealPlanEntry(raw: unknown): MealPlanEntry | null {
-    if (!raw || typeof raw !== 'object') return null;
-    const o = raw as Record<string, unknown>;
-    if (typeof o.id !== 'string' || !o.id) return null;
-    if (typeof o.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.date)) return null;
-    if (typeof o.recipeId !== 'string' || !o.recipeId) return null;
-    if (typeof o.addedAt !== 'number' || !Number.isFinite(o.addedAt)) return null;
-    return {
-        id: o.id,
-        date: o.date,
-        recipeId: o.recipeId,
-        addedAt: o.addedAt,
-    };
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  if (typeof o.id !== 'string' || !o.id) return null;
+  if (typeof o.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(o.date)) return null;
+  if (typeof o.recipeId !== 'string' || !o.recipeId) return null;
+  if (typeof o.addedAt !== 'number' || !Number.isFinite(o.addedAt)) return null;
+  return {
+    id: o.id,
+    date: o.date,
+    recipeId: o.recipeId,
+    addedAt: o.addedAt,
+  };
 }
 
 function parseMealPlan(raw: unknown): MealPlanEntry[] {
-    if (!Array.isArray(raw)) return [];
-    const out: MealPlanEntry[] = [];
-    for (const item of raw) {
-        const entry = parseMealPlanEntry(item);
-        if (entry) out.push(entry);
-    }
-    return out;
+  if (!Array.isArray(raw)) return [];
+  const out: MealPlanEntry[] = [];
+  for (const item of raw) {
+    const entry = parseMealPlanEntry(item);
+    if (entry) out.push(entry);
+  }
+  return out;
 }
 
 function parseCollectionEntry(raw: unknown): RecipeCollection | null {
-    if (!raw || typeof raw !== 'object') return null;
-    const o = raw as Record<string, unknown>;
-    if (typeof o.id !== 'string' || !o.id) return null;
-    if (typeof o.name !== 'string') return null;
-    if (typeof o.createdBy !== 'string') return null;
-    if (typeof o.icon !== 'string') return null;
-    if (typeof o.timestamp !== 'string') return null;
-    const recipeIds = Array.isArray(o.recipeIds)
-        ? (o.recipeIds as unknown[]).filter((x): x is string => typeof x === 'string')
-        : [];
-    const description = typeof o.description === 'string' ? o.description : undefined;
-    return {
-        id: o.id,
-        name: o.name,
-        description,
-        recipeIds: [...new Set(recipeIds)],
-        createdBy: o.createdBy,
-        icon: o.icon,
-        timestamp: o.timestamp,
-    };
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  if (typeof o.id !== 'string' || !o.id) return null;
+  if (typeof o.name !== 'string') return null;
+  if (typeof o.createdBy !== 'string') return null;
+  if (typeof o.icon !== 'string') return null;
+  if (typeof o.timestamp !== 'string') return null;
+  const recipeIds = Array.isArray(o.recipeIds)
+    ? (o.recipeIds as unknown[]).filter((x): x is string => typeof x === 'string')
+    : [];
+  const description = typeof o.description === 'string' ? o.description : undefined;
+  return {
+    id: o.id,
+    name: o.name,
+    description,
+    recipeIds: [...new Set(recipeIds)],
+    createdBy: o.createdBy,
+    icon: o.icon,
+    timestamp: o.timestamp,
+  };
 }
 
 function parseCollections(raw: unknown): RecipeCollection[] {
-    if (!Array.isArray(raw)) return [];
-    const out: RecipeCollection[] = [];
-    for (const item of raw) {
-        const c = parseCollectionEntry(item);
-        if (c) out.push(c);
-    }
-    return out;
+  if (!Array.isArray(raw)) return [];
+  const out: RecipeCollection[] = [];
+  for (const item of raw) {
+    const c = parseCollectionEntry(item);
+    if (c) out.push(c);
+  }
+  return out;
 }
 
 function groceryDedupKey(recipeId: string | undefined, text: string): string {
-    return `${recipeId ?? ''}::${text.trim().toLowerCase()}`;
+  return `${recipeId ?? ''}::${text.trim().toLowerCase()}`;
 }
 
 function parseGroceryItem(raw: unknown): GroceryItem | null {
-    if (!raw || typeof raw !== 'object') return null;
-    const o = raw as Record<string, unknown>;
-    if (typeof o.id !== 'string' || !o.id) return null;
-    if (typeof o.text !== 'string' || !o.text.trim()) return null;
-    if (typeof o.checked !== 'boolean') return null;
-    if (typeof o.addedAt !== 'number' || !Number.isFinite(o.addedAt)) return null;
-    return {
-        id: o.id,
-        text: o.text.trim(),
-        recipeId: typeof o.recipeId === 'string' ? o.recipeId : undefined,
-        recipeTitle: typeof o.recipeTitle === 'string' ? o.recipeTitle : undefined,
-        checked: o.checked,
-        addedAt: o.addedAt,
-    };
+  if (!raw || typeof raw !== 'object') return null;
+  const o = raw as Record<string, unknown>;
+  if (typeof o.id !== 'string' || !o.id) return null;
+  if (typeof o.text !== 'string' || !o.text.trim()) return null;
+  if (typeof o.checked !== 'boolean') return null;
+  if (typeof o.addedAt !== 'number' || !Number.isFinite(o.addedAt)) return null;
+  return {
+    id: o.id,
+    text: o.text.trim(),
+    recipeId: typeof o.recipeId === 'string' ? o.recipeId : undefined,
+    recipeTitle: typeof o.recipeTitle === 'string' ? o.recipeTitle : undefined,
+    checked: o.checked,
+    addedAt: o.addedAt,
+  };
 }
 
 function parseGroceryList(raw: unknown): GroceryItem[] {
-    if (!Array.isArray(raw)) return [];
-    const out: GroceryItem[] = [];
-    for (const item of raw) {
-        const parsed = parseGroceryItem(item);
-        if (parsed) out.push(parsed);
-    }
-    return out;
+  if (!Array.isArray(raw)) return [];
+  const out: GroceryItem[] = [];
+  for (const item of raw) {
+    const parsed = parseGroceryItem(item);
+    if (parsed) out.push(parsed);
+  }
+  return out;
 }
 
 /**
@@ -205,42 +205,43 @@ function parseGroceryList(raw: unknown): GroceryItem[] {
  * Checked state wins if either device marked an item done.
  */
 export function mergeGroceryList(local: GroceryItem[], remote: GroceryItem[]): GroceryItem[] {
-    const byId = new Map<string, GroceryItem>();
-    for (const item of [...local, ...remote]) {
-        const existing = byId.get(item.id);
-        if (!existing) {
-            byId.set(item.id, item);
-            continue;
-        }
-        const newer = item.addedAt >= existing.addedAt ? item : existing;
-        const older = item.addedAt >= existing.addedAt ? existing : item;
-        byId.set(item.id, {
-            ...newer,
-            checked: existing.checked || item.checked,
-            recipeTitle: newer.recipeTitle ?? older.recipeTitle,
-        });
+  const byId = new Map<string, GroceryItem>();
+  for (const item of [...local, ...remote]) {
+    const existing = byId.get(item.id);
+    if (!existing) {
+      byId.set(item.id, item);
+      continue;
     }
+    const newer = item.addedAt >= existing.addedAt ? item : existing;
+    const older = item.addedAt >= existing.addedAt ? existing : item;
+    byId.set(item.id, {
+      ...newer,
+      checked: existing.checked || item.checked,
+      recipeTitle: newer.recipeTitle ?? older.recipeTitle,
+    });
+  }
 
-    const byKey = new Map<string, GroceryItem>();
-    for (const item of byId.values()) {
-        const key = groceryDedupKey(item.recipeId, item.text);
-        const existing = byKey.get(key);
-        if (!existing) {
-            byKey.set(key, item);
-            continue;
-        }
-        const checked = existing.checked || item.checked;
-        const picked = existing.checked && !item.checked
-            ? existing
-            : item.checked && !existing.checked
-              ? item
-              : item.addedAt >= existing.addedAt
-                ? item
-                : existing;
-        byKey.set(key, { ...picked, checked });
+  const byKey = new Map<string, GroceryItem>();
+  for (const item of byId.values()) {
+    const key = groceryDedupKey(item.recipeId, item.text);
+    const existing = byKey.get(key);
+    if (!existing) {
+      byKey.set(key, item);
+      continue;
     }
+    const checked = existing.checked || item.checked;
+    const picked =
+      existing.checked && !item.checked
+        ? existing
+        : item.checked && !existing.checked
+          ? item
+          : item.addedAt >= existing.addedAt
+            ? item
+            : existing;
+    byKey.set(key, { ...picked, checked });
+  }
 
-    return [...byKey.values()].sort((a, b) => b.addedAt - a.addedAt);
+  return [...byKey.values()].sort((a, b) => b.addedAt - a.addedAt);
 }
 
 /**
@@ -248,37 +249,37 @@ export function mergeGroceryList(local: GroceryItem[], remote: GroceryItem[]): G
  * prefer the newer timestamp for name, description, and icon.
  */
 export function mergeCollections(
-    local: RecipeCollection[],
-    remote: RecipeCollection[]
+  local: RecipeCollection[],
+  remote: RecipeCollection[]
 ): RecipeCollection[] {
-    const byId = new Map<string, RecipeCollection>();
+  const byId = new Map<string, RecipeCollection>();
 
-    const mergeTwo = (a: RecipeCollection, b: RecipeCollection): RecipeCollection => {
-        const recipeIdSet = new Set([...a.recipeIds, ...b.recipeIds]);
-        const aTime = Date.parse(a.timestamp) || 0;
-        const bTime = Date.parse(b.timestamp) || 0;
-        const newer = bTime >= aTime ? b : a;
-        const older = bTime >= aTime ? a : b;
-        return {
-            id: a.id,
-            name: newer.name,
-            description: newer.description ?? older.description,
-            recipeIds: [...recipeIdSet],
-            createdBy: newer.createdBy || older.createdBy,
-            icon: newer.icon,
-            timestamp: newer.timestamp,
-        };
+  const mergeTwo = (a: RecipeCollection, b: RecipeCollection): RecipeCollection => {
+    const recipeIdSet = new Set([...a.recipeIds, ...b.recipeIds]);
+    const aTime = Date.parse(a.timestamp) || 0;
+    const bTime = Date.parse(b.timestamp) || 0;
+    const newer = bTime >= aTime ? b : a;
+    const older = bTime >= aTime ? a : b;
+    return {
+      id: a.id,
+      name: newer.name,
+      description: newer.description ?? older.description,
+      recipeIds: [...recipeIdSet],
+      createdBy: newer.createdBy || older.createdBy,
+      icon: newer.icon,
+      timestamp: newer.timestamp,
     };
+  };
 
-    for (const c of [...local, ...remote]) {
-        const existing = byId.get(c.id);
-        if (!existing) {
-            byId.set(c.id, { ...c, recipeIds: [...new Set(c.recipeIds)] });
-        } else {
-            byId.set(c.id, mergeTwo(existing, c));
-        }
+  for (const c of [...local, ...remote]) {
+    const existing = byId.get(c.id);
+    if (!existing) {
+      byId.set(c.id, { ...c, recipeIds: [...new Set(c.recipeIds)] });
+    } else {
+      byId.set(c.id, mergeTwo(existing, c));
     }
-    return [...byId.values()];
+  }
+  return [...byId.values()];
 }
 
 /**
@@ -286,58 +287,55 @@ export function mergeCollections(
  * If two devices add the same recipe to the same day, keep the older entry so
  * the plan order stays closest to the user's first action.
  */
-export function mergeMealPlan(
-    local: MealPlanEntry[],
-    remote: MealPlanEntry[]
-): MealPlanEntry[] {
-    const byId = new Map<string, MealPlanEntry>();
-    for (const entry of [...local, ...remote]) {
-        const existing = byId.get(entry.id);
-        if (!existing || entry.addedAt < existing.addedAt) {
-            byId.set(entry.id, entry);
-        }
+export function mergeMealPlan(local: MealPlanEntry[], remote: MealPlanEntry[]): MealPlanEntry[] {
+  const byId = new Map<string, MealPlanEntry>();
+  for (const entry of [...local, ...remote]) {
+    const existing = byId.get(entry.id);
+    if (!existing || entry.addedAt < existing.addedAt) {
+      byId.set(entry.id, entry);
     }
+  }
 
-    const byDayRecipe = new Map<string, MealPlanEntry>();
-    for (const entry of byId.values()) {
-        const key = `${entry.date}|${entry.recipeId}`;
-        const existing = byDayRecipe.get(key);
-        if (!existing || entry.addedAt < existing.addedAt) {
-            byDayRecipe.set(key, entry);
-        }
+  const byDayRecipe = new Map<string, MealPlanEntry>();
+  for (const entry of byId.values()) {
+    const key = `${entry.date}|${entry.recipeId}`;
+    const existing = byDayRecipe.get(key);
+    if (!existing || entry.addedAt < existing.addedAt) {
+      byDayRecipe.set(key, entry);
     }
+  }
 
-    return [...byDayRecipe.values()].sort((a, b) => {
-        const byDate = a.date.localeCompare(b.date);
-        if (byDate !== 0) return byDate;
-        return a.addedAt - b.addedAt;
-    });
+  return [...byDayRecipe.values()].sort((a, b) => {
+    const byDate = a.date.localeCompare(b.date);
+    if (byDate !== 0) return byDate;
+    return a.addedAt - b.addedAt;
+  });
 }
 
 async function loadFirestore() {
-    const [{ CloudArchive }, firestore] = await Promise.all([
-        import('./db'),
-        import('firebase/firestore'),
-    ]);
-    try {
-        const fb = CloudArchive.getFirebase();
-        if (!fb || CloudArchive.getProvider() !== 'firebase') return null;
-        return { db: fb.db, firestore };
-    } catch {
-        return null;
-    }
+  const [{ CloudArchive }, firestore] = await Promise.all([
+    import('./db'),
+    import('firebase/firestore'),
+  ]);
+  try {
+    const fb = CloudArchive.getFirebase();
+    if (!fb || CloudArchive.getProvider() !== 'firebase') return null;
+    return { db: fb.db, firestore };
+  } catch {
+    return null;
+  }
 }
 
 function logSyncError(scope: string, err: unknown): void {
-    // Don't spam console in tests; still capture through Sentry when available.
-    try {
-        Sentry.captureException(err, { tags: { scope } });
-    } catch {
-        // Sentry not initialized — fine.
-    }
-    if (typeof console !== 'undefined' && console.warn) {
-        console.warn(`[userPrefsSync:${scope}]`, err);
-    }
+  // Don't spam console in tests; still capture through Sentry when available.
+  try {
+    Sentry.captureException(err, { tags: { scope } });
+  } catch {
+    // Sentry not initialized — fine.
+  }
+  if (typeof console !== 'undefined' && console.warn) {
+    console.warn(`[userPrefsSync:${scope}]`, err);
+  }
 }
 
 /**
@@ -345,38 +343,47 @@ function logSyncError(scope: string, err: unknown): void {
  * the doc is missing, or the read fails.
  */
 export async function fetchRemotePrefs(userId: string): Promise<UserPrefsPayload | null> {
-    const loaded = await loadFirestore();
-    if (!loaded || !userId) return null;
-    const { db, firestore } = loaded;
-    try {
-        const ref = firestore.doc(db, 'userPrefs', userId);
-        const snap = await firestore.getDoc(ref);
-        if (!snap.exists()) return null;
-        const data = snap.data() as Partial<UserPrefsPayload> | undefined;
-        const favorites = Array.isArray(data?.favorites)
-            ? (data!.favorites as unknown[]).filter((x): x is string => typeof x === 'string')
-            : [];
-        const ratingsIn = data?.ratings && typeof data.ratings === 'object' ? data.ratings : {};
-        const ratings: Record<string, number> = {};
-        for (const [k, v] of Object.entries(ratingsIn)) {
-            if (typeof v === 'number' && Number.isFinite(v)) {
-                ratings[k] = Math.max(1, Math.min(5, v));
-            }
-        }
-        const collections = parseCollections(data?.collections);
-        const mealPlan = parseMealPlan(data?.mealPlan);
-        const groceryList = parseGroceryList(data?.groceryList);
-        const notes = parseNotes(data?.notes);
-        const deletedNoteIds = parseDeletedNoteIds(data?.deletedNoteIds);
-        const displayName =
-            typeof data?.displayName === 'string' && data.displayName.trim()
-                ? data.displayName.trim()
-                : undefined;
-        return { favorites, ratings, collections, mealPlan, groceryList, notes, deletedNoteIds, displayName };
-    } catch (err) {
-        logSyncError('fetchRemotePrefs', err);
-        return null;
+  const loaded = await loadFirestore();
+  if (!loaded || !userId) return null;
+  const { db, firestore } = loaded;
+  try {
+    const ref = firestore.doc(db, 'userPrefs', userId);
+    const snap = await firestore.getDoc(ref);
+    if (!snap.exists()) return null;
+    const data = snap.data() as Partial<UserPrefsPayload> | undefined;
+    const favorites = Array.isArray(data?.favorites)
+      ? (data!.favorites as unknown[]).filter((x): x is string => typeof x === 'string')
+      : [];
+    const ratingsIn = data?.ratings && typeof data.ratings === 'object' ? data.ratings : {};
+    const ratings: Record<string, number> = {};
+    for (const [k, v] of Object.entries(ratingsIn)) {
+      if (typeof v === 'number' && Number.isFinite(v)) {
+        ratings[k] = Math.max(1, Math.min(5, v));
+      }
     }
+    const collections = parseCollections(data?.collections);
+    const mealPlan = parseMealPlan(data?.mealPlan);
+    const groceryList = parseGroceryList(data?.groceryList);
+    const notes = parseNotes(data?.notes);
+    const deletedNoteIds = parseDeletedNoteIds(data?.deletedNoteIds);
+    const displayName =
+      typeof data?.displayName === 'string' && data.displayName.trim()
+        ? data.displayName.trim()
+        : undefined;
+    return {
+      favorites,
+      ratings,
+      collections,
+      mealPlan,
+      groceryList,
+      notes,
+      deletedNoteIds,
+      displayName,
+    };
+  } catch (err) {
+    logSyncError('fetchRemotePrefs', err);
+    return null;
+  }
 }
 
 /**
@@ -384,53 +391,53 @@ export async function fetchRemotePrefs(userId: string): Promise<UserPrefsPayload
  * logged but never thrown.
  */
 export async function writeRemotePrefs(
-    userId: string,
-    payload: UserPrefsPayload
+  userId: string,
+  payload: UserPrefsPayload
 ): Promise<boolean> {
-    const loaded = await loadFirestore();
-    if (!loaded || !userId) return false;
-    const { db, firestore } = loaded;
-    const ref = firestore.doc(db, 'userPrefs', userId);
-    // Firestore rejects the ENTIRE write when any nested field is an explicit
-    // `undefined` (e.g. a manual grocery item's recipeId, or a collection
-    // without a description). JSON round-trip drops those keys.
-    const stripUndefined = <T,>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
-    const legacyPayload: Record<string, unknown> = {
-        favorites: [...new Set(payload.favorites)],
-        ratings: stripUndefined(payload.ratings),
-        collections: stripUndefined(payload.collections),
-        mealPlan: stripUndefined(payload.mealPlan ?? []),
-        groceryList: stripUndefined(payload.groceryList ?? []),
-        updatedAt: firestore.serverTimestamp(),
-    };
-    const docPayload: Record<string, unknown> = {
-        ...legacyPayload,
-        notes: stripUndefined(payload.notes ?? []),
-        deletedNoteIds: payload.deletedNoteIds ?? [],
-    };
-    if (payload.displayName?.trim()) docPayload.displayName = payload.displayName.trim();
-    try {
-        await firestore.setDoc(ref, docPayload, { merge: true });
+  const loaded = await loadFirestore();
+  if (!loaded || !userId) return false;
+  const { db, firestore } = loaded;
+  const ref = firestore.doc(db, 'userPrefs', userId);
+  // Firestore rejects the ENTIRE write when any nested field is an explicit
+  // `undefined` (e.g. a manual grocery item's recipeId, or a collection
+  // without a description). JSON round-trip drops those keys.
+  const stripUndefined = <T>(value: T): T => JSON.parse(JSON.stringify(value)) as T;
+  const legacyPayload: Record<string, unknown> = {
+    favorites: [...new Set(payload.favorites)],
+    ratings: stripUndefined(payload.ratings),
+    collections: stripUndefined(payload.collections),
+    mealPlan: stripUndefined(payload.mealPlan ?? []),
+    groceryList: stripUndefined(payload.groceryList ?? []),
+    updatedAt: firestore.serverTimestamp(),
+  };
+  const docPayload: Record<string, unknown> = {
+    ...legacyPayload,
+    notes: stripUndefined(payload.notes ?? []),
+    deletedNoteIds: payload.deletedNoteIds ?? [],
+  };
+  if (payload.displayName?.trim()) docPayload.displayName = payload.displayName.trim();
+  try {
+    await firestore.setDoc(ref, docPayload, { merge: true });
+    return true;
+  } catch (err) {
+    // Deployed rules may predate the notes/displayName fields, in which
+    // case the whole write is rejected. Retry with the legacy shape so
+    // favorites/ratings/collections sync keeps working until the new
+    // rules are deployed.
+    const code = (err as { code?: string } | null)?.code;
+    if (code === 'permission-denied') {
+      try {
+        await firestore.setDoc(ref, legacyPayload, { merge: true });
+        logSyncError('writeRemotePrefs.legacyFallback', err);
         return true;
-    } catch (err) {
-        // Deployed rules may predate the notes/displayName fields, in which
-        // case the whole write is rejected. Retry with the legacy shape so
-        // favorites/ratings/collections sync keeps working until the new
-        // rules are deployed.
-        const code = (err as { code?: string } | null)?.code;
-        if (code === 'permission-denied') {
-            try {
-                await firestore.setDoc(ref, legacyPayload, { merge: true });
-                logSyncError('writeRemotePrefs.legacyFallback', err);
-                return true;
-            } catch (legacyErr) {
-                logSyncError('writeRemotePrefs', legacyErr);
-                return false;
-            }
-        }
-        logSyncError('writeRemotePrefs', err);
+      } catch (legacyErr) {
+        logSyncError('writeRemotePrefs', legacyErr);
         return false;
+      }
     }
+    logSyncError('writeRemotePrefs', err);
+    return false;
+  }
 }
 
 /**
@@ -445,29 +452,26 @@ export async function writeRemotePrefs(
  *   - mealPlan: union by entry id, de-duped by date + recipeId.
  *   - groceryList: union by item id, de-duped by recipeId + text; checked wins.
  */
-export function mergePrefs(
-    local: UserPrefsPayload,
-    remote: UserPrefsPayload
-): UserPrefsPayload {
-    const favSet = new Set<string>([...local.favorites, ...remote.favorites]);
-    const ratings: Record<string, number> = { ...local.ratings };
-    for (const [recipeId, rating] of Object.entries(remote.ratings)) {
-        ratings[recipeId] = rating;
-    }
-    const deletedNoteIds = mergeDeletedNoteIds(
-        local.deletedNoteIds ?? [],
-        remote.deletedNoteIds ?? []
-    );
-    return {
-        favorites: [...favSet],
-        ratings,
-        collections: mergeCollections(local.collections, remote.collections),
-        mealPlan: mergeMealPlan(local.mealPlan ?? [], remote.mealPlan ?? []),
-        groceryList: mergeGroceryList(local.groceryList ?? [], remote.groceryList ?? []),
-        notes: mergeNotes(local.notes ?? [], remote.notes ?? [], new Set(deletedNoteIds)),
-        deletedNoteIds,
-        displayName: local.displayName ?? remote.displayName,
-    };
+export function mergePrefs(local: UserPrefsPayload, remote: UserPrefsPayload): UserPrefsPayload {
+  const favSet = new Set<string>([...local.favorites, ...remote.favorites]);
+  const ratings: Record<string, number> = { ...local.ratings };
+  for (const [recipeId, rating] of Object.entries(remote.ratings)) {
+    ratings[recipeId] = rating;
+  }
+  const deletedNoteIds = mergeDeletedNoteIds(
+    local.deletedNoteIds ?? [],
+    remote.deletedNoteIds ?? []
+  );
+  return {
+    favorites: [...favSet],
+    ratings,
+    collections: mergeCollections(local.collections, remote.collections),
+    mealPlan: mergeMealPlan(local.mealPlan ?? [], remote.mealPlan ?? []),
+    groceryList: mergeGroceryList(local.groceryList ?? [], remote.groceryList ?? []),
+    notes: mergeNotes(local.notes ?? [], remote.notes ?? [], new Set(deletedNoteIds)),
+    deletedNoteIds,
+    displayName: local.displayName ?? remote.displayName,
+  };
 }
 
 /**
@@ -476,38 +480,38 @@ export function mergePrefs(
  * of quiet. Replaces any pending write for the same user.
  */
 export function createDebouncedWriter(delayMs = 750) {
-    const timers = new Map<string, ReturnType<typeof setTimeout>>();
-    const latest = new Map<string, UserPrefsPayload>();
+  const timers = new Map<string, ReturnType<typeof setTimeout>>();
+  const latest = new Map<string, UserPrefsPayload>();
 
-    const flush = (userId: string): Promise<boolean> => {
-        const payload = latest.get(userId);
-        timers.delete(userId);
-        latest.delete(userId);
-        if (!payload) return Promise.resolve(false);
-        return writeRemotePrefs(userId, payload);
-    };
+  const flush = (userId: string): Promise<boolean> => {
+    const payload = latest.get(userId);
+    timers.delete(userId);
+    latest.delete(userId);
+    if (!payload) return Promise.resolve(false);
+    return writeRemotePrefs(userId, payload);
+  };
 
-    return {
-        schedule(userId: string, payload: UserPrefsPayload): void {
-            if (!userId) return;
-            latest.set(userId, payload);
-            const existing = timers.get(userId);
-            if (existing) clearTimeout(existing);
-            timers.set(
-                userId,
-                setTimeout(() => {
-                    void flush(userId);
-                }, delayMs)
-            );
-        },
-        /** Immediately write any pending payload for a user (e.g. on logout). */
-        flush,
-        /** Cancel any pending write without saving. */
-        cancel(userId: string): void {
-            const existing = timers.get(userId);
-            if (existing) clearTimeout(existing);
-            timers.delete(userId);
-            latest.delete(userId);
-        },
-    };
+  return {
+    schedule(userId: string, payload: UserPrefsPayload): void {
+      if (!userId) return;
+      latest.set(userId, payload);
+      const existing = timers.get(userId);
+      if (existing) clearTimeout(existing);
+      timers.set(
+        userId,
+        setTimeout(() => {
+          void flush(userId);
+        }, delayMs)
+      );
+    },
+    /** Immediately write any pending payload for a user (e.g. on logout). */
+    flush,
+    /** Cancel any pending write without saving. */
+    cancel(userId: string): void {
+      const existing = timers.get(userId);
+      if (existing) clearTimeout(existing);
+      timers.delete(userId);
+      latest.delete(userId);
+    },
+  };
 }

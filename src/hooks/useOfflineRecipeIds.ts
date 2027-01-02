@@ -3,24 +3,24 @@ import { listOfflineRecipeIds, OFFLINE_CACHE_UPDATED_EVENT } from '../utils/reci
 
 /** Recipe ids saved in IndexedDB for offline cook mode. */
 export function useOfflineRecipeIds(): Set<string> {
-    const [ids, setIds] = useState<Set<string>>(() => new Set());
+  const [ids, setIds] = useState<Set<string>>(() => new Set());
 
-    useEffect(() => {
-        let cancelled = false;
+  useEffect(() => {
+    let cancelled = false;
 
-        const refresh = () => {
-            void listOfflineRecipeIds().then((list) => {
-                if (!cancelled) setIds(new Set(list));
-            });
-        };
+    const refresh = () => {
+      void listOfflineRecipeIds().then(list => {
+        if (!cancelled) setIds(new Set(list));
+      });
+    };
 
-        refresh();
-        window.addEventListener(OFFLINE_CACHE_UPDATED_EVENT, refresh);
-        return () => {
-            cancelled = true;
-            window.removeEventListener(OFFLINE_CACHE_UPDATED_EVENT, refresh);
-        };
-    }, []);
+    refresh();
+    window.addEventListener(OFFLINE_CACHE_UPDATED_EVENT, refresh);
+    return () => {
+      cancelled = true;
+      window.removeEventListener(OFFLINE_CACHE_UPDATED_EVENT, refresh);
+    };
+  }, []);
 
-    return ids;
+  return ids;
 }

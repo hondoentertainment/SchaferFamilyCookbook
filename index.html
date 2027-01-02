@@ -1,240 +1,277 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
-
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
-  <meta name="description" content="A digital archive of heirloom recipes, family photos, and culinary history.">
-  <meta name="theme-color" content="#2D4635">
-  <meta name="mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-  <meta name="apple-mobile-web-app-title" content="Schafer Cookbook">
-  <link rel="apple-touch-icon" href="/icons/icon-192.svg">
-  <title>Schafer Family Cookbook</title>
-  <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM guidance">
-  <script type="application/ld+json">
-  {
-    "@context": "https://schema.org",
-    "@graph": [
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content"
+    />
+    <meta
+      name="description"
+      content="A digital archive of heirloom recipes, family photos, and culinary history."
+    />
+    <meta name="theme-color" content="#2D4635" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Schafer Cookbook" />
+    <link rel="apple-touch-icon" href="/icons/icon-192.svg" />
+    <title>Schafer Family Cookbook</title>
+    <link rel="alternate" type="text/plain" href="/llms.txt" title="LLM guidance" />
+    <script type="application/ld+json">
       {
-        "@type": "Organization",
-        "@id": "https://schafer-family-cookbook.vercel.app/#organization",
-        "name": "Schafer Family Cookbook",
-        "url": "https://schafer-family-cookbook.vercel.app/",
-        "logo": "https://schafer-family-cookbook.vercel.app/icons/icon-512.svg",
-        "description": "A digital archive of heirloom recipes, family photos, and culinary history."
-      },
-      {
-        "@type": "WebSite",
-        "@id": "https://schafer-family-cookbook.vercel.app/#website",
-        "name": "Schafer Family Cookbook",
-        "url": "https://schafer-family-cookbook.vercel.app/",
-        "description": "A digital archive of heirloom recipes, family photos, and culinary history.",
-        "publisher": { "@id": "https://schafer-family-cookbook.vercel.app/#organization" },
-        "potentialAction": {
-          "@type": "SearchAction",
-          "target": {
-            "@type": "EntryPoint",
-            "urlTemplate": "https://schafer-family-cookbook.vercel.app/api/recipes?q={search_term_string}"
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "Organization",
+            "@id": "https://schafer-family-cookbook.vercel.app/#organization",
+            "name": "Schafer Family Cookbook",
+            "url": "https://schafer-family-cookbook.vercel.app/",
+            "logo": "https://schafer-family-cookbook.vercel.app/icons/icon-512.svg",
+            "description": "A digital archive of heirloom recipes, family photos, and culinary history."
           },
-          "query-input": "required name=search_term_string"
-        }
+          {
+            "@type": "WebSite",
+            "@id": "https://schafer-family-cookbook.vercel.app/#website",
+            "name": "Schafer Family Cookbook",
+            "url": "https://schafer-family-cookbook.vercel.app/",
+            "description": "A digital archive of heirloom recipes, family photos, and culinary history.",
+            "publisher": { "@id": "https://schafer-family-cookbook.vercel.app/#organization" },
+            "potentialAction": {
+              "@type": "SearchAction",
+              "target": {
+                "@type": "EntryPoint",
+                "urlTemplate": "https://schafer-family-cookbook.vercel.app/api/recipes?q={search_term_string}"
+              },
+              "query-input": "required name=search_term_string"
+            }
+          }
+        ]
       }
-    ]
-  }
-  </script>
+    </script>
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <!-- Async font load: a slow or unreachable fonts CDN must not block first
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <!-- Async font load: a slow or unreachable fonts CDN must not block first
        paint (system fonts render immediately; swapped in when ready). -->
-  <link
-    href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
-    rel="stylesheet" media="print" onload="this.media='all'">
-  <noscript>
     <link
       href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
-      rel="stylesheet">
-  </noscript>
-  <style>
-    body {
-      font-family: 'Lato', sans-serif;
-      font-size: 0.875rem;
-      background-color: #FDFBF7;
-      scroll-behavior: smooth;
-      -webkit-font-smoothing: antialiased;
-      overscroll-behavior-y: auto;
-    }
-    @media (min-width: 768px) { body { font-size: 1rem; } }
-    @media (min-width: 1024px) { body { font-size: 1.125rem; } }
-
-    /* Mobile: reduce tap highlight, improve touch responsiveness */
-    @media (hover: none) and (pointer: coarse) {
-      button, a, [role="button"] {
-        -webkit-tap-highlight-color: transparent;
-        tap-highlight-color: transparent;
+      rel="stylesheet"
+      media="print"
+      onload="this.media = 'all'"
+    />
+    <noscript>
+      <link
+        href="https://fonts.googleapis.com/css2?family=Lato:ital,wght@0,300;0,400;0,700;1,400&family=Playfair+Display:ital,wght@0,400..900;1,400..900&display=swap"
+        rel="stylesheet"
+      />
+    </noscript>
+    <style>
+      body {
+        font-family: 'Lato', sans-serif;
+        font-size: 0.875rem;
+        background-color: #fdfbf7;
+        scroll-behavior: smooth;
+        -webkit-font-smoothing: antialiased;
+        overscroll-behavior-y: auto;
       }
-    }
+      @media (min-width: 768px) {
+        body {
+          font-size: 1rem;
+        }
+      }
+      @media (min-width: 1024px) {
+        body {
+          font-size: 1.125rem;
+        }
+      }
 
-    /* 16px+ prevents iOS Safari from zooming the page on focus. max() keeps
+      /* Mobile: reduce tap highlight, improve touch responsiveness */
+      @media (hover: none) and (pointer: coarse) {
+        button,
+        a,
+        [role='button'] {
+          -webkit-tap-highlight-color: transparent;
+          tap-highlight-color: transparent;
+        }
+      }
+
+      /* 16px+ prevents iOS Safari from zooming the page on focus. max() keeps
        the user's large-type preference when they have raised root font size. */
-    input, textarea, select {
-      font-size: max(16px, 1rem) !important;
-    }
+      input,
+      textarea,
+      select {
+        font-size: max(16px, 1rem) !important;
+      }
 
-    h1,
-    h2,
-    h3,
-    h4,
-    .serif {
-      font-family: 'Playfair Display', serif;
-    }
+      h1,
+      h2,
+      h3,
+      h4,
+      .serif {
+        font-family: 'Playfair Display', serif;
+      }
 
-    .recipe-card:hover .recipe-overlay {
-      opacity: 1;
-    }
+      .recipe-card:hover .recipe-overlay {
+        opacity: 1;
+      }
 
-    .custom-scrollbar::-webkit-scrollbar {
-      width: 8px;
-    }
+      .custom-scrollbar::-webkit-scrollbar {
+        width: 8px;
+      }
 
-    .custom-scrollbar::-webkit-scrollbar-track {
-      background: rgba(45, 70, 53, 0.05);
-      border-radius: 10px;
-      margin: 8px 0;
-    }
+      .custom-scrollbar::-webkit-scrollbar-track {
+        background: rgba(45, 70, 53, 0.05);
+        border-radius: 10px;
+        margin: 8px 0;
+      }
 
-    .custom-scrollbar::-webkit-scrollbar-thumb {
-      background: linear-gradient(180deg, #A0522D 0%, #2D4635 100%);
-      border-radius: 10px;
-      border: 2px solid #FDFBF7;
-    }
+      .custom-scrollbar::-webkit-scrollbar-thumb {
+        background: linear-gradient(180deg, #a0522d 0%, #2d4635 100%);
+        border-radius: 10px;
+        border: 2px solid #fdfbf7;
+      }
 
-    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
-      background: linear-gradient(180deg, #B8652F 0%, #3A5A44 100%);
-    }
+      .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(180deg, #b8652f 0%, #3a5a44 100%);
+      }
 
-    .no-scrollbar {
-      -ms-overflow-style: none;
-      scrollbar-width: none;
-    }
-    .no-scrollbar::-webkit-scrollbar {
-      display: none;
-    }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
 
-    /* Keyboard focus - visible outline for accessibility */
-    *:focus-visible {
-      outline: 2px solid #2D4635;
-      outline-offset: 2px;
-    }
-    button:focus-visible,
-    a:focus-visible,
-    input:focus-visible,
-    select:focus-visible,
-    textarea:focus-visible,
-    [tabindex]:focus-visible {
-      outline: 2px solid #2D4635;
-      outline-offset: 2px;
-    }
+      /* Keyboard focus - visible outline for accessibility */
+      *:focus-visible {
+        outline: 2px solid #2d4635;
+        outline-offset: 2px;
+      }
+      button:focus-visible,
+      a:focus-visible,
+      input:focus-visible,
+      select:focus-visible,
+      textarea:focus-visible,
+      [tabindex]:focus-visible {
+        outline: 2px solid #2d4635;
+        outline-offset: 2px;
+      }
 
-    /* Mobile Touch Targets & Scrolling */
-    .custom-scrollbar {
-      -webkit-overflow-scrolling: touch;
-    }
+      /* Mobile Touch Targets & Scrolling */
+      .custom-scrollbar {
+        -webkit-overflow-scrolling: touch;
+      }
 
-    button,
-    a,
-    [role="button"] {
-      touch-action: manipulation;
-    }
-
-    @media (max-width: 768px) {
       button,
-      [role="button"] {
-        min-height: 44px;
+      a,
+      [role='button'] {
+        touch-action: manipulation;
       }
-    }
 
-    /* Print: show only recipe modal content with print-friendly styles */
-    @media print {
-      body * { visibility: hidden; }
-      .print-recipe-content,
-      .print-recipe-content * { visibility: visible; }
-      .print-recipe-content {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
-        max-width: none !important;
-        max-height: none !important;
-        height: auto !important;
-        box-shadow: none !important;
-        border-radius: 0 !important;
-        overflow: visible !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+      @media (max-width: 768px) {
+        button,
+        [role='button'] {
+          min-height: 44px;
+        }
       }
-      .print-recipe-content img { max-height: 280px; object-fit: contain; }
-      .print-recipe-content .print-simplify { background: #fff !important; border: 1px solid #e5e7eb !important; box-shadow: none !important; }
-      @page { margin: 0.75in; }
-    }
 
-    /* Print: Family Story – show history content when body.print-history */
-    @media print {
-      body.print-history * { visibility: hidden; }
-      body.print-history .print-history-content,
-      body.print-history .print-history-content * { visibility: visible; }
-      body.print-history .print-history-content {
-        position: absolute !important;
-        left: 0 !important;
-        top: 0 !important;
-        width: 100% !important;
-        max-width: none !important;
-        -webkit-print-color-adjust: exact;
-        print-color-adjust: exact;
+      /* Print: show only recipe modal content with print-friendly styles */
+      @media print {
+        body * {
+          visibility: hidden;
+        }
+        .print-recipe-content,
+        .print-recipe-content * {
+          visibility: visible;
+        }
+        .print-recipe-content {
+          position: absolute !important;
+          left: 0 !important;
+          top: 0 !important;
+          width: 100% !important;
+          max-width: none !important;
+          max-height: none !important;
+          height: auto !important;
+          box-shadow: none !important;
+          border-radius: 0 !important;
+          overflow: visible !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        .print-recipe-content img {
+          max-height: 280px;
+          object-fit: contain;
+        }
+        .print-recipe-content .print-simplify {
+          background: #fff !important;
+          border: 1px solid #e5e7eb !important;
+          box-shadow: none !important;
+        }
+        @page {
+          margin: 0.75in;
+        }
       }
-      body.print-history .print-history-content section {
-        break-inside: avoid;
+
+      /* Print: Family Story – show history content when body.print-history */
+      @media print {
+        body.print-history * {
+          visibility: hidden;
+        }
+        body.print-history .print-history-content,
+        body.print-history .print-history-content * {
+          visibility: visible;
+        }
+        body.print-history .print-history-content {
+          position: absolute !important;
+          left: 0 !important;
+          top: 0 !important;
+          width: 100% !important;
+          max-width: none !important;
+          -webkit-print-color-adjust: exact;
+          print-color-adjust: exact;
+        }
+        body.print-history .print-history-content section {
+          break-inside: avoid;
+        }
       }
-    }
 
-    /* Screen-reader only utility (Tailwind CDN may not include sr-only) */
-    .sr-only {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      padding: 0;
-      margin: -1px;
-      overflow: hidden;
-      clip: rect(0, 0, 0, 0);
-      white-space: nowrap;
-      border: 0;
-    }
-    .sr-only:focus {
-      position: fixed;
-      top: 1rem;
-      left: 1rem;
-      z-index: 100;
-      width: auto;
-      height: auto;
-      padding: 0.75rem 1.5rem;
-      margin: 0;
-      overflow: visible;
-      clip: auto;
-      white-space: normal;
-      background: #2D4635;
-      color: white;
-      border-radius: 9999px;
-      outline: 2px solid #A0522D;
-      outline-offset: 2px;
-    }
-  </style>
-</head>
+      /* Screen-reader only utility (Tailwind CDN may not include sr-only) */
+      .sr-only {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        padding: 0;
+        margin: -1px;
+        overflow: hidden;
+        clip: rect(0, 0, 0, 0);
+        white-space: nowrap;
+        border: 0;
+      }
+      .sr-only:focus {
+        position: fixed;
+        top: 1rem;
+        left: 1rem;
+        z-index: 100;
+        width: auto;
+        height: auto;
+        padding: 0.75rem 1.5rem;
+        margin: 0;
+        overflow: visible;
+        clip: auto;
+        white-space: normal;
+        background: #2d4635;
+        color: white;
+        border-radius: 9999px;
+        outline: 2px solid #a0522d;
+        outline-offset: 2px;
+      }
+    </style>
+  </head>
 
-<body>
-  <div id="root"></div>
-  <script type="module" src="/src/index.tsx"></script>
-</body>
-
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/index.tsx"></script>
+  </body>
 </html>

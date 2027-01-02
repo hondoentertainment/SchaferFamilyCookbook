@@ -17,9 +17,9 @@ initializeTheme();
 const container = document.getElementById('root');
 const root = createRoot(container!);
 root.render(
-    <ErrorBoundary>
-        <UIProvider>
-            <App />
-        </UIProvider>
-    </ErrorBoundary>
+  <ErrorBoundary>
+    <UIProvider>
+      <App />
+    </UIProvider>
+  </ErrorBoundary>
 );

@@ -12,8 +12,14 @@ interface RecipeNotesProps {
   currentUserName: string;
 }
 
-export const RecipeNotes: React.FC<RecipeNotesProps> = ({ recipeId, recipeTitle, currentUserName }) => {
-  const [notes, setNotes] = useState<RecipeNote[]>(() => getNotesForRecipe(recipeId, currentUserName));
+export const RecipeNotes: React.FC<RecipeNotesProps> = ({
+  recipeId,
+  recipeTitle,
+  currentUserName,
+}) => {
+  const [notes, setNotes] = useState<RecipeNote[]>(() =>
+    getNotesForRecipe(recipeId, currentUserName)
+  );
   const [newNote, setNewNote] = useState('');
 
   // Re-read when a fresh family aggregate arrives (other members' notes).
@@ -49,8 +55,8 @@ export const RecipeNotes: React.FC<RecipeNotesProps> = ({ recipeId, recipeTitle,
         <input
           type="text"
           value={newNote}
-          onChange={(e) => setNewNote(e.target.value)}
-          onKeyDown={(e) => e.key === 'Enter' && handleAddNote()}
+          onChange={e => setNewNote(e.target.value)}
+          onKeyDown={e => e.key === 'Enter' && handleAddNote()}
           placeholder="Add a tip or note..."
           className="flex-1 px-4 py-3 bg-stone-50 dark:bg-[var(--input-bg)] border border-stone-200 dark:border-[var(--border-color)] rounded-2xl text-sm font-serif italic outline-none focus:ring-2 focus:ring-[var(--color-brand)]/10 transition-all"
           aria-label="Write a note"
@@ -72,17 +78,23 @@ export const RecipeNotes: React.FC<RecipeNotesProps> = ({ recipeId, recipeTitle,
         </p>
       ) : (
         <ul className="space-y-3">
-          {notes.map((note) => (
+          {notes.map(note => (
             <li
               key={note.id}
               className="flex gap-3 p-3 bg-stone-50 dark:bg-[var(--bg-tertiary)] rounded-2xl border border-stone-100 dark:border-[var(--border-color)] animate-fade-slide-in"
             >
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1">
-                  <span className="text-xs font-bold text-[var(--color-brand)] dark:text-emerald-400">{note.userName}</span>
-                  <span className="text-[10px] text-stone-400">{formatTimeAgo(note.timestamp)}</span>
+                  <span className="text-xs font-bold text-[var(--color-brand)] dark:text-emerald-400">
+                    {note.userName}
+                  </span>
+                  <span className="text-[10px] text-stone-400">
+                    {formatTimeAgo(note.timestamp)}
+                  </span>
                 </div>
-                <p className="text-sm text-stone-700 dark:text-stone-300 font-serif italic">{note.text}</p>
+                <p className="text-sm text-stone-700 dark:text-stone-300 font-serif italic">
+                  {note.text}
+                </p>
               </div>
               {note.userName === currentUserName && (
                 <button

@@ -24,7 +24,7 @@ const REQUIRED_FIELDS = ['apiKey', 'projectId', 'messagingSenderId', 'appId'];
 const isUnconfigured =
   !FIREBASE_CONFIG ||
   typeof FIREBASE_CONFIG !== 'object' ||
-  REQUIRED_FIELDS.some((field) => {
+  REQUIRED_FIELDS.some(field => {
     const value = FIREBASE_CONFIG[field];
     return typeof value !== 'string' || value.length === 0;
   });
@@ -40,7 +40,7 @@ if (isUnconfigured) {
   firebase.initializeApp(FIREBASE_CONFIG);
   const messaging = firebase.messaging();
 
-  messaging.onBackgroundMessage((payload) => {
+  messaging.onBackgroundMessage(payload => {
     const { title, body } = payload.notification ?? {};
     self.registration.showNotification(title ?? 'New Recipe!', {
       body: body ?? 'A new recipe has been added to the Schafer Family Cookbook.',
@@ -53,11 +53,11 @@ if (isUnconfigured) {
 
 // Open the notification's target (e.g. the Recipe of the Week share page),
 // focusing an existing app window when one is open.
-self.addEventListener('notificationclick', (event) => {
+self.addEventListener('notificationclick', event => {
   event.notification.close();
   const url = event.notification.data?.url || '/';
   event.waitUntil(
-    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windowClients) => {
+    self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(windowClients => {
       for (const client of windowClients) {
         if ('focus' in client) {
           client.navigate(url);

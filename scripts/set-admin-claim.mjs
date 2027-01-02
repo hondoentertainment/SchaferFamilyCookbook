@@ -16,22 +16,24 @@ const raw = process.env.FIREBASE_SERVICE_ACCOUNT;
 const uid = process.argv[2];
 
 if (!raw || !uid) {
-    console.error('Usage: FIREBASE_SERVICE_ACCOUNT=<json> npm run admin:set-claim -- <firebase-auth-uid>');
-    process.exit(1);
+  console.error(
+    'Usage: FIREBASE_SERVICE_ACCOUNT=<json> npm run admin:set-claim -- <firebase-auth-uid>'
+  );
+  process.exit(1);
 }
 
 let sa;
 try {
-    sa = JSON.parse(raw);
+  sa = JSON.parse(raw);
 } catch {
-    console.error('FIREBASE_SERVICE_ACCOUNT must be valid JSON');
-    process.exit(1);
+  console.error('FIREBASE_SERVICE_ACCOUNT must be valid JSON');
+  process.exit(1);
 }
 
 if (admin.apps.length === 0) {
-    admin.initializeApp({
-        credential: admin.credential.cert(sa),
-    });
+  admin.initializeApp({
+    credential: admin.credential.cert(sa),
+  });
 }
 
 await admin.auth().setCustomUserClaims(uid, { admin: true });

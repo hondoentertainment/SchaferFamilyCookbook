@@ -169,11 +169,11 @@ The **Schafer Family Cookbook** is a premium digital archive that preserves and 
 
 ## 7. Scripts & Tooling
 
-| Script | Purpose |
-|--------|---------|
+| Script                       | Purpose                                              |
+| ---------------------------- | ---------------------------------------------------- |
 | `generate-imagen-images.mjs` | Batch Imagen images for recipes; uses shared prompts |
-| `generate-recipe-images.mjs` | Pollinations URLs from hand-curated prompts |
-| `download-recipe-images.mjs` | Download Pollinations to `public/recipe-images/` |
+| `generate-recipe-images.mjs` | Pollinations URLs from hand-curated prompts          |
+| `download-recipe-images.mjs` | Download Pollinations to `public/recipe-images/`     |
 
 ## 8. Testing
 

@@ -64,7 +64,7 @@ function prerenderPublicRecipes(): Plugin {
         } catch (err) {
           console.warn(
             '[schafer:prerender-public-recipes] skipped home JSON-LD:',
-            err instanceof Error ? err.message : err,
+            err instanceof Error ? err.message : err
           );
         }
         const recipesDir = join(root, 'recipes');
@@ -110,7 +110,7 @@ function injectFirebaseMessagingSwConfig(env: Record<string, string>): Plugin {
           // eslint-disable-next-line no-console
           console.warn(
             '[schafer:inject-firebase-messaging-sw-config] ' +
-              (err instanceof Error ? err.message : String(err)),
+              (err instanceof Error ? err.message : String(err))
           );
         }
       },
@@ -154,11 +154,13 @@ export default defineConfig(({ mode }) => {
     process.env.GITHUB_SHA ||
     process.env.CF_PAGES_COMMIT_SHA ||
     '';
-  const sentryEnv =
-    process.env.VERCEL_ENV || (mode === 'production' ? 'production' : mode);
+  const sentryEnv = process.env.VERCEL_ENV || (mode === 'production' ? 'production' : mode);
 
-  const sentryAuthOk =
-    !!(process.env.SENTRY_AUTH_TOKEN && process.env.SENTRY_ORG && process.env.SENTRY_PROJECT);
+  const sentryAuthOk = !!(
+    process.env.SENTRY_AUTH_TOKEN &&
+    process.env.SENTRY_ORG &&
+    process.env.SENTRY_PROJECT
+  );
 
   return {
     base,
@@ -237,7 +239,8 @@ export default defineConfig(({ mode }) => {
         manifest: {
           name: 'Schafer Family Cookbook',
           short_name: 'Schafer Cookbook',
-          description: 'A digital archive of heirloom recipes, family photos, and culinary history.',
+          description:
+            'A digital archive of heirloom recipes, family photos, and culinary history.',
           theme_color: '#2D4635',
           background_color: '#FDFBF7',
           display: 'standalone',
@@ -312,9 +315,7 @@ export default defineConfig(({ mode }) => {
           // Firebase, the cloud archive, and prefs sync load on demand after
           // sign-in. Keep them out of <link rel="modulepreload"> even if a
           // shared chunk edge would otherwise advertise them.
-          return deps.filter(
-            (dep) => !/(?:vendor-firebase|\/db-|\/userPrefsSync-)/.test(dep),
-          );
+          return deps.filter(dep => !/(?:vendor-firebase|\/db-|\/userPrefsSync-)/.test(dep));
         },
       },
       // Vite 8 minifies with Oxc (Rolldown). `esbuild` is no longer bundled.
@@ -327,10 +328,22 @@ export default defineConfig(({ mode }) => {
           codeSplitting: {
             groups: [
               { name: 'vendor-react', test: /[\\/]node_modules[\\/](?:react-dom|react)[\\/]/ },
-              { name: 'vendor-firebase-auth', test: /[\\/]node_modules[\\/](?:@firebase[\\/]auth|firebase[\\/]auth)(?:[\\/]|$)/ },
-              { name: 'vendor-firebase-firestore', test: /[\\/]node_modules[\\/](?:@firebase[\\/]firestore|firebase[\\/]firestore)(?:[\\/]|$)/ },
-              { name: 'vendor-firebase-storage', test: /[\\/]node_modules[\\/](?:@firebase[\\/]storage|firebase[\\/]storage)(?:[\\/]|$)/ },
-              { name: 'vendor-firebase', test: /[\\/]node_modules[\\/](?:@firebase|firebase)[\\/]/ },
+              {
+                name: 'vendor-firebase-auth',
+                test: /[\\/]node_modules[\\/](?:@firebase[\\/]auth|firebase[\\/]auth)(?:[\\/]|$)/,
+              },
+              {
+                name: 'vendor-firebase-firestore',
+                test: /[\\/]node_modules[\\/](?:@firebase[\\/]firestore|firebase[\\/]firestore)(?:[\\/]|$)/,
+              },
+              {
+                name: 'vendor-firebase-storage',
+                test: /[\\/]node_modules[\\/](?:@firebase[\\/]storage|firebase[\\/]storage)(?:[\\/]|$)/,
+              },
+              {
+                name: 'vendor-firebase',
+                test: /[\\/]node_modules[\\/](?:@firebase|firebase)[\\/]/,
+              },
             ],
           },
         },
@@ -341,13 +354,17 @@ export default defineConfig(({ mode }) => {
     // process.env (Vercel project env). Do not `define` secrets here — a
     // define replacement is compiled into the client bundle.
     define: {
-      'import.meta.env.VITE_SENTRY_RELEASE': JSON.stringify(release || env.VITE_SENTRY_RELEASE || ''),
-      'import.meta.env.VITE_SENTRY_ENVIRONMENT': JSON.stringify(env.VITE_SENTRY_ENVIRONMENT || sentryEnv || ''),
+      'import.meta.env.VITE_SENTRY_RELEASE': JSON.stringify(
+        release || env.VITE_SENTRY_RELEASE || ''
+      ),
+      'import.meta.env.VITE_SENTRY_ENVIRONMENT': JSON.stringify(
+        env.VITE_SENTRY_ENVIRONMENT || sentryEnv || ''
+      ),
     },
     resolve: {
       alias: {
         '@': path.resolve(__dirname, '.'),
-      }
-    }
+      },
+    },
   };
 });

@@ -54,7 +54,7 @@ const PUBLIC_KEYS = [
   'featured',
   'calories',
 ];
-const publicRecipes = data.map((recipe) => {
+const publicRecipes = data.map(recipe => {
   const out = {};
   for (const key of PUBLIC_KEYS) {
     const value = recipe[key];
@@ -72,5 +72,5 @@ const publicJson = JSON.stringify(publicRecipes);
 writeFileSync(
   publicDest,
   `${publicBanner}export default JSON.parse(${JSON.stringify(publicJson)});\n`,
-  'utf8',
+  'utf8'
 );

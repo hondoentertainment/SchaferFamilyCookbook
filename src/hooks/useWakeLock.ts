@@ -9,43 +9,43 @@ import { useEffect, useRef } from 'react';
  * activation so callers can let the user know the screen may still sleep.
  */
 export function useWakeLock(active: boolean, onUnavailable?: () => void) {
-    const onUnavailableRef = useRef(onUnavailable);
-    onUnavailableRef.current = onUnavailable;
+  const onUnavailableRef = useRef(onUnavailable);
+  onUnavailableRef.current = onUnavailable;
 
-    useEffect(() => {
-        if (!active) return;
-        let wakeLock: WakeLockSentinel | null = null;
-        let cancelled = false;
-        let notifiedUnavailable = false;
-        const notifyUnavailable = () => {
-            if (notifiedUnavailable) return;
-            notifiedUnavailable = true;
-            onUnavailableRef.current?.();
-        };
-        const requestWakeLock = async () => {
-            try {
-                if (!navigator.wakeLock?.request) {
-                    notifyUnavailable();
-                    return;
-                }
-                wakeLock = await navigator.wakeLock.request('screen');
-                if (cancelled) void wakeLock.release?.();
-            } catch {
-                notifyUnavailable();
-            }
-        };
-        // Hidden pages auto-release the sentinel; reacquire on return.
-        const onVisibilityChange = () => {
-            if (!cancelled && document.visibilityState === 'visible') {
-                requestWakeLock();
-            }
-        };
+  useEffect(() => {
+    if (!active) return;
+    let wakeLock: WakeLockSentinel | null = null;
+    let cancelled = false;
+    let notifiedUnavailable = false;
+    const notifyUnavailable = () => {
+      if (notifiedUnavailable) return;
+      notifiedUnavailable = true;
+      onUnavailableRef.current?.();
+    };
+    const requestWakeLock = async () => {
+      try {
+        if (!navigator.wakeLock?.request) {
+          notifyUnavailable();
+          return;
+        }
+        wakeLock = await navigator.wakeLock.request('screen');
+        if (cancelled) void wakeLock.release?.();
+      } catch {
+        notifyUnavailable();
+      }
+    };
+    // Hidden pages auto-release the sentinel; reacquire on return.
+    const onVisibilityChange = () => {
+      if (!cancelled && document.visibilityState === 'visible') {
         requestWakeLock();
-        document.addEventListener('visibilitychange', onVisibilityChange);
-        return () => {
-            cancelled = true;
-            document.removeEventListener('visibilitychange', onVisibilityChange);
-            wakeLock?.release?.();
-        };
-    }, [active]);
+      }
+    };
+    requestWakeLock();
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => {
+      cancelled = true;
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      wakeLock?.release?.();
+    };
+  }, [active]);
 }

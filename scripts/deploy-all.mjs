@@ -14,7 +14,11 @@ import process from 'node:process';
 
 const args = process.argv.slice(2);
 const skipSmoke = args.includes('--skip-smoke');
-const messageArg = args.filter((a) => !a.startsWith('--')).join(' ').trim() || undefined;
+const messageArg =
+  args
+    .filter(a => !a.startsWith('--'))
+    .join(' ')
+    .trim() || undefined;
 
 function run(cmd, cmdArgs, opts = {}) {
   const label = `${cmd} ${cmdArgs.join(' ')}`;

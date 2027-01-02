@@ -76,10 +76,15 @@ export const CollectionsView: React.FC<CollectionsViewProps> = ({
       toast('Those ingredients are already on your Grocery List', 'info');
       return;
     }
-    const skippedNote = skipped > 0 ? ` · ${skipped} duplicate${skipped === 1 ? '' : 's'} skipped` : '';
-    toast(`Added ${added} item${added === 1 ? '' : 's'} from ${collectionName}${skippedNote}`, 'success', {
-      action: onOpenGroceryList ? { label: 'View list', onClick: onOpenGroceryList } : undefined,
-    });
+    const skippedNote =
+      skipped > 0 ? ` · ${skipped} duplicate${skipped === 1 ? '' : 's'} skipped` : '';
+    toast(
+      `Added ${added} item${added === 1 ? '' : 's'} from ${collectionName}${skippedNote}`,
+      'success',
+      {
+        action: onOpenGroceryList ? { label: 'View list', onClick: onOpenGroceryList } : undefined,
+      }
+    );
   };
 
   return (
@@ -91,14 +96,8 @@ export const CollectionsView: React.FC<CollectionsViewProps> = ({
       />
 
       <div className="section-heading-row">
-        <h3 className="label text-stone-500">
-          Collections ({collections.length})
-        </h3>
-        <button
-          type="button"
-          onClick={() => setShowCreate((v) => !v)}
-          className="btn btn-link"
-        >
+        <h3 className="label text-stone-500">Collections ({collections.length})</h3>
+        <button type="button" onClick={() => setShowCreate(v => !v)} className="btn btn-link">
           {showCreate ? 'Cancel' : '+ New Collection'}
         </button>
       </div>
@@ -108,14 +107,14 @@ export const CollectionsView: React.FC<CollectionsViewProps> = ({
           <input
             type="text"
             value={newName}
-            onChange={(e) => setNewName(e.target.value)}
+            onChange={e => setNewName(e.target.value)}
             placeholder="Collection name (e.g. Holiday Baking)"
             className="w-full px-4 py-3 bg-white dark:bg-[var(--input-bg)] border border-stone-200 dark:border-[var(--border-color)] rounded-xl text-sm outline-none focus:ring-2 focus:ring-[var(--color-brand)]/10"
           />
           <input
             type="text"
             value={newDesc}
-            onChange={(e) => setNewDesc(e.target.value)}
+            onChange={e => setNewDesc(e.target.value)}
             placeholder="Description (optional)"
             className="w-full px-4 py-3 bg-white dark:bg-[var(--input-bg)] border border-stone-200 dark:border-[var(--border-color)] rounded-xl text-sm outline-none focus:ring-2 focus:ring-[var(--color-brand)]/10"
           />
@@ -137,34 +136,38 @@ export const CollectionsView: React.FC<CollectionsViewProps> = ({
             Organize recipes into custom collections — start from a template or name your own shelf.
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-left max-w-2xl mx-auto">
-            {STARTER_TEMPLATES.map((template) => (
+            {STARTER_TEMPLATES.map(template => (
               <button
                 key={template.name}
                 type="button"
-                onClick={() => handleCreateFromTemplate(template.name, template.description, template.icon)}
+                onClick={() =>
+                  handleCreateFromTemplate(template.name, template.description, template.icon)
+                }
                 className="rounded-2xl border border-stone-200 dark:border-[var(--border-color)] bg-white dark:bg-[var(--card-bg)] p-4 text-left hover:border-[var(--color-brand)]/30 hover:shadow-sm transition-all"
               >
-                <span className="text-2xl" aria-hidden>{template.icon}</span>
-                <p className="mt-2 text-sm font-bold text-[var(--color-brand)] dark:text-emerald-100">{template.name}</p>
-                <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">{template.description}</p>
+                <span className="text-2xl" aria-hidden>
+                  {template.icon}
+                </span>
+                <p className="mt-2 text-sm font-bold text-[var(--color-brand)] dark:text-emerald-100">
+                  {template.name}
+                </p>
+                <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
+                  {template.description}
+                </p>
               </button>
             ))}
           </div>
           <div className="empty-state-actions">
-          <button
-            type="button"
-            onClick={() => setShowCreate(true)}
-            className="btn btn-primary"
-          >
-            Create your own
-          </button>
+            <button type="button" onClick={() => setShowCreate(true)} className="btn btn-primary">
+              Create your own
+            </button>
           </div>
         </div>
       ) : (
         <div className="space-y-3">
-          {collections.map((col) => {
+          {collections.map(col => {
             const colRecipes = col.recipeIds
-              .map((id) => recipes.find((r) => r.id === id))
+              .map(id => recipes.find(r => r.id === id))
               .filter((r): r is Recipe => !!r);
             const isExpanded = expandedId === col.id;
 
@@ -181,13 +184,19 @@ export const CollectionsView: React.FC<CollectionsViewProps> = ({
                 >
                   <span className="text-2xl">{col.icon}</span>
                   <div className="flex-1 min-w-0">
-                    <p className="font-bold text-sm text-stone-800 dark:text-stone-200 truncate">{col.name}</p>
+                    <p className="font-bold text-sm text-stone-800 dark:text-stone-200 truncate">
+                      {col.name}
+                    </p>
                     {col.description && (
                       <p className="text-xs text-stone-500 truncate">{col.description}</p>
                     )}
                   </div>
-                  <span className="text-xs text-stone-400 tabular-nums">{colRecipes.length} recipes</span>
-                  <span className={`text-stone-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}>
+                  <span className="text-xs text-stone-400 tabular-nums">
+                    {colRecipes.length} recipes
+                  </span>
+                  <span
+                    className={`text-stone-400 transition-transform ${isExpanded ? 'rotate-180' : ''}`}
+                  >
                     ▾
                   </span>
                 </button>
@@ -199,7 +208,7 @@ export const CollectionsView: React.FC<CollectionsViewProps> = ({
                         No recipes yet. Add recipes from the recipe detail view.
                       </p>
                     ) : (
-                      colRecipes.map((r) => (
+                      colRecipes.map(r => (
                         <div key={r.id} className="flex items-center gap-3 py-2">
                           <button
                             type="button"

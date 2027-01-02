@@ -60,12 +60,25 @@ function parseArgs(argv) {
     else if (arg === '--no-resume') args.resume = false;
     else if (arg === '--resume') args.resume = true;
     else if (arg === '--reset-state') args.resetState = true;
-    else if (arg === '--limit' && next) { args.limit = Math.max(0, Number(next)); i++; }
-    else if (arg === '--delay-ms' && next) { args.delayMs = Math.max(0, Number(next)); i++; }
-    else if (arg === '--retry-delay-ms' && next) { args.retryDelayMs = Math.max(0, Number(next)); i++; }
-    else if (arg === '--max-retries' && next) { args.maxRetries = Math.max(0, Number(next)); i++; }
-    else if (arg === '--start-index' && next) { args.startIndex = Math.max(0, Number(next)); i++; }
-    else if (arg === '--state-file' && next) { args.stateFile = resolve(process.cwd(), next); i++; }
+    else if (arg === '--limit' && next) {
+      args.limit = Math.max(0, Number(next));
+      i++;
+    } else if (arg === '--delay-ms' && next) {
+      args.delayMs = Math.max(0, Number(next));
+      i++;
+    } else if (arg === '--retry-delay-ms' && next) {
+      args.retryDelayMs = Math.max(0, Number(next));
+      i++;
+    } else if (arg === '--max-retries' && next) {
+      args.maxRetries = Math.max(0, Number(next));
+      i++;
+    } else if (arg === '--start-index' && next) {
+      args.startIndex = Math.max(0, Number(next));
+      i++;
+    } else if (arg === '--state-file' && next) {
+      args.stateFile = resolve(process.cwd(), next);
+      i++;
+    }
   }
 
   if (args.forceAll) args.missingOnly = false;
@@ -108,17 +121,28 @@ function loadApiKey() {
 
 function isRateLimitedError(message = '') {
   const lower = message.toLowerCase();
-  return lower.includes('429') || lower.includes('rate limit') || lower.includes('too many requests');
+  return (
+    lower.includes('429') || lower.includes('rate limit') || lower.includes('too many requests')
+  );
 }
 
 function isHardQuotaError(message = '') {
   const lower = message.toLowerCase();
-  return lower.includes('quota') || lower.includes('resource exhausted') || lower.includes('exceeded your current quota');
+  return (
+    lower.includes('quota') ||
+    lower.includes('resource exhausted') ||
+    lower.includes('exceeded your current quota')
+  );
 }
 
 function isRetryableError(message = '') {
   const lower = message.toLowerCase();
-  return isRateLimitedError(lower) || lower.includes('timeout') || lower.includes('network') || lower.includes('fetch');
+  return (
+    isRateLimitedError(lower) ||
+    lower.includes('timeout') ||
+    lower.includes('network') ||
+    lower.includes('fetch')
+  );
 }
 
 function truncate(text, max = 65) {
@@ -158,7 +182,7 @@ function persistState(stateFile, state) {
 }
 
 function sleep(ms) {
-  return new Promise((resolvePromise) => setTimeout(resolvePromise, ms));
+  return new Promise(resolvePromise => setTimeout(resolvePromise, ms));
 }
 
 function recipeHasFreshLocalImage(recipe) {
@@ -278,7 +302,9 @@ if (args.dryRun) {
 
 const apiKey = loadApiKey();
 if (!apiKey) {
-  console.error('ERROR: No GEMINI_API_KEY found. Set it in .env.local or as an environment variable.');
+  console.error(
+    'ERROR: No GEMINI_API_KEY found. Set it in .env.local or as an environment variable.'
+  );
   process.exit(1);
 }
 const ai = new GoogleGenAI({ apiKey });
@@ -291,7 +317,9 @@ const failures = [];
 
 for (let i = 0; i < selected.length; i++) {
   const { recipe, index } = selected[i];
-  process.stdout.write(`[${String(i + 1).padStart(2)}/${selected.length}] [${index}] ${truncate(recipe.title, 45).padEnd(45)} `);
+  process.stdout.write(
+    `[${String(i + 1).padStart(2)}/${selected.length}] [${index}] ${truncate(recipe.title, 45).padEnd(45)} `
+  );
 
   try {
     const { imageBase64, mimeType } = await generateWithRetry(ai, recipe, args);
@@ -358,7 +386,7 @@ console.log(`\n${'='.repeat(60)}`);
 console.log(`Run complete: ${runSuccess} succeeded, ${runFailed} failed, ${runSkipped} deferred.`);
 if (failures.length > 0) {
   console.log('\nFailures from this run:');
-  failures.forEach((f) => console.log(`  - ${f.title}: ${truncate(f.message, 120)}`));
+  failures.forEach(f => console.log(`  - ${f.title}: ${truncate(f.message, 120)}`));
 }
 if (stoppedForQuota) {
   console.log('\nStopped early: hard Gemini quota exhaustion detected.');

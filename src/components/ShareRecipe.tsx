@@ -3,11 +3,7 @@ import { hapticLight } from '../utils/haptics';
 import { useUI } from '../context/UIContext';
 import type { Recipe } from '../types';
 import { trackEvent } from '../services/analytics';
-import {
-  buildFamilyMailtoHref,
-  buildFamilySmsHref,
-  getRecipeShareUrl,
-} from '../utils/shareRecipe';
+import { buildFamilyMailtoHref, buildFamilySmsHref, getRecipeShareUrl } from '../utils/shareRecipe';
 
 interface ShareRecipeProps {
   recipe: Recipe;
@@ -35,7 +31,7 @@ export const ShareRecipe: React.FC<ShareRecipeProps> = ({ recipe, variant = 'inl
     if (recipe.prepTime) lines.push(`Prep: ${recipe.prepTime}`);
     if (recipe.cookTime) lines.push(`Cook: ${recipe.cookTime}`);
     if (recipe.servings) lines.push(`Servings: ${recipe.servings}`);
-    lines.push('', 'INGREDIENTS:', ...recipe.ingredients.map((i) => `- ${i}`));
+    lines.push('', 'INGREDIENTS:', ...recipe.ingredients.map(i => `- ${i}`));
     lines.push('', 'INSTRUCTIONS:', ...recipe.instructions.map((s, i) => `${i + 1}. ${s}`));
     if (recipe.notes) lines.push('', `Notes: ${recipe.notes}`);
     lines.push('', shareUrl, '-- From the Schafer Family Cookbook');
@@ -127,19 +123,25 @@ export const ShareRecipe: React.FC<ShareRecipeProps> = ({ recipe, variant = 'inl
   if (variant === 'featured') {
     return (
       <div className="space-y-5" data-testid="share-recipe-featured">
-        <section aria-labelledby="send-to-family-heading" data-testid="send-to-family" className="space-y-3">
+        <section
+          aria-labelledby="send-to-family-heading"
+          data-testid="send-to-family"
+          className="space-y-3"
+        >
           <div className="space-y-1">
             <h4 id="send-to-family-heading" className="label text-stone-500">
               Send to family
             </h4>
             <p className="text-sm text-stone-600 dark:text-stone-400 font-serif italic leading-relaxed">
-              A warm heirloom note with the recipe card — opens your text or mail app, ready to send.
+              A warm heirloom note with the recipe card — opens your text or mail app, ready to
+              send.
             </p>
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">{familyInviteLinks}</div>
         </section>
         <p className="text-sm text-stone-600 dark:text-stone-400 font-serif italic leading-relaxed">
-          Or copy the clean link for a group chat. When this site is on Vercel, that link shows the family photo card.
+          Or copy the clean link for a group chat. When this site is on Vercel, that link shows the
+          family photo card.
         </p>
         <button
           type="button"
@@ -153,11 +155,21 @@ export const ShareRecipe: React.FC<ShareRecipeProps> = ({ recipe, variant = 'inl
           Copy share link
         </button>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <button type="button" onClick={handleShare} className={secondaryBtn} aria-label="Share via system share sheet">
+          <button
+            type="button"
+            onClick={handleShare}
+            className={secondaryBtn}
+            aria-label="Share via system share sheet"
+          >
             <span aria-hidden>📤</span>
             Share sheet
           </button>
-          <button type="button" onClick={handleCopyText} className={secondaryBtn} aria-label="Copy recipe as text">
+          <button
+            type="button"
+            onClick={handleCopyText}
+            className={secondaryBtn}
+            aria-label="Copy recipe as text"
+          >
             <span aria-hidden>📋</span>
             Copy full recipe
           </button>
@@ -179,11 +191,21 @@ export const ShareRecipe: React.FC<ShareRecipeProps> = ({ recipe, variant = 'inl
         <span aria-hidden>🔗</span>
         Copy link
       </button>
-      <button type="button" onClick={handleShare} className={secondaryBtn} aria-label="Share via system share sheet">
+      <button
+        type="button"
+        onClick={handleShare}
+        className={secondaryBtn}
+        aria-label="Share via system share sheet"
+      >
         <span aria-hidden>📤</span>
         Share
       </button>
-      <button type="button" onClick={handleCopyText} className={secondaryBtn} aria-label="Copy recipe as text">
+      <button
+        type="button"
+        onClick={handleCopyText}
+        className={secondaryBtn}
+        aria-label="Copy recipe as text"
+      >
         <span aria-hidden>📋</span>
         Copy
       </button>

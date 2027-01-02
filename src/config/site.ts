@@ -80,9 +80,11 @@ const defaultConfig: SiteConfig = {
     chooserTitle: "Who's cooking?",
     chooserSubtitle: 'Sign in with your family name, or take a quick look around first.',
     returningTitle: 'Welcome back',
-    returningSubtitle: 'Find your name to connect with recipes, photos, and notes already in the archive.',
+    returningSubtitle:
+      'Find your name to connect with recipes, photos, and notes already in the archive.',
     newTitle: 'Join the family table',
-    newSubtitle: 'Choose a display name your family will recognize. You can browse recipes right away.',
+    newSubtitle:
+      'Choose a display name your family will recognize. You can browse recipes right away.',
     trustStrip: [
       'Save favorites & notes across devices',
       'Link to recipes already in the archive',
@@ -101,7 +103,5 @@ export const siteConfig: SiteConfig = defaultConfig;
 export function isSuperAdmin(identifier: string | undefined): boolean {
   if (!identifier) return false;
   const lower = identifier.toLowerCase().trim();
-  return siteConfig.superAdminIdentifiers.some(
-    (id) => id.toLowerCase() === lower
-  );
+  return siteConfig.superAdminIdentifiers.some(id => id.toLowerCase() === lower);
 }

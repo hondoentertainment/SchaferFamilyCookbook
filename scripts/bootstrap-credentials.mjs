@@ -16,63 +16,64 @@ const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 loadLocalOpsEnv(root);
 
 const ITEMS = [
-    {
-        key: 'VITE_SENTRY_DSN',
-        title: 'Sentry DSN',
-        where: 'sentry.io → Create project (React) → Client Keys (DSN)',
-        apply: 'npm run configure:sentry -- --apply',
-        required: true,
+  {
+    key: 'VITE_SENTRY_DSN',
+    title: 'Sentry DSN',
+    where: 'sentry.io → Create project (React) → Client Keys (DSN)',
+    apply: 'npm run configure:sentry -- --apply',
+    required: true,
+  },
+  {
+    key: 'VITE_FIREBASE_MESSAGING_SENDER_ID',
+    title: 'FCM messaging sender ID',
+    where: 'npm run configure:firebase-web (or Firebase Console → Your apps → messagingSenderId)',
+    apply: 'npm run configure:firebase-web -- --apply',
+    required: false,
+  },
+  {
+    key: 'VITE_FIREBASE_APP_ID',
+    title: 'FCM / Firebase app ID',
+    where: 'npm run configure:firebase-web (or Firebase Console → Your apps → appId)',
+    apply: 'npm run configure:firebase-web -- --apply',
+    required: false,
+  },
+  {
+    key: 'VITE_FCM_VAPID_KEY',
+    title: 'FCM VAPID key',
+    where: 'Firebase Console → Project settings → Cloud Messaging → Web Push certificates',
+    apply: 'npm run configure:fcm -- --apply',
+    required: false,
+  },
+  {
+    key: 'CRON_SECRET',
+    title: 'Recipe of the Week cron secret',
+    where:
+      'Generate locally — npm run configure:cron -- --generate (any long random string; do not commit)',
+    apply: 'npm run configure:cron -- --apply',
+    required: false,
+  },
+  {
+    key: 'VITE_FIREBASE_APP_CHECK_SITE_KEY',
+    title: 'App Check reCAPTCHA v3 site key',
+    where: 'Firebase Console → App Check → Register web app → reCAPTCHA v3',
+    apply: 'npm run configure:app-check -- --apply',
+    required: false,
+  },
+  {
+    key: 'FIREBASE_SERVICE_ACCOUNT',
+    title: 'Firebase service account JSON (one line)',
+    where: 'Firebase Console → Project settings → Service accounts → Generate new private key',
+    apply: 'npm run finalize -- --migrate --yes',
+    required: false,
+    validate: v => {
+      try {
+        const j = JSON.parse(v);
+        return j.project_id && j.private_key ? null : 'JSON missing project_id/private_key';
+      } catch {
+        return 'Not valid JSON';
+      }
     },
-    {
-        key: 'VITE_FIREBASE_MESSAGING_SENDER_ID',
-        title: 'FCM messaging sender ID',
-        where: 'npm run configure:firebase-web (or Firebase Console → Your apps → messagingSenderId)',
-        apply: 'npm run configure:firebase-web -- --apply',
-        required: false,
-    },
-    {
-        key: 'VITE_FIREBASE_APP_ID',
-        title: 'FCM / Firebase app ID',
-        where: 'npm run configure:firebase-web (or Firebase Console → Your apps → appId)',
-        apply: 'npm run configure:firebase-web -- --apply',
-        required: false,
-    },
-    {
-        key: 'VITE_FCM_VAPID_KEY',
-        title: 'FCM VAPID key',
-        where: 'Firebase Console → Project settings → Cloud Messaging → Web Push certificates',
-        apply: 'npm run configure:fcm -- --apply',
-        required: false,
-    },
-    {
-        key: 'CRON_SECRET',
-        title: 'Recipe of the Week cron secret',
-        where: 'Generate locally — npm run configure:cron -- --generate (any long random string; do not commit)',
-        apply: 'npm run configure:cron -- --apply',
-        required: false,
-    },
-    {
-        key: 'VITE_FIREBASE_APP_CHECK_SITE_KEY',
-        title: 'App Check reCAPTCHA v3 site key',
-        where: 'Firebase Console → App Check → Register web app → reCAPTCHA v3',
-        apply: 'npm run configure:app-check -- --apply',
-        required: false,
-    },
-    {
-        key: 'FIREBASE_SERVICE_ACCOUNT',
-        title: 'Firebase service account JSON (one line)',
-        where: 'Firebase Console → Project settings → Service accounts → Generate new private key',
-        apply: 'npm run finalize -- --migrate --yes',
-        required: false,
-        validate: (v) => {
-            try {
-                const j = JSON.parse(v);
-                return j.project_id && j.private_key ? null : 'JSON missing project_id/private_key';
-            } catch {
-                return 'Not valid JSON';
-            }
-        },
-    },
+  },
 ];
 
 console.log('Credential bootstrap — fill .env.local then re-run\n');
@@ -82,22 +83,22 @@ let missingRequired = 0;
 let missingOptional = 0;
 
 for (const item of ITEMS) {
-    const value = process.env[item.key]?.trim() ?? '';
-    const onVercel = vercelNames?.has(item.key) ?? false;
-    let status;
-    if (value) {
-        const err = item.validate?.(value);
-        status = err ? `❌ invalid — ${err}` : '✅ set locally';
-    } else if (onVercel) {
-        status = 'ℹ️  on Vercel (local copy missing — encrypted pull may omit value)';
-    } else {
-        status = item.required ? '❌ missing' : '⬜ optional / missing';
-        if (item.required) missingRequired++;
-        else missingOptional++;
-    }
-    console.log(`${status}  ${item.title} (${item.key})`);
-    console.log(`         Get: ${item.where}`);
-    console.log(`         Apply: ${item.apply}\n`);
+  const value = process.env[item.key]?.trim() ?? '';
+  const onVercel = vercelNames?.has(item.key) ?? false;
+  let status;
+  if (value) {
+    const err = item.validate?.(value);
+    status = err ? `❌ invalid — ${err}` : '✅ set locally';
+  } else if (onVercel) {
+    status = 'ℹ️  on Vercel (local copy missing — encrypted pull may omit value)';
+  } else {
+    status = item.required ? '❌ missing' : '⬜ optional / missing';
+    if (item.required) missingRequired++;
+    else missingOptional++;
+  }
+  console.log(`${status}  ${item.title} (${item.key})`);
+  console.log(`         Get: ${item.where}`);
+  console.log(`         Apply: ${item.apply}\n`);
 }
 
 console.log('── After filling .env.local ──');

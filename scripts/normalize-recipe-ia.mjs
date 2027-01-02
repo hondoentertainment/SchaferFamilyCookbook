@@ -77,7 +77,8 @@ function deriveOccasions(recipe) {
   const tags = new Set(recipe.tags || []);
   const title = normalizeKey(recipe.title);
   const occasions = new Set();
-  if (tags.has('holiday') || /christmas|thanksgiving|easter|festive|cranberry/.test(title)) occasions.add('Holiday');
+  if (tags.has('holiday') || /christmas|thanksgiving|easter|festive|cranberry/.test(title))
+    occasions.add('Holiday');
   if (tags.has('family-favorite')) occasions.add('Family favorite');
   if (recipe.category === 'Dessert') occasions.add('Sweet finish');
   return Array.from(occasions).sort();
@@ -110,8 +111,12 @@ function normalizeRecipe(recipe) {
     contributor: normalizeContributor(recipe.contributor),
   };
   normalized.tags = deriveTags(normalized);
-  normalized.occasions = normalized.occasions?.length ? normalized.occasions : deriveOccasions(normalized);
-  normalized.collections = normalized.collections?.length ? normalized.collections : deriveCollections(normalized);
+  normalized.occasions = normalized.occasions?.length
+    ? normalized.occasions
+    : deriveOccasions(normalized);
+  normalized.collections = normalized.collections?.length
+    ? normalized.collections
+    : deriveCollections(normalized);
   const season = normalized.season || deriveSeason(normalized);
   if (season) normalized.season = season;
   else delete normalized.season;
@@ -122,8 +127,8 @@ const recipes = JSON.parse(fs.readFileSync(recipesPath, 'utf8'));
 const normalized = recipes.map(normalizeRecipe);
 fs.writeFileSync(recipesPath, `${JSON.stringify(normalized, null, 2)}\n`);
 
-const contributors = new Set(normalized.map((recipe) => recipe.contributor));
-const tags = new Set(normalized.flatMap((recipe) => recipe.tags || []));
+const contributors = new Set(normalized.map(recipe => recipe.contributor));
+const tags = new Set(normalized.flatMap(recipe => recipe.tags || []));
 
 console.log(`Normalized ${normalized.length} recipes.`);
 console.log(`Contributors: ${Array.from(contributors).sort().join(', ')}`);

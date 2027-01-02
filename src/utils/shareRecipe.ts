@@ -9,7 +9,7 @@ import { siteConfig } from '../config/site';
 export function resolveShareBase(
   shareBase: string | undefined,
   production: boolean,
-  productionFallback: string,
+  productionFallback: string
 ): string | undefined {
   const trimmed = shareBase?.trim().replace(/\/+$/, '');
   if (trimmed) return trimmed;
@@ -45,8 +45,11 @@ export function getRecipeShareUrl(
 
 /** Warm, short invite for SMS / email — complements the detailed “Copy recipe” text. */
 export function buildFamilyInviteBody(recipe: Recipe, shareUrl: string): string {
-  const titleBlock = [recipe.title, recipe.contributor ? `From ${recipe.contributor}'s corner of the archive.` : '']
-    .filter((s) => s.length > 0)
+  const titleBlock = [
+    recipe.title,
+    recipe.contributor ? `From ${recipe.contributor}'s corner of the archive.` : '',
+  ]
+    .filter(s => s.length > 0)
     .join('\n');
   const blocks = [
     `Thought you'd love this heirloom recipe from our family cookbook.`,
@@ -67,11 +70,7 @@ export function buildFamilyInviteSubject(recipe: Recipe): string {
  * Older iOS ignores `?` and needs `sms:&body=` — do not use `sms:?&body=`,
  * which Chrome treats as a relative path (`/sms?...`) when no handler exists.
  */
-export function buildFamilySmsHref(
-  recipe: Recipe,
-  shareUrl: string,
-  userAgent?: string
-): string {
+export function buildFamilySmsHref(recipe: Recipe, shareUrl: string, userAgent?: string): string {
   const body = encodeURIComponent(buildFamilyInviteBody(recipe, shareUrl));
   const ua = userAgent ?? (typeof navigator !== 'undefined' ? navigator.userAgent : '');
   const isIOS = /iPad|iPhone|iPod/.test(ua);

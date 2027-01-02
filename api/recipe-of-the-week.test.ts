@@ -109,10 +109,7 @@ describe('recipe-of-the-week', () => {
   it('accepts the Vercel cron bearer secret', async () => {
     const handler = (await import('./recipe-of-the-week')).default;
     const r = res();
-    await handler(
-      getReq({ headers: { authorization: 'Bearer test-cron-secret' } }),
-      r as never,
-    );
+    await handler(getReq({ headers: { authorization: 'Bearer test-cron-secret' } }), r as never);
     expect(r.status).toHaveBeenCalledWith(200);
     expect(rotwMocks.sendEachForMulticast).toHaveBeenCalledTimes(1);
   });
@@ -132,14 +129,14 @@ describe('recipe-of-the-week', () => {
         headers: { authorization: 'Bearer test-cron-secret' },
         query: { dryRun: '1', date: '2026-07-15' },
       }),
-      r as never,
+      r as never
     );
     expect(r.status).toHaveBeenCalledWith(200);
     const payload = r.json.mock.calls[0][0];
     expect(payload.dryRun).toBe(true);
     expect(payload.week).toBe('2026-W29');
     expect(payload.source).toBe('firestore');
-    expect(recipeDocs.map((d) => d.id)).toContain(payload.recipe.id);
+    expect(recipeDocs.map(d => d.id)).toContain(payload.recipe.id);
     expect(rotwMocks.sendEachForMulticast).not.toHaveBeenCalled();
 
     // Same date again → identical pick (determinism).
@@ -149,7 +146,7 @@ describe('recipe-of-the-week', () => {
         headers: { authorization: 'Bearer test-cron-secret' },
         query: { dryRun: '1', date: '2026-07-15' },
       }),
-      r2 as never,
+      r2 as never
     );
     expect(r2.json.mock.calls[0][0].recipe.id).toBe(payload.recipe.id);
   });
@@ -162,7 +159,7 @@ describe('recipe-of-the-week', () => {
         headers: { authorization: 'Bearer test-cron-secret' },
         query: { date: '2026-07-15' },
       }),
-      r as never,
+      r as never
     );
     expect(r.status).toHaveBeenCalledWith(200);
     const msg = rotwMocks.sendEachForMulticast.mock.calls[0][0];
@@ -203,7 +200,7 @@ describe('recipe-of-the-week', () => {
         headers: { authorization: 'Bearer test-cron-secret' },
         query: { dryRun: '1' },
       }),
-      r as never,
+      r as never
     );
     expect(r.status).toHaveBeenCalledWith(200);
     const payload = r.json.mock.calls[0][0];
@@ -235,7 +232,7 @@ describe('recipe-of-the-week', () => {
         headers: { authorization: 'Bearer test-cron-secret' },
         query: { dryRun: '1' },
       }),
-      r2 as never,
+      r2 as never
     );
     expect(r2.status).toHaveBeenCalledWith(200);
     expect(r2.json.mock.calls[0][0].source).toBe('seed');

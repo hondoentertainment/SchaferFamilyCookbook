@@ -6,7 +6,10 @@
 import { readFileSync, writeFileSync } from 'fs';
 import { createHash } from 'crypto';
 import { resolve } from 'path';
-import { buildPollinationsPrompt, buildDeterministicPrompt } from '../shared/recipeImagePrompts.mjs';
+import {
+  buildPollinationsPrompt,
+  buildDeterministicPrompt,
+} from '../shared/recipeImagePrompts.mjs';
 import { getRecipePrompt } from '../shared/recipePrompts.mjs';
 
 const ROOT = process.cwd();
@@ -23,7 +26,7 @@ function hashCode(str) {
   let hash = 0;
   for (let i = 0; i < str.length; i++) {
     const char = str.charCodeAt(i);
-    hash = ((hash << 5) - hash) + char;
+    hash = (hash << 5) - hash + char;
     hash |= 0;
   }
   return hash;
@@ -72,7 +75,9 @@ let failed = 0;
 for (let i = 0; i < targets.length; i++) {
   const { recipe, fullPath } = targets[i];
   const url = buildPollinationsUrl(recipe);
-  process.stdout.write(`[${String(i + 1).padStart(2, ' ')}/${targets.length}] ${recipe.title.padEnd(42).slice(0, 42)} `);
+  process.stdout.write(
+    `[${String(i + 1).padStart(2, ' ')}/${targets.length}] ${recipe.title.padEnd(42).slice(0, 42)} `
+  );
   try {
     const res = await fetch(url);
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -84,7 +89,7 @@ for (let i = 0; i < targets.length; i++) {
     failed++;
     console.log(`FAIL (${err.message || 'error'})`);
   }
-  await new Promise((r) => setTimeout(r, 500));
+  await new Promise(r => setTimeout(r, 500));
 }
 
 console.log(`\nRemediation complete: ${updated} updated, ${failed} failed.`);

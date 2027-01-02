@@ -6,18 +6,18 @@ const recipes = JSON.parse(readFileSync('src/data/recipes.json', 'utf-8'));
 // Define placeholder patterns to filter for
 const placeholderPatterns = [
   /image\.pollinations\.ai/i,
-  /unsplash.*(Breakfast|Main|Dessert|Side|Appetizer|Bread|Dip\/Sauce|Snack)/i
+  /unsplash.*(Breakfast|Main|Dessert|Side|Appetizer|Bread|Dip\/Sauce|Snack)/i,
 ];
 
 // Filter recipes that have placeholder images (not already in /recipe-images/)
 const placeholderRecipes = recipes.filter(recipe => {
   const image = recipe.image || '';
-  
+
   // Skip if image is already in /recipe-images/ (real images)
   if (image.includes('/recipe-images/')) {
     return false;
   }
-  
+
   // Check if image matches any placeholder pattern
   return placeholderPatterns.some(pattern => pattern.test(image));
 });

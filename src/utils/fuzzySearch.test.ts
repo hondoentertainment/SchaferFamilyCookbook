@@ -59,9 +59,9 @@ describe('fuzzyMatch', () => {
 
 describe('fuzzyMatchAny', () => {
   it('matches when any field contains the query', () => {
-    expect(
-      fuzzyMatchAny(['Beef Stew', 'beef, carrots, potatoes', 'Aunt May'], 'carrots'),
-    ).toBe(true);
+    expect(fuzzyMatchAny(['Beef Stew', 'beef, carrots, potatoes', 'Aunt May'], 'carrots')).toBe(
+      true
+    );
   });
 
   it('matches a contributor name', () => {

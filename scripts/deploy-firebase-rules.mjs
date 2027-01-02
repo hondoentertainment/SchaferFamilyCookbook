@@ -20,25 +20,13 @@ function run(args) {
 
 console.log(`━━━ Deploy Firebase rules (${PROJECT}) ━━━`);
 
-const firestoreStatus = run([
-  'deploy',
-  '--only',
-  'firestore:rules',
-  '--project',
-  PROJECT,
-]);
+const firestoreStatus = run(['deploy', '--only', 'firestore:rules', '--project', PROJECT]);
 
 if (firestoreStatus !== 0) {
   process.exit(firestoreStatus);
 }
 
-const storageStatus = run([
-  'deploy',
-  '--only',
-  'storage',
-  '--project',
-  PROJECT,
-]);
+const storageStatus = run(['deploy', '--only', 'storage', '--project', PROJECT]);
 
 if (storageStatus !== 0) {
   console.error(`

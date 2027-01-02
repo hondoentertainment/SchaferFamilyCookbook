@@ -7,8 +7,8 @@ import { PLACEHOLDER_AVATAR } from '../constants';
  * Prevents infinite loops by checking if already set to placeholder.
  */
 export function avatarOnError(e: React.SyntheticEvent<HTMLImageElement>) {
-    const img = e.currentTarget;
-    if (img.src !== PLACEHOLDER_AVATAR) {
-        img.src = PLACEHOLDER_AVATAR;
-    }
+  const img = e.currentTarget;
+  if (img.src !== PLACEHOLDER_AVATAR) {
+    img.src = PLACEHOLDER_AVATAR;
+  }
 }

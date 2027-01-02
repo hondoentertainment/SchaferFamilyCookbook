@@ -94,7 +94,7 @@ describe('mealPlan persistence', () => {
     addToMealPlan('2026-05-11', 'inside');
     addToMealPlan('2026-05-17', 'after');
     const range = getEntriesInRange('2026-05-10', '2026-05-16');
-    expect(range.map((e) => e.recipeId)).toEqual(['inside']);
+    expect(range.map(e => e.recipeId)).toEqual(['inside']);
   });
 
   it('clearMealPlan empties the plan', () => {
@@ -110,7 +110,11 @@ describe('mealPlan persistence', () => {
 
     const added = copyDay('2026-05-11', '2026-05-12');
     expect(added).toBe(1); // r1 copied, r2 already present
-    expect(getEntriesForDate('2026-05-12').map((e) => e.recipeId).sort()).toEqual(['r1', 'r2']);
+    expect(
+      getEntriesForDate('2026-05-12')
+        .map(e => e.recipeId)
+        .sort()
+    ).toEqual(['r1', 'r2']);
   });
 
   it('copyDay is a no-op for the same day or an empty source', () => {
@@ -128,8 +132,8 @@ describe('mealPlan persistence', () => {
 
     const added = copyWeek(from, to);
     expect(added).toBe(1); // r1 copied to to[0]; r2 skipped on to[1]
-    expect(getEntriesForDate(to[0]).map((e) => e.recipeId)).toEqual(['r1']);
-    expect(getEntriesForDate(to[1]).map((e) => e.recipeId)).toEqual(['r2']);
+    expect(getEntriesForDate(to[0]).map(e => e.recipeId)).toEqual(['r1']);
+    expect(getEntriesForDate(to[1]).map(e => e.recipeId)).toEqual(['r2']);
   });
 
   it('notifies mounted views after a meal-plan write', () => {
